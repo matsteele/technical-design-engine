@@ -53,9 +53,13 @@ function areaOf(svg, element) {
   const across = points.map(p => p.x), down = points.map(p => p.y);
   return {left: Math.min(...across), top: Math.min(...down), right: Math.max(...across), bottom: Math.max(...down)};
 }
-const crossing = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const holds = (outer, inner) => inner.left >= outer.left - 1 && inner.right <= outer.right + 1
-  && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+function crossing(a, b) {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+function holds(outer, inner) {
+  return inner.left >= outer.left - 1 && inner.right <= outer.right + 1
+    && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+}
 function dataBox(group) {
   const [x, y, width, height] = group.dataset.box.split(/[\s,]+/).map(Number);
   return {left: x, top: y, right: x + width, bottom: y + height};
