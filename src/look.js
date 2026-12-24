@@ -40,6 +40,9 @@ const PARTS = [
   `${faces('[data-place].lit', ['top'])}{fill:${fill('--subject-top')}}`,
   `${each(SUBJECT, (part) => faces(`${part}.lit`, ['front']))}{fill:${fill('--subject-front')}}`,
   `${each(SUBJECT, (part) => faces(`${part}.lit`, ['side']))}{fill:${fill('--subject-side')}}`,
+  // The path surface: the stretch of a line a stop talks about.
+  `${P} .way{display:none;fill:none;stroke:${fill('--path')};stroke-width:12;stroke-linejoin:round}`,
+  `${P} .way.on{display:inline}`,
   `${P} .floor{stroke:${INK};stroke-width:.9}`,
   `${P} .leg line{stroke:${INK};stroke-width:.9}`,
   `${P} .leg.headed line{stroke:${ACCENT};stroke-width:1.6} ${P} .headed .head{fill:${ACCENT}}`,

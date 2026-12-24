@@ -19,7 +19,7 @@ function built(folder) {
 
 /** A drawing with everything the look writes taken out again. */
 const bare = (svg) => svg.replace(/<style>[\s\S]*?<\/style>/, '').replace('class="drawing layers"', 'class="drawing"')
-  .replace(/ main"/g, ' focus"').replace(/ headed"/g, '"');
+  .replace(/<path class="way"[^>]*\/>/g, '').replace(/ main"/g, ' focus"').replace(/ headed"/g, '"');
 
 test('a look the engine does not have stops the build', () => {
   const folder = sampleDesign();

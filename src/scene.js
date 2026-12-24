@@ -587,7 +587,7 @@ function drops(context, drawing, lines, landing, warnings) {
   return out;
 }
 
-function headsAndPath({ path, heads }) {
+function headsAndPath({ path, heads }, way) {
   const out = [];
   const ends = [[path.at(-2), path.at(-1)]];
   if (heads > 1) ends.push([path[1], path[0]]);
@@ -601,17 +601,19 @@ function headsAndPath({ path, heads }) {
       + `${f1(bx - dx * 10 + dy * 4.5)},${f1(by - dy * 10 - dx * 4.5)} `
       + `${f1(bx - dx * 10 - dy * 4.5)},${f1(by - dy * 10 + dx * 4.5)}"/>`);
   });
-  out.push(`<path class="flow" d="M${body.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L')}"/>`);
+  const d = `M${body.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L')}`;
+  if (way) out.unshift(`<path class="way" d="${d}"/>`); // under its own line, shown where a stop lights both ends
+  out.push(`<path class="flow" d="${d}"/>`);
   return out.join('');
 }
 
 const wordSvg = ({ rect, text }, ends = '') => `<text class="small"${ends} x="${f1((rect[0] + rect[2]) / 2)}" `
   + `y="${f1((rect[1] + rect[3]) / 2)}">${escape(text)}</text>`;
 
-/** One line: its head, path and word in one group that names its ends. */
-function lineSvg(line, kind = 'line') {
+/** One line: its head, path and word in one group that names its ends. `way` adds its path surface. */
+function lineSvg(line, way = false, kind = 'line') {
   return `<g class="${kind}" data-from="${escape(line.from)}" data-to="${escape([line.to].flat().join(' '))}">`
-    + `${headsAndPath(line)}${line.word ? wordSvg(line.word) : ''}</g>`;
+    + `${headsAndPath(line, way)}${line.word ? wordSvg(line.word) : ''}</g>`;
 }
 
 /** Small boxes along a slanted stretch, so that a routed word keeps off it. */
@@ -796,10 +798,11 @@ export function renderScene(scene, options = {}, warnings = []) {
   }
   for (const leg of layer.legs) every.push(leg.foot, leg.head, ...(leg.rect ? corners(leg.rect) : []));
   for (const note of notes) every.push(...corners(note.rect));
-  const lying = (all) => all.map((line) => lineSvg(line, 'line on-floor'));
+  const lying = (all) => all.map((line) => lineSvg(line, context.look, 'line on-floor'));
+  const handOns = new Set(layer.handOns); // from plate to plate: there is no floor to lay a surface on
   const out = [
     ...floor, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
-    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line)),
+    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line, context.look && !handOns.has(line))),
     ...notes.map((n) => wordSvg(n, ` data-from="${escape(n.from)}"`)),
   ];
   const marked = !flat && shown.some((node) => node.mark);

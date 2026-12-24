@@ -130,10 +130,18 @@ function showSet(view, name, stop) {
   for (const set of sets) if (set !== wanted) set.attrs.set('style', 'display:none');
 }
 
+/** A line's path surface shows where the stop lights both its ends. */
+function showWay(line, stop) {
+  const way = line.children.find((child) => typeof child !== 'string' && child.attrs.get('class') === 'way');
+  const ends = [line.attrs.get('data-from'), ...(line.attrs.get('data-to') ?? '').split(' ')];
+  if (way && ends.every((id) => stop.lit.includes(id))) way.attrs.set('class', 'way on');
+}
+
 function applyStop(node, stop, covered) {
   for (const [name, value] of node.attrs) node.attrs.set(name, value.replaceAll('url(#', `url(#${stop.id}-`));
   const href = node.attrs.get('href');
   if (href) node.attrs.set('href', `#${stop.id}-${href.slice(1)}`);
+  if (node.attrs.has('data-from')) showWay(node, stop);
   const id = node.attrs.get('id');
   if (id === undefined) return;
   const [kind, name] = [id.slice(0, 5), id.slice(5)];

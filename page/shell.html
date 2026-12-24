@@ -151,6 +151,10 @@ function light(svg, stop) {
     g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.part));
     g.style.visibility = covered.includes(g.dataset.part) ? "hidden" : "";
   });
+  $$("[data-from] > path.way", svg).forEach(way => {           // a path surface, where both ends are lit
+    const {from, to} = way.parentElement.dataset;
+    way.classList.toggle("on", [from, ...to.split(" ")].every(id => (stop.lit || []).includes(id)));
+  });
 }
 /* A still keeps only the made views it opens, each with the one set it shows */
 function trim(svg) {
