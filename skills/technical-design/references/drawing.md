@@ -13,7 +13,8 @@ on their own ground.
 - A process lies over the parts it uses; its result lands in one.
 - A person uses a part, never a process: the part they start it through shows who starts it.
 - A stop opens a part or shows the process over it, not both.
-- The thing designed is the focus, by tone and size.
+- The thing designed is the focus, by tone and size. With the layers look (section 11), by size
+  and line weight: the fill belongs to what the stop is about.
 - Lines join only things that are used but not extended.
 - Arrows to the people in front follow the order a result is handed on, not one arrow to each.
   Ask who prepares it for whom.
@@ -119,7 +120,7 @@ In `scene.json`, beside `parts`:
   usually by lighting them on the shared drawing.
 - **Sub-points and questions light nothing and move nothing.** Nothing moves or lights
   without a reason the reader can see. Hovering text stresses only a part the stop's picture
-  already shows. It never wakes a faded one.
+  already shows. It never brings back one the picture left out.
 - **Few camera moves, and smooth ones.**
 
 ## 8. The sheet of stops and the cold reader
@@ -147,8 +148,51 @@ decider approved after seeing it is kept unless they say otherwise.
 ## 10. The look
 
 - An architect's drawing: line work and few tones.
-- The outline shows state. The lit tone shows what the stop is about. Never use one for both.
-- Dashes mean only "not started". Line weight sets the subject above its ground. Fading is for
-  what recedes. Parts that look alike differ by a mark, not by colour alone.
+- The outline shows state. The lit outline, or with the layers look the fill, shows what the
+  stop is about. Never use one for both.
+- A dashed outline means only "not started". A dotted hairline is a tie: the same thing in two
+  places, such as an opened view over its part. A tie is never an outline.
+- Line weight sets the subject above its ground. Nothing is faded: a part is drawn in full or
+  left out. Parts that look alike differ by a mark, not by colour alone.
 - One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
   text is level.
+
+## 11. Layers of ideas
+
+For `full`. A stop often carries more than one idea: what is there, what is new, what crosses
+it, what is handed on. The layers look gives each its own form: `"look": "layers"` in
+`design.json`.
+
+**First name the ideas in the stop**, as a short list, before drawing. Most stops have two or
+three. A stop with five is two stops.
+
+**Then choose a form for each, from what the thing is and does.**
+
+| The idea | What it is and does | Form |
+|---|---|---|
+| A thing that holds or runs | a store holds, a service runs | a box, shaped as section 5 says |
+| What it is made of | layers held, steps run | an opened view, tied to its part |
+| A route across things | a request crosses, a file travels | a surface under its line |
+| An order of work | a job runs over several parts | a process: a plate above them |
+| A result handed on | a file, a record, a link | the leg that carries it, in the accent |
+| Something new on something old | a new job on a worker we have | the new part lifted off the old |
+| What the stop is about | the subject | the strong fill |
+
+You type no colour: the engine takes each form from `place`, `state` and `lit`. A fill means
+one thing in the whole drawing: white is context, grey is ground we have, pale is the design
+at rest and its routes, strong is what this stop lights, the accent is what passes between
+levels. A route shows where both ends of a line are lit.
+
+**The lift** is the one thing the scene cannot say. Say it on the stop:
+
+    "picture": {"lit": ["export-job", "worker"], "lift": ["export-job"]}
+
+Lift only a `built` part that extends a base, one in a stop, and only where the stop's text
+says new on old. A stop lifts a part, or opens it, or shows the process over it.
+
+**Light one or two things in a stop.** Where everything is strong, nothing is.
+
+**No detail for texture.** If a surface or a tie can go and the stop reads the same, it goes.
+
+**Check each stop in a second.** Look at the picture small and say what it is about. If the
+answer is not the stop's title, light fewer things, or give the idea another form.

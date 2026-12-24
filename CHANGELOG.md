@@ -2,6 +2,16 @@
 
 Each version says what a design must change to move up to it.
 
+## Unreleased
+
+Nothing to change in a design: without the new keys the drawing is byte for byte as before. `page.html` differs,
+because the page's script changed, so build again.
+
+- `"look": "layers"` in `design.json`: one fill for each meaning, a surface under a line whose ends a stop
+  lights, the accent on legs that carry a head, and the names of the layers at the left margin.
+- `"lift": ["part"]` on a stop's picture, with the look: the part rises off the base it extends.
+- A new check, `lift`.
+
 ## 0.4.1
 
 Nothing to change in a design. Without `.designs/house.md` the skill reads your own `~/.claude/technical-design/house.md`.

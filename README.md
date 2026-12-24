@@ -23,7 +23,7 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
 `opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
-Also optional: `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
+Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
 capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
 
 **`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.
@@ -31,6 +31,8 @@ capitals in a row that need no glossary entry, such as `"names": ["API"]`), `liv
     {"sections": [{"id": "overview", "title": "Overview", "picture": {"lit": ["export-job"]},
       "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
                {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
+
+A picture may also `lift` one part (below).
 
 A body item is a point (`text`), a `question`, a `heading`, `steps`, a `table` or a `para`. `sample/text.json`
 shows each. `more` on a point, question or para makes a button that opens a drawer.
@@ -51,7 +53,7 @@ part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}`
 | `parts` | Required: a list with at least one part |
 | `flows`, `processes` | Optional lists |
 | `views`, `layout` | Optional: opened views, and where one stands (below) |
-| `focus` | The id of the one part drawn darker |
+| `focus` | The id of the one part drawn darker (with the layers look, with a heavier line) |
 
 A part:
 
@@ -174,6 +176,31 @@ A colour, a screen coordinate, text, or the name of a built-in mark is an error.
 **Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
 part stays a box, or you draw the view by hand.
 
+**The layers look.** `"look": "layers"` in `design.json` draws the same scene with one fill for each meaning.
+Without it the drawing is byte for byte as before; any other value is an error. No coordinate moves. With
+`flat` it is ignored, with a warning. A hand-made `drawing.svg` has the look it was drawn with (the class
+`layers` on its `<svg>`).
+
+| Drawn | Read from |
+|---|---|
+| Fill at rest | `place`: `base` grey, `built` and `own` and a plate a pale top, `behind` and `front` white |
+| Strong fill | the stop's `lit`: every face of the row and a plate, the top only of a base or context |
+| Outline | `state`, as before: dashed is `not-started`. `focus` is a heavier line |
+| Surface under a line | a line whose two ends are both lit; not a line from plate to plate |
+| Accent | a leg that carries a head |
+| Layer names, left of the drawing | the places present, at a stop that frames the whole drawing with nothing open or lifted, where they are 9 px or more |
+| What may lift | a `built` part with `extends` |
+
+The colours are `--path` (pale), `--subject-top`, `--subject-front` and `--subject-side` (strong), which a
+`theme.css` may set; white, grey and the accent are `--paper`, the `--slab-*` three and `--lit`.
+
+**A lift.** `"picture": {"lit": ["export-job", "worker"], "lift": ["export-job"]}` raises the part off its base,
+by its height up to 0.6 of its drawn depth and at least 24, over its footprint and three dotted ties. The row's
+lines into it, a line from an outside system with a head on it, and a plate over it with its legs and words are
+left out; people's lines end on the footprint. The `lift` check, and `build`, refuse a lift without the look,
+of anything but a `built` part with `extends`, of two parts, of a part the stop opens, or under a process the
+stop lights or opens. `check` warns where the part and its base have the same `state`.
+
 **A drawing of your own.** `design.json` may name a `drawing.svg` in place of the scene. Start from
 `made/drawing.svg`, which `draw` writes. Its contract:
 
@@ -253,7 +280,7 @@ under 11 px at 1440 wide, or 9 px at 390).
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `parts` (every name a text gives is there; it warns where no point is about a part
+`views` (the limits above), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
 of the main row), `words` (sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).
 
