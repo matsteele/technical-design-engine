@@ -1,0 +1,11 @@
+{"focus": "export-job",
+ "parts": [
+  {"id": "worker", "name": "Job worker", "place": "base", "state": "exists"},
+  {"id": "export-job", "name": "Export job", "place": "built", "order": 1,
+   "extends": ["worker"], "state": "not-started", "opens": true},
+  {"id": "files", "name": "File storage", "place": "behind", "feeds": "export-job",
+   "state": "exists"},
+  {"id": "analyst", "name": "Analyst", "place": "front", "order": 1}],
+ "flows": [{"from": "export-job", "to": "files", "verb": "writes the file"}],
+ "processes": [{"id": "export", "name": "Export a report", "uses": ["export-job"],
+   "in": "a report id", "hands_on": "a download link", "to": "analyst"}]}

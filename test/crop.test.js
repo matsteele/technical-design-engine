@@ -1,0 +1,98 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { findChrome, withChrome } from '../src/browser.js';
+import { MESSAGES, checkPage } from '../src/full.js';
+import { loadScene } from '../src/load.js';
+import { renderScene } from '../src/scene.js';
+import { drawnDesign, edit, read, run, wideDrawing } from './support.js';
+
+const skip = !findChrome() && 'no Chrome on this machine';
+const WINDOWS = [[1440, 900]];
+/** A frame round the export job whose right edge runs through "File storage" and the line's word. */
+const CLOSE = [50, 50, 1230, 300];
+const WORD = (ends) => `<text ${ends}x="1240" y="260" font-size="18">writes the file</text>`;
+
+/** Two stops, both framed closer than the drawing: the first lights the export job, the second the files. */
+function framed(ends = 'data-from="export-job" data-to="files" ', first = { lit: ['export-job'] }) {
+  const folder = drawnDesign(wideDrawing().replace('</svg>', () => `${WORD(ends)}</svg>`));
+  edit(folder, 'text.json', (text) => {
+    text.sections[0].picture = { ...first, box: CLOSE };
+    text.sections[1].picture = { lit: ['files'] };
+  });
+  const result = run(['build', folder]);
+  assert.equal(result.status, 0, result.stderr);
+  return folder;
+}
+
+const cuts = async (folder) => (await checkPage(read(folder, 'page.html'), { windows: WINDOWS }))
+  .find((entry) => entry.name === 'cut').failures;
+
+test('a name the frame cuts, about nothing the stop shows, is hidden and not a fault', { skip }, async () => {
+  assert.deepEqual(await cuts(framed('')), []);
+});
+
+test('a cut name of a shown part still fails, and the message says how to clear it', { skip }, async () => {
+  const found = await cuts(framed('', { lit: ['export-job', 'files'] }));
+  assert.ok(found.length && found.every((line) => line.startsWith(MESSAGES.cut) && line.includes('"File storage"')), found.join('\n'));
+  assert.match(MESSAGES.cut, /picture\.box.*view/);
+});
+
+test('a cut word of a line fails where either end is shown, and is hidden where neither is', { skip }, async () => {
+  const about = await cuts(framed());
+  assert.ok(about.length && about.every((line) => line.includes('"writes the file"')), about.join('\n'));
+  assert.deepEqual(await cuts(framed('data-from="files" data-to="other" ')), []);
+});
+
+const HIDDEN = (selector) => `[...document.querySelectorAll('${selector} text')].map((t) =>
+  [t.textContent, getComputedStyle(t).opacity])`;
+const [NAME, FILES] = [['Export job', '1'], ['File storage', '0']];
+
+test('the name is hidden in the still, on the stage, in the drawer and on the sheet, and fades back', { skip }, () => withChrome(
+  async (newPage) => {
+    const folder = framed('data-from="files" data-to="other" ');
+    const page = await newPage({ width: 1440, height: 900 });
+    const wait = (ms) => page.evaluate(`new Promise((done) => setTimeout(done, ${ms}))`);
+    await page.goto(join(folder, 'page.html'));
+    await wait(200);
+    const expected = [NAME, FILES, ['writes the file', '0']];
+    assert.deepEqual(await page.evaluate(HIDDEN('#first .still')), expected);
+    assert.deepEqual((await page.evaluate(HIDDEN('#second .still'))).map(([, opacity]) => opacity), ['1', '1', '1']);
+    await page.evaluate(`const figure = document.querySelector('#first .still'); figure.classList.add('zoom'); figure.click()`);
+    assert.deepEqual(await page.evaluate(HIDDEN('#drawer-body')), expected);
+    await page.evaluate(`document.getElementById('drawer').close(); document.querySelector('[data-mode="scroll"]').click()`);
+    await wait(900);
+    assert.deepEqual(await page.evaluate(HIDDEN('#stage')), expected);
+    assert.match(await page.evaluate(`getComputedStyle(document.querySelector('#stage text')).transition`), /opacity 0\.6s/);
+    await page.evaluate(`document.getElementById('second').scrollIntoView({behavior: 'instant', block: 'start'})`);
+    await wait(900);
+    assert.deepEqual((await page.evaluate(HIDDEN('#stage'))).map(([, opacity]) => opacity), ['1', '1', '1']);
+    assert.equal(run(['sheet', folder]).status, 0);
+    await page.goto(join(folder, 'made/sheet.html'));
+    await wait(200);
+    assert.deepEqual(await page.evaluate(HIDDEN('article:first-child .picture')), expected);
+    assert.deepEqual(page.errors, []);
+  }));
+
+test('draw says which parts the word of a line is about', () => {
+  const scene = loadScene({
+    parts: [{ id: 'a', place: 'own' }, { id: 'b', place: 'behind', feeds: 'a', verb: 'sends' }],
+    processes: [{ id: 'p', uses: ['a'], in: 'a file' }],
+  });
+  const svg = renderScene(scene);
+  assert.match(svg, /<g class="line on-floor" data-from="b" data-to="a">(?:(?!<\/g>).)*>sends</);
+  assert.match(svg, /<text class="small" data-from="p"[^>]*>in: a file</);
+});
+
+test('a design that opens in Scroll has its stills read after the page has looked at them', { skip }, async () => {
+  const folder = framed('data-from="files" data-to="other" ');
+  edit(folder, 'design.json', (config) => ({ ...config, opens: 'scroll' }));
+  assert.equal(run(['build', folder]).status, 0);
+  assert.deepEqual(await cuts(folder), []);
+});
+
+test('a hand drawing that names a word\'s ends as data-ends is read as before', { skip }, async () => {
+  const shown = await cuts(framed('data-ends="files other" '));
+  assert.deepEqual(shown, []);
+  assert.notDeepEqual(await cuts(framed('data-ends="export-job files" ')), []);
+});

@@ -1,0 +1,18 @@
+1. All of it [a]
+   named: export-job
+   lit or open: export-job (lit)
+2. The same again [b]
+   named: ghost, files
+   lit or open: export-job (lit)
+   warning, repeats the stop before
+   warning, unknown part: ghost
+   warning, not shown: files
+3. Inside [c]
+   named: export-job
+   lit or open: export-job (lit), export-job (open)
+   warning, two moves
+4. Far away [d]
+   named: worker
+   lit or open: analyst (lit), worker (lit)
+   warning, not shown: worker
+   warning, two moves

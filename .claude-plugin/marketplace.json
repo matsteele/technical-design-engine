@@ -1,0 +1,14 @@
+{
+  "name": "technical-design-engine",
+  "owner": {
+    "name": "Mat Steele"
+  },
+  "description": "The technical design engine and its skill",
+  "plugins": [
+    {
+      "name": "technical-design-engine",
+      "source": "./",
+      "description": "Make the high-level technical decisions for a software project, draw the system, and publish the design as one page. Holds the technical-design skill and the engine that builds, draws and checks the page."
+    }
+  ]
+}

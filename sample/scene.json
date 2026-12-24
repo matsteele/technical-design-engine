@@ -1,0 +1,22 @@
+{"focus": "export-job",
+ "parts": [
+  {"id": "worker", "name": "Job worker", "place": "base", "state": "exists"},
+  {"id": "export-job", "name": "Export job", "place": "built", "order": 1,
+   "extends": ["worker"], "state": "not-started"},
+  {"id": "files", "name": "File storage", "place": "behind", "feeds": "export-job",
+   "state": "exists"},
+  {"id": "analyst", "name": "Analyst", "place": "front", "order": 1}],
+ "flows": [{"from": "export-job", "to": "files", "verb": "writes the file"},
+  {"from": "analyst", "to": "export-job", "verb": "asks"},
+  {"from": "export-job", "to": "analyst", "verb": "sends a link"}],
+ "processes": [{"id": "export", "name": "Export a report", "uses": ["export-job"],
+   "in": "a report id", "by": "analyst", "hands_on": "the file", "to": "export-job"}],
+ "views": [
+  {"id": "job", "of": "export-job", "form": "layers", "items": [
+   {"id": "request", "name": "The request", "mark": "card"},
+   {"id": "rows", "name": "Report rows", "mark": "table"},
+   {"id": "file", "name": "The file", "state": "not-started"}]},
+  {"id": "work", "of": "export-job", "form": "steps", "items": [
+   {"id": "read", "name": "Read the report"},
+   {"id": "write", "name": "Write the file", "mark": "list"},
+   {"id": "send", "name": "Send the link", "mark": "tick"}]}]}

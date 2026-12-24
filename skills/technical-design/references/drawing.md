@@ -1,0 +1,154 @@
+# The drawing
+
+The drawing animates a diagram. It does not tell a story.
+
+## 1. The composition
+
+Every part has one `place`, taken from what the thing is (`decide.md`, section 3), and `draw`
+puts it there: `base` at the bottom, `built` parts standing on it and touching it, `own` parts
+on their own ground.
+
+- Each direction means one thing. Along: flow. Down: what the row stands on. Back: outside
+  systems. Front: people. Up: a process or open part. The row is the one line of new work.
+- A process lies over the parts it uses; its result lands in one.
+- A person uses a part, never a process: the part they start it through shows who starts it.
+- A stop opens a part or shows the process over it, not both.
+- The thing designed is the focus, by tone and size.
+- Lines join only things that are used but not extended.
+- Arrows to the people in front follow the order a result is handed on, not one arrow to each.
+  Ask who prepares it for whom.
+- A hard case is solved in the opened view, not by breaking layers. A design with no process
+  or no base says so.
+- Draw the intended design even where today's code differs; `state` says which: `exists`,
+  `in-progress` (issue open, work started) or `not-started`, even if less runs.
+- A part not worked out stays off the drawing.
+- **Flat** (`--flat`) is for print or a very small design.
+
+## 2. The order of drawing
+
+1. **Boxes, then layers, then processes** (step 4). Write `scene.json` (format:
+   `README.md` beside the engine) and run `draw` with
+   `--step boxes`, `--step layers`, then `--step processes`. Plain boxes with names.
+   Anything that will open later is already a box here.
+2. **Storyboard and layout** (step 6), after the text exists. The storyboard is the stops in
+   words: per stop, the title, what changes, what is lit or open, and which points sit there.
+   The layout is one table: each view with its items, what each stop lights, and every position,
+   size and frame the engine does not set. Both are finished before anyone draws.
+3. **Shapes and marks** (section 5), then **opened views** (section 6).
+4. **The sheet of stops** (section 8), then **motion, into the page** (section 7).
+
+The closed drawing is built once, on the finished layout, then the opened views side by side on
+it.
+
+**Not drawn by the engine yet:** a view or a mark on a flow, the shape of a cloud, store or
+screen, and a shape of your own. Use a plain box, a gate's box standing in line on its flow.
+Where the decider needs more than a box, copy `made/drawing.svg` to `drawing.svg`, name it in
+`design.json` and edit it by the README's contract.
+
+## 3. Processes
+
+A process is drawn as a process: in its own layer, with what goes in, what is done, and the
+named thing it hands on. A chain of processes is one picture. Each process opens to the same
+depth as the others, and each expects an opened view. An output that feeds another process has a
+home (the part that keeps it) and a form (a file, a record, a set of parameters).
+
+## 4. Conventions a drawing gets wrong
+
+- An arrow carries a verb and runs one way: the way the data or the request moves. Arrows
+  are clean, few and never crossed where a reorder avoids it.
+- A check is a gate on the flow it guards, never a box beside it. Draw as a gate only what
+  the system enforces.
+- Each party is drawn as what it is: one person, a team, a verifier.
+- Nothing is drawn twice. A copy is drawn as a copy and names its source.
+- Draw a neighbour's interface, never its inside.
+- No number sits on the drawing unless the text uses it. No tracker key, requirement id,
+  person's name, cost or date.
+
+## 5. Shapes, marks and one allegory
+
+Once the decider understands the plain boxes, each main part gets a shape that says what it
+does. Open `visual-library.md` now.
+
+- Say what each part is in the engine's words: it holds layers, or it runs steps. The engine
+  draws the shape. A part you cannot say that way stays a box.
+- A small picture on a face is a mark. If the drawing still reads without it, it is a mark. If
+  not, it is structure, so make it an item.
+- A mark is only for a real part that the drawing does not already show. Where the points
+  describe the inside of one part, open the part before adding marks.
+- **One allegory for the whole drawing.** Choose it as a step of its own, with the decider
+  seeing the choice. Every mark comes from the same world. The allegory stays in the
+  drawing: no label, heading or sentence names it.
+- **A mark shows the idea in the text**: a padlock for a frozen input.
+- **Data is drawn as what it is**: map layers for layers, stamps on a record, a cube for an
+  array.
+
+## 6. Opened views
+
+An opened view rises from its part, which stays in sight and named, so the reader knows where
+they are. It is drawn at the depth its text needs and no deeper.
+
+- Closed and open, a part shows the same items, the same count, in the same order.
+- Give a part one view for each form. A stop lights items in that view. It never draws the part
+  again.
+- Type no position. If a view must move, say `at` (`above`, `right` or `left`) and why.
+
+In `scene.json`, beside `parts`:
+
+    "views": [{"id": "jobs", "of": "job-sheet", "form": "layers", "items": [
+      {"id": "today", "name": "Today's jobs", "mark": "list"}]}],
+    "layout": {"jobs": {"at": "right", "why": "clears the plate"}}
+
+- `form` is `layers` or `steps`. A stop asks with `"open": ["jobs"], "lit": ["jobs.today"]`, a
+  point with `"about": ["jobs.today"]`. With no item lit, all stand open.
+- `mark`, on a part or an item, is a built-in (`list`, `table`, `tick`) or the project's own,
+  from `marks.json`.
+- The README and `sample/` have the rest: returns, forks, sheets inside an item, every mark, the
+  limits.
+
+## 7. Stops and motion
+
+- **One move per stop**: a pan, a zoom, an opening, a closing or a change of what is lit.
+- **As many stops as the changes justify.** There is no cap, but two neighbouring stops that
+  show the same picture merge. Two stops about different things never look the same.
+- **A part's stops** usually run: the part closed and named, the part opened, then closed and
+  pulled back.
+- **A long process** runs: an intro that shows all of it, then two or three blocks of
+  related steps, each opening its own layers, then outputs, rules and checks. Not a stop per
+  step.
+- **A stop opens the part its text is about**, and shows what its main points name or count,
+  usually by lighting them on the shared drawing.
+- **Sub-points and questions light nothing and move nothing.** Nothing moves or lights
+  without a reason the reader can see. Hovering text stresses only a part the stop's picture
+  already shows. It never wakes a faded one.
+- **Few camera moves, and smooth ones.**
+
+## 8. The sheet of stops and the cold reader
+
+Before any motion is built, `sheet` puts every stop of the storyboard on one sheet. The designer
+reads each of its warnings and decides: many are passing mentions.
+
+Then the **cold reader**, given nothing but the sheet, says what it thinks each picture shows.
+Ask it only:
+
+1. What is each thing, and which things are ours already, extended or new?
+2. Which pictures look the same?
+3. Where a part is open, what is it part of?
+4. What does each process take in and hand on?
+
+Where its answer differs from the title, fix the picture, not the title. On `spec` the same
+reader gets the one picture and the first and last questions.
+
+## 9. The carry-over list
+
+Before a redraw, list what the old drawing did that worked: each idea, with keep, redraw or
+drop, and a reason for every drop. Show the list with the first rough picture. An idea the
+decider approved after seeing it is kept unless they say otherwise.
+
+## 10. The look
+
+- An architect's drawing: line work and few tones.
+- The outline shows state. The lit tone shows what the stop is about. Never use one for both.
+- Dashes mean only "not started". Line weight sets the subject above its ground. Fading is for
+  what recedes. Parts that look alike differ by a mark, not by colour alone.
+- One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
+  text is level.

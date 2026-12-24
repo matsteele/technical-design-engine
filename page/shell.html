@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- FILL: policy -->
+<!-- /FILL -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- FILL: opens -->
+<!-- /FILL -->
+<!-- FILL: title -->
+<!-- /FILL -->
+<style>
+:root{--paper:#fff;--ink:#23272b;--quiet:#666d74;--rule:#d4d4ce;--panel:#f5f5f2;--lit:#c25a00;--link:#1d5a8a;
+  --edge:#4a5056;--top:#fbfbf9;--front:#e9e9e5;--side:#d5d5cf;--slab-top:#e6e3dc;--slab-front:#d6d2c8;
+  --slab-side:#c3bfb4;--focus-top:#465463;--focus-front:#384452;--focus-side:#2b343f;--focus-ink:#fff;
+  --floor:#f3f2ee}
+@media (prefers-color-scheme:dark){:root{--paper:#17191c;--ink:#e6e7e8;--quiet:#9aa1a8;--rule:#3a3f45;--panel:#22262a;
+  --lit:#ff9d3d;--link:#8cc4f0;--edge:#a7afb7;--top:#30353b;--front:#262b30;--side:#1f2327;--slab-top:#2b2a27;
+  --slab-front:#232220;--slab-side:#1c1b19;--focus-top:#cfd8e1;--focus-front:#b4c0cc;--focus-side:#98a6b4;--focus-ink:#14171a;
+  --floor:#1d2023}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Helvetica,Arial,sans-serif}
+header,nav,#text{max-width:760px;margin:0 auto;padding:0 20px}
+h1{margin:32px 0 4px;font-size:28px} h2{margin:36px 0 8px;font-size:21px} section{scroll-margin-top:52px}
+a{color:var(--link)}
+nav{display:flex;flex-wrap:wrap;gap:16px;padding-top:8px;padding-bottom:8px;position:sticky;top:0;background:var(--paper);z-index:3}
+nav div{display:flex;gap:4px}
+button{font:inherit;font-size:14px;color:inherit;background:var(--panel);border:1px solid var(--rule);
+  border-radius:4px;padding:3px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+ul.points{padding-left:18px} ul.points li{margin:8px 0} [hidden]{display:none!important}
+.glyph{display:inline-block;min-width:1.3em;margin-right:4px;text-align:center;color:var(--lit);font-weight:700}
+.question{margin:8px 0;padding:8px 14px;background:var(--panel);border-left:3px solid var(--lit);font-size:15px}
+.question .suggested::after{content:" (suggested)";color:var(--quiet)}
+.group{margin:44px 0 -24px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet)}
+.eyebrow{margin:36px 0 -32px;font-size:13px;color:var(--quiet)} caption{text-align:left;color:var(--quiet)}
+a.state::before{content:"\25CF";display:inline-block;margin-right:4px}
+a.state[data-state=in-progress]::before{content:"\25CB"}
+a.state[data-state=not-started]::before{content:"\25CC"}
+[data-ref]{border-bottom:1px dotted var(--quiet)}
+#tip{position:fixed;z-index:5;width:max-content;max-width:min(260px,100vw - 16px);padding:4px 8px;font-size:13px;font-weight:400;
+  white-space:pre-line;text-align:left;background:var(--ink);color:var(--paper);border-radius:4px;pointer-events:none}
+.points-at{cursor:help}
+.drawing g.lit-hover{filter:drop-shadow(0 0 3px var(--lit))}
+.still{width:min(1200px,100vw - 32px);margin:8px 0 14px 50%;transform:translateX(-50%)}
+.still svg{display:block;width:100%;height:auto;max-height:80vh;margin:0 auto} .still.zoom{cursor:zoom-in}
+#stage svg{display:block;width:100%;height:auto}
+.drawing .lit polygon{stroke:var(--lit);stroke-width:3}
+.drawing text.cropped,.drawing .away{opacity:0!important}
+@media (prefers-reduced-motion:no-preference){#stage .drawing text{transition:opacity .6s}}
+#stage{display:none}
+dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(460px,100%);border:0;border-left:1px solid var(--rule);
+  background:var(--paper);color:var(--ink);padding:20px;overflow:auto}
+dialog.wide{width:min(1200px,100%)} .zoomed{overflow:auto;margin-top:12px} .zoomed svg{display:block;height:auto}
+dialog::backdrop{background:rgba(0,0,0,.25)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--rule);padding:4px 8px;text-align:left;vertical-align:top}
+h3{font-size:17px;margin:18px 0 4px} code{font-size:.92em} ol li{margin:5px 0}
+body.scroll main{display:flex;justify-content:space-between;align-items:flex-start}
+body.scroll header,body.scroll nav{max-width:none;margin:0;padding-left:2%}
+body.scroll #text{width:37%;max-width:none;margin:0;padding:0 0 60vh 2%}
+body.scroll section{min-height:75vh}
+body.scroll #stage{display:block;width:57%;margin-right:2%;position:sticky;top:48px;height:calc(100vh - 56px)}
+body.scroll #stage svg{height:100%}
+body.scroll .still{display:none}
+@media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
+@keyframes appear{from{opacity:0}}
+@media (max-width:767px){#modes{display:none}}
+</style>
+<!-- FILL: theme -->
+<!-- /FILL -->
+</head>
+<body>
+<header>
+<!-- FILL: head -->
+<!-- /FILL -->
+</header>
+<nav aria-label="Reading">
+  <div id="modes" role="group" aria-label="Reading">
+    <button type="button" data-mode="scan" aria-pressed="true">Scan</button>
+    <button type="button" data-mode="scroll" aria-pressed="false">Scroll</button>
+  </div>
+  <div id="filter" role="group" aria-label="Show">
+    <button type="button" data-filter="all" aria-pressed="true">All</button>
+    <button type="button" data-filter="input" aria-pressed="false">Needs input</button>
+    <button type="button" data-filter="sme" aria-pressed="false">Subject matter</button>
+  </div>
+</nav>
+<main>
+<div id="text">
+<!-- FILL: sections -->
+<!-- /FILL -->
+</div>
+<div id="stage" aria-label="The drawing"></div>
+</main>
+<div id="drawing" hidden>
+<!-- FILL: drawing -->
+<!-- /FILL -->
+</div>
+<dialog id="drawer" aria-label="Detail"><button type="button" id="close">Close</button><div id="drawer-body"></div></dialog>
+<!-- FILL: templates -->
+<!-- /FILL -->
+<script>
+"use strict";
+const $ = (s, root = document) => root.querySelector(s), $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const source = $("#drawing svg"), stage = $("#stage");
+const sections = $$("#text section"), narrow = matchMedia("(max-width:767px)");
+const still = matchMedia("(prefers-reduced-motion:reduce)");
+const pictured = sections.filter(s => s.dataset.picture);
+const stops = pictured.map(s => ({id: s.id, title: $("h2", s).textContent, ...JSON.parse(s.dataset.picture)}));
+// The two readings differ only when at least two sections have different pictures.
+const readings = Boolean(source) && new Set(pictured.map(s => s.dataset.picture)).size > 1;
+const canScroll = () => readings && !narrow.matches;
+let current = null, frame = 0;
+
+/* A stop applied to a drawing, the same way sheet.py makes it */
+if (source) {
+  $$('g[id^="part-"]', source).forEach(g => g.dataset.part = g.id.slice(5));
+  $$('g[id^="open-"]', source).forEach(g => g.dataset.open = g.id.slice(5));
+  source.removeAttribute("width"); source.removeAttribute("height");
+}
+const home = source ? source.getAttribute("viewBox").split(/[\s,]+/).map(Number) : null;
+/* The room a picture has: the stage, or for a still the width of its column */
+function roomOf(svg, still) {
+  const holder = still ? svg?.parentElement : svg, size = holder?.getBoundingClientRect();
+  return [size?.width || Math.min(innerWidth, 1200), still ? Infinity : size?.height || innerHeight];
+}
+function viewBox(stop, svg, still = Boolean(svg?.closest(".still"))) {
+  const {frame, alone} = stopFrame(source, stop, stops, home, roomOf(svg, still), narrow.matches);
+  svg?.toggleAttribute("data-alone", alone);
+  return frame;
+}
+/* A made view shows the sheets of the items the stop lights, or all of them evenly where it lights none */
+function showSet(view, stop) {
+  const prefix = view.dataset.open + ".";
+  const key = (stop.lit || []).filter(id => id.startsWith(prefix)).map(id => id.slice(prefix.length)).sort().join(" ");
+  const sets = $$(":scope > g.set", view);
+  const wanted = sets.find(g => g.dataset.lit === key) || sets.find(g => g.dataset.lit === "");
+  sets.forEach(g => g.style.display = g === wanted ? "" : "none");
+}
+/* A drawn view stands over its part and hides it; a made view rises from its part, which stays */
+function light(svg, stop) {
+  const open = stop.open || [], covered = [];
+  $$("g[data-open]", svg).forEach(g => {
+    const on = open.includes(g.dataset.open);
+    g.style.display = on ? "" : "none";
+    if (on && g.dataset.made) showSet(g, stop);
+    else if (on) covered.push(g.dataset.part);
+  });
+  $$('g[id*="part-"]', svg).forEach(g => {
+    g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.part));
+    g.style.visibility = covered.includes(g.dataset.part) ? "hidden" : "";
+  });
+}
+/* A still keeps only the made views it opens, each with the one set it shows */
+function trim(svg) {
+  $$("g[data-made]", svg).forEach(view => {
+    if (view.style.display === "none") view.remove();
+    else $$(":scope > g.set", view).filter(set => set.style.display === "none").forEach(set => set.remove());
+  });
+}
+function copy(prefix) {
+  const svg = source.cloneNode(true), ids = $$("[id]", svg).map(e => e.id);
+  let html = svg.outerHTML;
+  const uses = id => [[`id="${id}"`, `id="${prefix}-${id}"`], [`url(#${id})`, `url(#${prefix}-${id})`],
+    [`href="#${id}"`, `href="#${prefix}-${id}"`]];
+  for (const id of ids) for (const [a, b] of uses(id)) html = html.split(a).join(b);
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  return box.firstElementChild;
+}
+function move(svg, stop) {
+  light(svg, stop);
+  const to = viewBox(stop, svg);
+  cropNames(svg, stop, to, home);
+  cancelAnimationFrame(frame);
+  const from = svg.getAttribute("viewBox").split(" ").map(Number);
+  if (still.matches) return svg.setAttribute("viewBox", to.join(" "));
+  const start = performance.now();
+  const tick = now => {
+    const t = Math.min(1, Math.max(0, (now - start) / 600)), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+    svg.setAttribute("viewBox", from.map((v, i) => v + (to[i] - v) * e).join(" "));
+    if (t < 1) frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+/* Stills in the Scan reading: a section's stop, or with data-picture the drawing at rest */
+const stills = [];
+function frameStill(svg, stop) {
+  const box = viewBox(stop, svg, true), made = (stop.open || []).some(name => $(`g[id="open-${name}"][data-made]`, source));
+  svg.setAttribute("viewBox", box.join(" "));
+  svg.style.maxWidth = Math.min(box[2] * (made ? mostPx() : 1), 1200) + "px";   // a part is never larger than it is drawn
+}
+if (source) sections.forEach((section, n) => {
+  const stop = stops.find(s => s.id === section.id);
+  if (!stop) return;
+  const figure = document.createElement("figure"), svg = copy(`still${n}`);
+  figure.className = "still";
+  frameStill(svg, stop);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", stop.title || "Drawing");
+  light(svg, stop);
+  trim(svg);
+  stills.push([svg, stop]);
+  if ((stop.open || []).length) svg.dataset.opened = "";
+  figure.append(svg);
+  $("h2", section).after(figure);
+  figure.onclick = () => enlarge(figure, stop);
+  figure.onkeydown = event => {
+    if (!["Enter", " "].includes(event.key) || !figure.classList.contains("zoom")) return;
+    event.preventDefault();
+    enlarge(figure, stop);
+  };
+  new ResizeObserver(() => fit(figure, stop)).observe(figure);
+});
+
+/* A still whose smallest name is too small to read opens larger in the drawer, where it scrolls */
+const SMALLEST = 9;                                             // px
+function smallestName(svg) {
+  const frame = svg.getBoundingClientRect();
+  const inFrame = r => r.width && r.right > frame.left && r.left < frame.right && r.bottom > frame.top && r.top < frame.bottom;
+  const sizes = $$("text, tspan", svg)
+    .filter(t => [...t.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+    .filter(t => t.checkVisibility({visibilityProperty: true}) && inFrame(t.getBoundingClientRect()))
+    .filter(t => !t.closest(".cropped, .away"))
+    .map(t => {
+      const m = t.getScreenCTM();
+      return parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.c, m.d);
+    });
+  return Math.min(...sizes);                                    // Infinity where there is no name
+}
+function fit(figure, stop) {
+  const svg = $("svg", figure);
+  if (!svg.getBoundingClientRect().width) return;               // not on show
+  frameStill(svg, stop);
+  cropNames(svg, stop, viewBox(stop, svg, true), home);
+  const zoom = smallestName(svg) < SMALLEST;
+  figure.classList.toggle("zoom", zoom);
+  const attributes = {tabindex: "0", role: "button", "aria-label": `Open larger: ${stop.title}`};
+  for (const [name, value] of Object.entries(attributes)) {
+    if (zoom) figure.setAttribute(name, value);
+    else figure.removeAttribute(name);
+  }
+}
+function enlarge(figure, stop) {
+  if (!figure.classList.contains("zoom")) return;
+  const still = $("svg", figure), [, , w, h] = viewBox(stop, still, true), box = still.getBoundingClientRect();
+  const now = Math.min(box.width / w, box.height / h);          // px for one unit of the drawing
+  const needed = SMALLEST * now / smallestName(still);
+  const svg = copy("zoom"), holder = document.createElement("div");
+  light(svg, stop);
+  trim(svg);
+  svg.setAttribute("viewBox", viewBox(stop, still, true).join(" "));
+  svg.style.width = w * Math.max(1, needed * 1.2) + "px";
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", stop.title);
+  holder.className = "zoomed";
+  holder.append(svg);
+  $("#drawer-body").replaceChildren(holder);
+  drawer.classList.add("wide");
+  drawer.showModal();
+  cropNames(svg, stop, viewBox(stop, still, true), home);       // it is measured, so it has to be on show
+}
+
+/* Scan and Scroll, keeping the reader's section */
+function inView() {
+  return sections.filter(s => !s.hidden && s.getBoundingClientRect().top <= innerHeight * .4).pop() || sections[0];
+}
+function follow() {
+  if (!document.body.classList.contains("scroll")) return;
+  const upto = sections.slice(0, sections.indexOf(inView()) + 1).reverse().find(s => s.dataset.picture);
+  const stop = stops.find(t => t.id === upto?.id) || stops[0];
+  if (stop === current) return;
+  current = stop;
+  stage.dataset.stop = stop.id;
+  move($("svg", stage), stop);
+}
+function setMode(mode, target = inView()) {
+  const scroll = mode === "scroll" && canScroll();
+  document.body.classList.toggle("scroll", scroll);
+  $$("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === (scroll ? "scroll" : "scan")));
+  if (scroll && !stage.firstChild) stage.append(copy("stage"));
+  target?.scrollIntoView({behavior: "instant", block: "start"});
+  current = null;
+  follow();
+}
+/* The stage changes shape with the window, and so does what its frame shows */
+new ResizeObserver(() => {
+  if (!current || !stage.firstChild) return;
+  const svg = $("svg", stage), box = viewBox(current, svg);
+  svg.setAttribute("viewBox", box.join(" "));
+  cropNames(svg, current, box, home);
+}).observe(stage);
+$("#modes").hidden = !readings;
+$$("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+addEventListener("scroll", follow, {passive: true});
+/* A made view may leave a lit part out in a narrow window, so the pictures are framed again when the width crosses over */
+narrow.addEventListener("change", () => {
+  stills.forEach(([svg, stop]) => frameStill(svg, stop));
+  if (narrow.matches) setMode("scan");
+  else if (current && stage.firstChild) $("svg", stage).setAttribute("viewBox", viewBox(current, $("svg", stage)).join(" "));
+});
+function fromHash() {
+  const hash = decodeURIComponent(location.hash.slice(1));
+  if (!hash) return false;
+  if (hash.startsWith("scroll-")) {
+    setMode("scroll", sections.find(s => s.id === hash.slice(7)));
+    return true;
+  }
+  const target = document.getElementById(hash);    // a section, or a point as section/point
+  const known = Boolean(target && $("#text").contains(target));
+  if (known) setMode("scan", target);
+  return known;
+}
+addEventListener("hashchange", fromHash);
+
+/* Marks and the filter */
+const names = {input: ["?", "Needs input"], sme: ["\u25C6", "Subject matter decision"]};
+$$("#text li[data-mark]").forEach(li => {
+  li.prepend(...li.dataset.mark.split(" ").filter(mark => names[mark]).map(mark => {
+    const [glyph, name] = names[mark], span = document.createElement("span");
+    Object.assign(span, {className: "glyph", textContent: glyph, title: name});
+    span.setAttribute("role", "img");
+    span.setAttribute("aria-label", name);
+    return span;
+  }));
+});
+$$("#filter button").forEach(button => button.onclick = () => {
+  const here = inView(), mode = button.dataset.filter, mark = `[data-mark~="${mode}"]`;
+  $$("#filter button").forEach(b => b.setAttribute("aria-pressed", b === button));
+  $$("#text ul.points li").forEach(li => li.hidden = mode !== "all" && !li.closest(mark) && !$(mark, li));
+  sections.forEach(s => s.hidden = mode !== "all" && !$(mark, s));
+  $$("#text .group").forEach(g => g.hidden = mode !== "all");
+  if (!here.hidden) here.scrollIntoView({behavior: "instant"});
+  current = null;
+  follow();
+});
+
+/* Drawer */
+const drawer = $("#drawer");
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-drawer]");
+  const template = button && document.getElementById("drawer-" + button.dataset.drawer);
+  if (!template) return;
+  $("#drawer-body").replaceChildren(template.content.cloneNode(true));
+  describe($("#drawer-body"));
+  drawer.classList.remove("wide");
+  drawer.showModal();
+});
+$("#close").onclick = () => drawer.close();
+drawer.addEventListener("click", event => { if (event.target === drawer) drawer.close(); });
+addEventListener("keydown", event => { if (event.key === "Escape" && drawer.open) drawer.close(); });
+
+/* Hover: a reference on a phrase, a part lit from the text */
+function describe(root) {
+  $$("[data-ref]", root).forEach(e => { e.tabIndex = 0; e.setAttribute("aria-description", e.dataset.ref); });
+}
+describe(document);
+/* One tip for a source, a requirement or a glossary word, kept inside the window */
+const tip = Object.assign(document.createElement("div"), {id: "tip", hidden: true});
+tip.setAttribute("aria-hidden", "true");
+let tipped = null;
+function place() {
+  if (!tipped) return;
+  const at = tipped.getBoundingClientRect(), room = document.documentElement.clientWidth - tip.offsetWidth - 8;
+  const below = at.bottom + 2, fits = below + tip.offsetHeight <= innerHeight - 8;
+  tip.style.left = Math.max(8, Math.min(at.left, room)) + "px";
+  tip.style.top = (fits ? below : at.top - tip.offsetHeight - 2) + "px";
+}
+function showTip(target) {
+  tipped = target?.closest?.("[data-ref]") || null;
+  tip.hidden = !tipped;
+  if (!tipped) return;
+  tip.textContent = tipped.dataset.ref;
+  (tipped.closest("dialog") || document.body).append(tip);
+  place();
+}
+document.addEventListener("pointerover", event => showTip(event.target));
+document.addEventListener("focusin", event => showTip(event.target));
+document.addEventListener("focusout", () => showTip(null));
+addEventListener("scroll", place, {passive: true, capture: true});
+addEventListener("keydown", event => { if (event.key === "Escape") showTip(null); });
+/* It stresses only what the picture beside the text already shows: a lit part, or any part where nothing is lit */
+/* An item of a view shows where its view and its set do */
+function onShow(svg, g) {
+  for (let e = g; e && e !== svg; e = e.parentElement) if (e.style.display === "none") return false;
+  return true;
+}
+const shows = (svg, g) => g.dataset.item ? onShow(svg, g)
+  : g.style.visibility !== "hidden" && (g.classList.contains("lit") || !$("g.lit", svg));
+$$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
+  const parts = (e.dataset.part || e.dataset.about).split(" "), beside = e.closest("section");
+  const groups = () => $$("figure.still svg", beside).concat($$("svg", stage)).flatMap(svg =>
+    parts.flatMap(part => $$(`g[data-part="${part}"]:not([data-open]), g[data-item="${part}"]`, svg)).filter(g => shows(svg, g)));
+  const clear = () => $$("g.lit-hover").forEach(g => g.classList.remove("lit-hover"));
+  const stress = () => { clear(); groups().forEach(g => g.classList.add("lit-hover")); };
+  if (!readings && !groups().length) return;       // nothing to point at from here
+  e.classList.add("points-at");
+  if (e.tabIndex < 0) e.tabIndex = 0;
+  for (const type of ["mouseenter", "focus"]) e.addEventListener(type, stress);
+  for (const type of ["mouseleave", "blur"]) e.addEventListener(type, clear);
+});
+
+/* Status phrases: the saved state shows and is read out */
+const words = {exists: "exists", "in-progress": "in progress", "not-started": "not started"};
+$$("a.state").forEach(a => a.setAttribute("aria-label", `${a.textContent} (${words[a.dataset.state]})`));
+
+/* The reading the design opens in, where the address asks for no other. A narrow window stays in Scan. */
+if (!fromHash() && $('meta[name="design-opens"]')) setMode("scroll", null);
+document.documentElement.dataset.ready = "";   // the checks read this: the script ran to its end
+</script>
+</body>
+</html>

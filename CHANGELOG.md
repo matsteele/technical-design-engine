@@ -1,0 +1,87 @@
+# Changelog
+
+Each version says what a design must change to move up to it.
+
+## 0.4.0
+
+The package is now named `technical-design-engine` (its command file is `technical-design-engine.js`); a design
+needs no change for that.
+
+The package is a Claude Code plugin: the skill is in `skills/technical-design/` and runs the engine beside it. An
+organization's rules move from the skill's `references/house.md` to `.designs/house.md` in its repository.
+
+The format is still 1 and every 0.3.0 design still builds: a design must change nothing. It may now warn, where a
+process has no home for its result or nothing takes it.
+
+Pictures that change on purpose:
+
+- A process is a thin plate over the row, on legs that stand on the parts it uses, in place of a bar above the
+  far edge with faint drops. Its result lands in one part, shown by the head on that leg.
+- No line joins a person and a process. `by` shows on the leg of the part the person starts it through; `to` a
+  person rests the result in the last part used, and a line runs from there to the person.
+- People stand on the floor in front of the row. Their lines lie on it and climb the base to a part.
+- The floor is drawn where there is a person or an outside system, not only an outside system.
+- While a part's view is open, an unlit plate over it is left out.
+- Flat: `by` goes to the part it starts through; the drop to where a result lands carries the head and word.
+
+New: `ground` also checks that no line joins a person and a process, that each process has an upright leg on
+each part it uses, that people stand on the floor and that their lines lie on it or climb a base. Warnings for a
+result with no home or no taker, three processes over one stretch and a person joined to an outside system.
+
+## 0.3.0
+
+The format is still 1 and every 0.2.0 design still builds, with nothing to change. A line names its ends as
+`data-from` and `data-to`; a hand drawing that uses `data-ends` is read as before.
+
+Pictures that change on purpose:
+
+- Outside systems stand on the row's own ground, further back, on a drawn floor; their lines lie flat on it.
+  Every tilted drawing with an outside system changes.
+- Every line is one group naming its ends, so every drawing with lines differs in its source.
+- Arrow heads that would have met on one edge of a part are spread along it.
+
+New:
+
+- `views` in `scene.json`: a part, base, outside system or process opened as `steps` or `layers`, with the
+  same items shown shut on its front. `layout.VIEW.at` with `why`. A stop lights items as `view.item`.
+- Ten built-in marks, a project's own in `marks.json`, `mark` on a part or an item. `draw` writes
+  `made/marks.svg`.
+- Checks `ground`, `views`, `points` and `acronyms`; `parts` covers items and warns on a part of the main row
+  that no point is about; `words` reads sources. In the browser, `names`. A design that passed may now warn.
+- `design.json` takes `names`: short forms that need no glossary entry. `draw` reads the text files.
+- The sample opens a `layers` view and a `steps` view.
+- A stop that opens a view is framed on the view, its part and what it lights, at every width, with names of
+  at most 20 px. A part it lights far away is left out where it would take those names under 11 px (9 on a phone).
+- A process can open its own steps. A lit sheet is a pale tint with its outline and mark in the accent colour.
+
+Not drawn yet: a record that leaves a step sideways with its reason.
+
+## 0.2.1
+
+Nothing to change: the format is still 1. A hand drawing whose lines carry words should name their ends,
+`data-ends="from-id to-id"`, or a zoom hides such a word where its frame cuts it.
+
+- `cut` and `overlap` no longer count names in a view that is not open.
+- At a stop framed closer than the whole drawing, a name the frame cuts is hidden where it is about nothing
+  the stop shows. One that is still fails `cut`, and the message says how to clear it.
+- Live states work on claude.ai: an add-on page lets the host's runtime scripts load. A design's own live file
+  may name one https origin and path.
+- A long name on a base part stays inside it, `design.json` takes `x`, `build` leaves `made/drawing.svg` alone
+  for a hand drawing, and an option label ends before its effect.
+
+## 0.2.0
+
+Nothing to change: the format is still 1 and every addition is optional.
+
+- A still scales to its column and at most 80% of the window. Where its smallest name would be under 9 px it
+  opens larger in the drawer. Before, it kept its own width and scrolled.
+- `check --full` runs six checks in headless Chrome: `cut`, `overlap`, `sideways`, `stops`, `hover`, `console`.
+  New check names without a browser: `requirements` and `frames`.
+- `design.json`: `opens` (`scan` or `scroll`) and `live` (tracker states read while the page is open).
+- New optional files: `requirements.json` with `{{phrase|R1}}`, `glossary.json`, `frames/<name>.html` with a
+  `{"frame": "name"}` block in a drawer.
+- A tip stays inside the window. The sample's second stop shows the whole drawing, so no name is cut.
+
+## 0.1.0
+
+First version: `init`, `draw`, `build`, `check`, `sheet`.

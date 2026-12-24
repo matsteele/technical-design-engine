@@ -1,0 +1,102 @@
+// The small pictures a face can carry, as data. A project adds its own in marks.json, in the same words.
+// Numbers are shares of the face: 0 to 1 along it, 0 to 1 towards its far edge, and, where given, 0 to 1 up.
+import { DesignError } from './config.js';
+
+export const BUILT_IN = {
+  sliders: [
+    ['line', [[0.12, 0.8], [0.88, 0.8]]], ['line', [[0.12, 0.5], [0.88, 0.5]]], ['line', [[0.12, 0.2], [0.88, 0.2]]],
+    ['dot', 0.3, 0.8, 'ink'], ['dot', 0.68, 0.5, 'ink'], ['dot', 0.46, 0.2, 'ink'],
+  ],
+  list: [
+    ['rect', 0.18, 0.72, 0.24, 0.86, 'ink'], ['line', [[0.32, 0.79], [0.82, 0.79]]],
+    ['rect', 0.18, 0.43, 0.24, 0.57, 'ink'], ['line', [[0.32, 0.5], [0.72, 0.5]]],
+    ['rect', 0.18, 0.14, 0.24, 0.28, 'ink'], ['line', [[0.32, 0.21], [0.82, 0.21]]],
+  ],
+  card: [
+    ['rect', 0.26, 0.08, 0.74, 0.92, 'paper'], ['rect', 0.26, 0.64, 0.74, 0.92, 'soft'],
+    ['line', [[0.33, 0.44], [0.66, 0.44]]], ['line', [[0.33, 0.24], [0.56, 0.24]]],
+  ],
+  seal: [
+    ['line', [[0.45, 0.36], [0.4, 0.04]], 'bold'], ['line', [[0.55, 0.36], [0.6, 0.04]], 'bold'],
+    ['poly', [[0.5, 0.96], [0.59, 0.84], [0.62, 0.62], [0.59, 0.4], [0.5, 0.28], [0.41, 0.4], [0.38, 0.62], [0.41, 0.84]], 'paper'],
+    ['line', [[0.45, 0.62], [0.49, 0.5], [0.56, 0.74]], 'bold'],
+  ],
+  cells: [
+    ['rect', 0.18, 0.52, 0.34, 0.86, 'soft'], ['rect', 0.34, 0.52, 0.5, 0.86, 'paper'],
+    ['rect', 0.5, 0.52, 0.66, 0.86, 'ink'], ['rect', 0.66, 0.52, 0.82, 0.86, 'paper'],
+    ['rect', 0.18, 0.18, 0.34, 0.52, 'paper'], ['rect', 0.34, 0.18, 0.5, 0.52, 'ink'],
+    ['rect', 0.5, 0.18, 0.66, 0.52, 'paper'], ['rect', 0.66, 0.18, 0.82, 0.52, 'soft'],
+  ],
+  timeline: [
+    ['line', [[0.1, 0.5], [0.9, 0.5]]], ['dot', 0.14, 0.5, 'ink'], ['dot', 0.38, 0.5, 'ink'],
+    ['dot', 0.62, 0.5, 'ink'], ['dot', 0.86, 0.5, 'paper'],
+  ],
+  span: [
+    ['line', [[0.14, 0.2], [0.14, 0.8]], 'bold'], ['line', [[0.86, 0.2], [0.86, 0.8]], 'bold'],
+    ['arrow', [[0.5, 0.5], [0.16, 0.5]]], ['arrow', [[0.5, 0.5], [0.84, 0.5]]],
+  ],
+  tick: [['line', [[0.34, 0.52], [0.45, 0.2], [0.68, 0.82]], 'bold']],
+  table: [
+    ['rect', 0.18, 0.1, 0.82, 0.9, 'paper'], ['rect', 0.18, 0.64, 0.82, 0.9, 'soft'],
+    ['line', [[0.18, 0.37], [0.82, 0.37]], 'thin'], ['line', [[0.4, 0.1], [0.4, 0.9]], 'thin'],
+    ['line', [[0.61, 0.1], [0.61, 0.9]], 'thin'],
+  ],
+  chart: [
+    ['rect', 0.24, 0.12, 0.34, 0.44, 'soft'], ['rect', 0.42, 0.12, 0.52, 0.7, 'soft'],
+    ['rect', 0.6, 0.12, 0.7, 0.9, 'ink'], ['line', [[0.16, 0.92], [0.16, 0.12], [0.84, 0.12]]],
+  ],
+};
+
+const TONES = ['paper', 'soft', 'ink'];
+const WEIGHTS = ['thin', 'bold'];
+export const NO_DASH = 'a dash means "not started" and nothing else in the drawing, so a mark has none: use thin';
+const NAME = /^[A-Za-z0-9_-]+$/;
+
+/** Each primitive: how many points it lists (at least), or how many numbers it takes. */
+export const PRIMITIVES = {
+  line: { points: 2 }, poly: { points: 3 }, arrow: { points: 2 },
+  rect: { numbers: 4 }, box: { numbers: 5 }, dot: { numbers: 2 }, person: { numbers: 2 },
+};
+
+const share = (value) => typeof value === 'number' && value >= 0 && value <= 1;
+const isPoint = (value) => Array.isArray(value) && (value.length === 2 || value.length === 3) && value.every(share);
+
+function primitiveFault(entry) {
+  if (!Array.isArray(entry)) return 'each primitive is a list';
+  const [kind, ...rest] = entry;
+  if (!Object.hasOwn(PRIMITIVES, kind)) return `'${kind}' is not a primitive (use ${Object.keys(PRIMITIVES).join(', ')})`;
+  const shape = PRIMITIVES[kind];
+  const taken = shape.points ? 1 : shape.numbers;
+  if (shape.points) {
+    const list = rest[0];
+    if (!Array.isArray(list) || list.length < shape.points || !list.every(isPoint)) {
+      return `'${kind}' needs ${shape.points} or more points, each number from 0 to 1`;
+    }
+  } else if (rest.length < taken || !rest.slice(0, taken).every(share)) {
+    return `'${kind}' needs ${taken} numbers from 0 to 1`;
+  }
+  return wordsFault(kind, rest.slice(taken));
+}
+
+function wordsFault(kind, words) {
+  if (words.includes('dashed')) return NO_DASH;
+  const wrong = words.find((word) => ![...TONES, ...WEIGHTS].includes(word));
+  if (wrong !== undefined) return `'${wrong}' is not a tone or a weight`;
+  const twice = [TONES, WEIGHTS].some((group) => words.filter((word) => group.includes(word)).length > 1);
+  return twice ? `'${kind}' has two tones or two weights` : null;
+}
+
+/** The built-in marks and a project's own. A wrong entry of marks.json stops the drawing. */
+export function allMarks(own) {
+  if (own === undefined) return BUILT_IN;
+  const fail = (message) => { throw new DesignError(`marks.json: ${message}`); };
+  if (typeof own !== 'object' || own === null || Array.isArray(own)) fail('must be an object of marks');
+  for (const [name, entries] of Object.entries(own)) {
+    if (!NAME.test(name)) fail(`the name '${name}' may hold only letters, digits, _ and -`);
+    if (Object.hasOwn(BUILT_IN, name)) fail(`'${name}' is a built-in mark`);
+    if (!Array.isArray(entries) || !entries.length) fail(`'${name}' must be a list of primitives`);
+    const fault = entries.map(primitiveFault).find(Boolean);
+    if (fault) fail(`'${name}': ${fault}`);
+  }
+  return { ...BUILT_IN, ...own };
+}

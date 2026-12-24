@@ -1,0 +1,207 @@
+// The checks, and the `check` command. A check cannot be switched off.
+import { existsSync, readFileSync } from 'node:fs';
+import { findChrome } from './browser.js';
+import { CallError, VERSION, inside, versionNotice } from './config.js';
+import { loadDesign } from './design.js';
+import { BROWSER_CHECKS, checkPage } from './full.js';
+import { groundFaults } from './ground.js';
+import { longPoints, unknownShortForms, unnamedParts } from './history.js';
+import { renderPage, writeInside } from './page.js';
+import {
+  badFrames, badStates, brokenLinks, itemOf, missingParts, unknownRequirements,
+} from './refs.js';
+import { renderText } from './text.js';
+import { viewFaults } from './viewcheck.js';
+
+const BANNED = ['very', 'really', 'extremely', 'incredibly', 'truly', 'absolutely', 'totally', 'hugely'];
+const EM_DASH = '\u2014';
+
+const wordPattern = (word) => new RegExp(`(?<![\\w-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i');
+const repeated = (ids) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+const result = (looked, noun, failures = [], warnings = []) => ({ looked, noun, failures, warnings });
+
+function visibleStrings({ design, refs }) {
+  const drawn = (design.drawing?.texts ?? []).map((text) => ({ text, where: 'the drawing' }));
+  return [...refs.visible, ...drawn];
+}
+
+function checkParts({ design, refs }) {
+  const views = refs.stops.flatMap((stop) => stop.open);
+  const empty = views.filter((view) => design.drawing.views.get(view)?.empty)
+    .map((view) => `the opened view '${view}' is empty`);
+  const looked = refs.parts.length + views.length
+    + refs.stops.reduce((n, stop) => n + stop.lit.length + (stop.view === 'all' ? 0 : stop.view.length), 0);
+  const about = refs.parts.filter((ref) => ref.via === 'about').map((ref) => ref.part);
+  return result(looked, 'names', [...missingParts(design, refs), ...empty], unnamedParts(design.drawing, about));
+}
+
+function checkWords(context) {
+  const patterns = [...BANNED, ...(context.design.config.ban ?? [])].map((word) => [word, wordPattern(word)]);
+  const strings = visibleStrings(context).filter((entry) => !entry.code);
+  const sources = context.refs.written.filter((point) => point.source)
+    .map(({ source, section, point }) => ({ text: source, where: `${section}, ${point}, source` }));
+  strings.push(...sources);
+  const failures = strings.flatMap(({ text, where }) => [
+    ...(text.includes(EM_DASH) ? [`${where}: an em-dash in "${text}"`] : []),
+    ...patterns.filter(([, pattern]) => pattern.test(text)).map(([word]) => `${where}: '${word}' in "${text}"`),
+  ]);
+  return result(strings.length, 'strings', failures);
+}
+
+function checkKeys(context) {
+  const keys = [...context.design.states.keys()];
+  const outside = visibleStrings(context).filter((entry) => !entry.state);
+  const failures = keys.flatMap((key) => outside.filter(({ text }) => wordPattern(key).test(text))
+    .map(({ where }) => `${where}: the key ${key} shows outside [[...]]`));
+  return result(keys.length, 'keys', failures);
+}
+
+function checkIds({ refs }) {
+  const sections = refs.sections.map((section) => section.id);
+  const points = refs.points.map((point) => point.id);
+  const failures = [
+    ...repeated(sections).map((id) => `section id '${id}' repeats`),
+    ...repeated(points).map((id) => `point id '${id}' repeats`),
+  ];
+  return result(sections.length + points.length, 'ids', failures);
+}
+
+function checkQuestions({ refs }) {
+  const failures = refs.questions.flatMap(({ options, where }) => {
+    const suggested = options.filter((option) => option.suggested).length;
+    const found = [];
+    if (options.length < 2) found.push('fewer than two options');
+    if (suggested > 1) found.push('more than one option is suggested');
+    else if (suggested === 1 && !options[0].suggested) found.push('the suggested option is not first');
+    return found.map((message) => `${where}: ${message}`);
+  });
+  return result(refs.questions.length, 'questions', failures);
+}
+
+const samePicture = (a, b) => ['view', 'lit', 'open', 'box']
+  .every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+
+function checkPictures({ design, refs }) {
+  const warnings = refs.stops.flatMap((stop, i) => {
+    const found = [];
+    if (i && samePicture(stop, refs.stops[i - 1])) {
+      found.push(`'${stop.id}' has the same picture as '${refs.stops[i - 1].id}'`);
+    }
+    const shown = new Set([...stop.lit, ...stop.open.map((view) => design.drawing.views.get(view)?.part)]);
+    const hidden = stop.names.filter((part) => !shown.has(part) && !stop.open.includes(itemOf(design.drawing, part)?.view));
+    if (hidden.length) found.push(`'${stop.id}' names ${hidden.join(', ')}, neither lit nor open`);
+    return found;
+  });
+  return result(refs.stops.length, 'stops', [], warnings);
+}
+
+function checkFresh({ design, page }) {
+  const path = inside(design.folder, 'page.html');
+  const current = existsSync(path) ? readFileSync(path, 'utf8') : null;
+  const fresh = current === page.html;
+  return result(1, 'page', fresh ? [] : [`page.html ${current === null ? 'is missing' : 'differs from a build'}: run build`]);
+}
+
+function checkRequirements({ design, refs }) {
+  const marked = new Set(refs.marks.flatMap((mark) => mark.ids));
+  const ids = [...(design.requirements?.keys() ?? [])];
+  const unused = ids.filter((id) => !marked.has(id)).map((id) => `requirements.json: '${id}' has no mark`);
+  return result(ids.length + refs.marks.length, 'ids and marks', unknownRequirements(design, refs), unused);
+}
+
+function checkFrames({ design, refs }) {
+  const used = new Set(refs.frames.map((frame) => frame.name));
+  const unused = [...design.frames.keys()].filter((name) => !used.has(name)).map((name) => `frames/${name}.html is not used`);
+  return result(new Set([...used, ...design.frames.keys()]).size, 'mock-ups', badFrames(design, refs), unused);
+}
+
+/** A hand drawing that marks no line as one was not drawn for a floor, so there is nothing to hold it to. */
+function checkGround({ design }) {
+  const { svg } = design.drawing;
+  const engineDrawn = design.config.drawing.endsWith('.json') || svg.includes('data-from=');
+  const { looked, failures } = engineDrawn ? groundFaults(svg) : { looked: 0, failures: [] };
+  return result(looked, 'boxes and lines on the floor and over the row', failures);
+}
+
+function checkViews({ design, refs }) {
+  return result(design.views.length, 'views', viewFaults(design.views, refs.stops, design.viewFaults));
+}
+
+function checkPoints({ refs }) {
+  return result(refs.written.length, 'points', [], longPoints(refs.written));
+}
+
+function checkAcronyms(context) {
+  const strings = visibleStrings(context).filter((entry) => !entry.code).map((entry) => entry.text);
+  const known = [...(context.design.glossary?.keys() ?? []), ...(context.design.config.names ?? [])];
+  return result(strings.length, 'strings', [], unknownShortForms(strings, known));
+}
+
+// name, what it needs, whether looking at nothing fails, the check
+const CHECKS = [
+  ['schema', [], true, ({ design }) => result(
+    design.sources, 'files', design.errors.schema, [versionNotice(design.config)].filter(Boolean))],
+  ['parts', ['text', 'drawing'], true, checkParts],
+  ['ground', ['drawing'], false, checkGround],
+  ['svg', ['source'], true, ({ design }) => result(design.drawing?.count ?? 1, 'elements', design.errors.svg)],
+  ['words', ['text'], true, checkWords],
+  ['fresh', ['text', 'drawing'], true, checkFresh],
+  ['ids', ['text'], false, checkIds],
+  ['links', ['text'], false, ({ refs }) => result(refs.links.length, 'links', brokenLinks(refs))],
+  ['keys', ['text'], false, checkKeys],
+  ['requirements', ['text'], false, checkRequirements],
+  ['states', ['text'], false, ({ design, refs }) => result(refs.states.length, 'phrases', badStates(design, refs))],
+  ['frames', ['text'], false, checkFrames],
+  ['questions', ['text'], false, checkQuestions],
+  ['pictures', ['text', 'drawing'], false, checkPictures],
+  ['points', ['text'], false, checkPoints],
+  ['acronyms', ['text'], false, checkAcronyms],
+  ['views', ['text', 'drawing'], false, checkViews],
+];
+
+function statusOf({ looked, failures, warnings }, mustLook) {
+  if (failures.length || (mustLook && !looked)) return 'fail';
+  return warnings.length ? 'warn' : 'pass';
+}
+
+/** Run every check on a design folder: {results, x, html}. The page is rendered once; `html` is null where none is. */
+function checkDesign(folder) {
+  const design = loadDesign(folder);
+  const textReads = !design.errors.schema.length;
+  const page = textReads && design.drawing ? renderPage(design) : null;
+  const unpictured = textReads && !page ? renderText(design.files, design.states, design).refs : null;
+  const context = { design, page, refs: page?.refs ?? unpictured };
+  const ready = { source: design.drawingSource !== undefined, text: textReads, drawing: Boolean(design.drawing) };
+  const results = CHECKS.map(([name, needs, mustLook, check]) => {
+    if (!needs.every((need) => ready[need])) return { name, status: 'not run', failures: [], warnings: [] };
+    const found = check(context);
+    return { name, status: statusOf(found, mustLook), ...found };
+  });
+  const x = {};
+  for (const { key } of context.refs?.x ?? []) x[key] = (x[key] ?? 0) + 1;
+  return { results, x, html: page && !design.errors.svg.length ? page.html : null };
+}
+
+function format({ name, status, looked, noun, failures, warnings }) {
+  const count = status === 'not run' ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
+  return [
+    `${status.padEnd(8)}${name.padEnd(13)}${count}`.trimEnd(),
+    ...[...failures, ...warnings].map((message) => `          ${message}`),
+  ];
+}
+
+export async function runCheck(folder, { full } = {}, find = findChrome) {
+  const chrome = full ? find() : null;
+  if (full && !chrome) throw new CallError('--full needs Chrome: set CHROME_PATH to its program');
+  const { results, x, html } = checkDesign(folder);
+  // Nothing to build: the browser checks are not run.
+  const inBrowser = full && html ? await checkPage(html, { chrome }) : null;
+  const notRun = inBrowser ? [] : BROWSER_CHECKS;
+  const all = [...results, ...(inBrowser ?? [])];
+  const found = Object.entries(x).map(([key, count]) => `${key} ${count}`).join(', ');
+  const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`];
+  process.stdout.write(`${lines.join('\n')}\n`);
+  const saved = { engine: VERSION, results: all, x, notRun };
+  writeInside(folder, 'made/checks.json', `${JSON.stringify(saved, null, 2)}\n`);
+  return all.some((entry) => entry.status === 'fail') ? 1 : 0;
+}

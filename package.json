@@ -1,0 +1,12 @@
+{
+  "name": "technical-design-engine",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "bin": "./technical-design-engine.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "test:ci": "node --test"
+  }
+}

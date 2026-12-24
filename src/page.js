@@ -1,0 +1,122 @@
+// Fills the shell and runs the `draw` and `build` commands.
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { extras } from './addons.js';
+import { CallError, DesignError, ENGINE_ROOT, inside, loadConfig, versionNotice } from './config.js';
+import { drawScene, loadDesign, readMarks, textsOf } from './design.js';
+import { frameData } from './frames.js';
+import { escapeHtml } from './inline.js';
+import { markSheet } from './marksheet.js';
+import { badFrames, badStates, brokenLinks, missingParts, unknownRequirements } from './refs.js';
+import { inline, renderText } from './text.js';
+
+function fill(shell, regions) {
+  let page = shell;
+  for (const [region, body] of Object.entries(regions)) {
+    const pattern = new RegExp(`(<!-- FILL: ${region} -->\\n)[\\s\\S]*?(<!-- /FILL -->)`);
+    if (!pattern.test(page)) throw new Error(`page/shell.html has no region '${region}'`);
+    page = page.replace(pattern, (all, open, close) => `${open}${body}${body && '\n'}${close}`);
+  }
+  return page;
+}
+
+// The shell's script ends by saying it ran; what is added goes before that, so a failure in it shows.
+const READY = 'document.documentElement.dataset.ready';
+
+/** The shell with the optional code a design asks for. */
+function extended(shell, { script, style }) {
+  let out = shell;
+  if (style) out = out.replace('</style>', () => `${style}</style>`);
+  if (script) out = out.replace(READY, () => `${script}\n${READY}`);
+  return out;
+}
+
+// The host that runs a published artifact loads each of its features, the connectors among them, from here.
+const HOSTED_RUNTIME = 'https://*.frame.claudeusercontent.com/_runtime/';
+
+/** What "live" adds to the policy: the host's scripts for an add-on, the named host for a file of the design's own. */
+function liveSources(live) {
+  if (!live || typeof live === 'string') return { scripts: [], connects: [] };
+  return live.addon ? { scripts: [HOSTED_RUNTIME], connects: [] } : { scripts: [live.host], connects: [live.host] };
+}
+
+/** The content policy, with the hash of the page's one script and of the scripts of its mock-ups. */
+function policy(shell, frameHashes, live) {
+  const script = /<script>([\s\S]*?)<\/script>/.exec(shell)[1];
+  const { scripts, connects } = liveSources(live);
+  const hashes = [`'sha256-${createHash('sha256').update(script).digest('base64')}'`, ...frameHashes, ...scripts];
+  const connect = connects.length ? `connect-src ${connects.join(' ')}; ` : '';
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; ${connect}`
+    + `style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">`;
+}
+
+/** The page of a design that loaded without errors: {html, refs}. */
+export function renderPage(design) {
+  const { sections, templates, refs } = renderText(design.files, design.states, design);
+  const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
+  const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
+  const shell = extended(source, extras(design.live, used.length > 0));
+  const { title, lede, opens } = design.config;
+  const { states, requirements } = design;
+  const head = { states, requirements, refs, section: '', where: 'design.json', seen: null };
+  refs.visible.push({ text: title, where: 'design.json' });
+  const html = fill(shell, {
+    policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live),
+    opens: opens === 'scroll' ? '<meta name="design-opens" content="scroll">' : '',
+    title: `<title>${escapeHtml(title)}</title>`,
+    theme: design.theme ? `<style>\n${design.theme}\n</style>` : '',
+    head: `<h1>${escapeHtml(title)}</h1>\n<p>${inline(head, lede)}</p>`,
+    sections,
+    drawing: design.drawing.svg,
+    templates: [templates, ...used.map((name) => frameData(name, design.frames.get(name)))].filter(Boolean).join('\n'),
+  });
+  return { html, refs };
+}
+
+export const stopsOnErrors = (design) => [...design.errors.schema, ...design.errors.svg];
+
+/** Writes a file of the design folder, through the check that it stays there. */
+export function writeInside(folder, name, content) {
+  const path = inside(folder, name);
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, content);
+}
+
+export const report = (lines) => { if (lines.length) process.stderr.write(`${lines.join('\n')}\n`); };
+
+/** Load and render, or stop on everything that keeps a page from being made. */
+function buildDesign(folder) {
+  const design = loadDesign(folder);
+  report(design.warnings.map((warning) => `warning: ${warning}`));
+  const stop = (problems) => { if (problems.length) throw new DesignError(problems.join('\n')); };
+  stop(stopsOnErrors(design));
+  const { html, refs } = renderPage(design);
+  stop([
+    ...missingParts(design, refs), ...brokenLinks(refs), ...badStates(design, refs),
+    ...unknownRequirements(design, refs), ...badFrames(design, refs),
+  ]);
+  return { design, html, refs };
+}
+
+export function runBuild(folder) {
+  const { design, html } = buildDesign(folder);
+  const notice = versionNotice(design.config);
+  if (notice) report([notice]);
+  // A drawing the design keeps itself is not copied over what `draw` wrote.
+  if (design.config.drawing.endsWith('.json')) writeInside(folder, 'made/drawing.svg', design.drawingSource);
+  writeInside(folder, 'page.html', html);
+}
+
+export function runDraw(folder, { step, flat }) {
+  const config = loadConfig(folder);
+  const name = config.drawing.endsWith('.json') ? config.drawing : 'scene.json';
+  if (!name.endsWith('.json')) throw new CallError('no scene to draw');
+  const design = { folder, config, warnings: [], sources: 0, files: [], errors: { schema: [], svg: [] } };
+  textsOf(design);
+  report(design.errors.schema);
+  const svg = drawScene(design, name, { ...(step && { step }), ...(flat && { flat }) });
+  report(design.warnings.map((warning) => `warning: ${warning}`));
+  writeInside(folder, 'made/drawing.svg', svg);
+  writeInside(folder, 'made/marks.svg', markSheet(readMarks(design)));
+}

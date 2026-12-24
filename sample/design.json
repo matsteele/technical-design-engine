@@ -1,0 +1,6 @@
+{
+  "title": "Report export",
+  "lede": "An analyst asks for a report and gets a link to the file when it is ready.",
+  "text": ["text.json"],
+  "drawing": "scene.json"
+}

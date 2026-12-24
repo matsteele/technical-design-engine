@@ -1,0 +1,34 @@
+// The optional scripts a page carries. A design that uses none has none of their code.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Script } from 'node:vm';
+import { DesignError, ENGINE_ROOT, readSource } from './config.js';
+
+const shipped = (...names) => readFileSync(join(ENGINE_ROOT, ...names), 'utf8').replaceAll('\r\n', '\n');
+
+/** The source that defines liveStates: the design's own file, or an add-on of the package. Null without "live". */
+export function loadLive(folder, { live }) {
+  if (live === undefined) return null;
+  const file = typeof live === 'string' ? live : live.file;
+  const own = file !== undefined;
+  const name = own ? file : `addons/${live.addon}.js`;
+  if (!own && !existsSync(join(ENGINE_ROOT, name))) throw new DesignError(`design.json: no add-on '${live.addon}'`);
+  const source = own ? readSource(folder, file).replaceAll('\r\n', '\n') : shipped(name);
+  if (/<\/script|<!--/i.test(source)) throw new DesignError(`${name}: '</script' and '<!--' are not allowed`);
+  const server = own ? '' : `const LIVE_SERVER = ${JSON.stringify(live.server).replaceAll('<', '\\u003c')};\n`;
+  const defined = `const liveStates = (() => {\n${server}${source}\nreturn liveStates;\n})();`;
+  try {
+    new Script(defined);
+  } catch (error) {
+    throw new DesignError(`${name}: ${error.message}`);
+  }
+  return defined;
+}
+
+/** {script, style} to add to the shell's own, for a design that has `live` or mock-ups in use. */
+export function extras(live, framesUsed) {
+  const script = [shipped('page', 'crop.js')];
+  if (live) script.push(`{\n${live}\n${shipped('page', 'live.js')}}`);
+  if (framesUsed) script.push(shipped('page', 'frame.js'));
+  return { script: script.join('\n'), style: framesUsed ? shipped('page', 'frame.css') : '' };
+}

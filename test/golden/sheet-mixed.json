@@ -1,0 +1,5 @@
+{"stops": [
+ {"id": "a", "title": "All of it", "view": "all", "lit": ["export-job"], "open": [], "names": ["export-job"]},
+ {"id": "b", "title": "The same again", "view": "all", "lit": ["export-job"], "open": [], "names": ["ghost", "files"]},
+ {"id": "c", "title": "Inside", "view": ["files"], "lit": ["export-job"], "open": ["export-job"], "names": ["export-job"]},
+ {"id": "d", "title": "Far away", "view": ["analyst"], "lit": ["analyst", "worker"], "open": [], "names": ["worker"]}]}

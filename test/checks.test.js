@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { edit, read, run, sampleDesign, write } from './support.js';
+
+function checked(change = () => {}, { build = true } = {}) {
+  const folder = sampleDesign();
+  change(folder);
+  if (build) run(['build', folder]);
+  const result = run(['check', folder]);
+  const report = JSON.parse(read(folder, 'made/checks.json'));
+  const status = Object.fromEntries(report.results.map((entry) => [entry.name, entry.status]));
+  return { ...result, status, report };
+}
+
+const text = (change) => (folder) => edit(folder, 'text.json', change);
+const paragraph = (para) => text((data) => { data.sections[2].body.push({ para }); });
+
+test('every check passes on the sample', () => {
+  const result = checked();
+  assert.equal(result.status.schema, 'pass');
+  assert.deepEqual(Object.values(result.status).filter((status) => status !== 'pass'), []);
+  assert.match(result.stdout, /NOT RUN: 7 browser checks\n$/);
+});
+
+const FAILURES = [
+  ['schema', text((data) => { data.sections[0].colour = 'red'; })],
+  ['parts', paragraph('The ((export job|nothing)) runs.')],
+  ['parts', text((data) => { data.sections[1].picture.open = ['export-job']; })],
+  ['svg', (folder) => {
+    write(folder, 'drawing.svg', '<svg viewBox="0 0 1 1"><script/></svg>');
+    edit(folder, 'design.json', (config) => ({ ...config, drawing: 'drawing.svg' }));
+  }],
+  ['words', paragraph('This is very fast.')],
+  ['words', paragraph('Fast \u2014 and small.')],
+  ['words', (folder) => edit(folder, 'design.json', (config) => ({ ...config, ban: ['analyst'] }))],
+  ['ids', text((data) => { data.sections[2].id = 'data'; })],
+  ['links', paragraph('See [this](#data/p-gone).')],
+  ['keys', (folder) => {
+    write(folder, 'states.json', '{"DEMO-1": {"state": "exists"}}');
+    paragraph('DEMO-1 is built.')(folder);
+  }],
+  ['states', paragraph('[[It|DEMO-9]] is built.')],
+  ['states', (folder) => write(folder, 'states.json', '{"DEMO-1": {"state": "done"}}')],
+  ['questions', text((data) => { data.sections[1].body[0].options.reverse(); })],
+  ['questions', text((data) => { data.sections[1].body[0].options.length = 1; })],
+];
+
+FAILURES.forEach(([name, change], i) => {
+  test(`${name} fails on its changed fixture (${i + 1})`, () => {
+    const result = checked(change);
+    assert.equal(result.status[name], 'fail', result.stdout);
+    assert.equal(result.code ?? result.signal, null);
+  });
+});
+
+test('fresh fails on a page that is behind its sources', () => {
+  const folder = sampleDesign();
+  run(['build', folder]);
+  paragraph('One more line.')(folder);
+  const result = run(['check', folder]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /fail {4}fresh/);
+});
+
+test('words leaves code alone', () => {
+  assert.equal(checked(paragraph('The `very_fast` flag.')).status.words, 'pass');
+});
+
+test('pictures warns and never fails', () => {
+  const result = checked(text((data) => { data.sections[1].picture = data.sections[0].picture; }));
+  assert.equal(result.status.pictures, 'warn');
+  assert.match(result.stdout, /same picture as 'overview'/);
+});
+
+test('a text with no question says so and exits 0', () => {
+  const folder = sampleDesign();
+  edit(folder, 'text.json', (data) => { data.sections[1].body.shift(); data.sections[1].picture = {}; });
+  run(['build', folder]);
+  const result = run(['check', folder]);
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /questions +0, none in the text/);
+});
+
+test('the keys under x are listed with a count', () => {
+  const result = checked(text((data) => { data.x = { owner: 1 }; data.sections[0].x = { owner: 2, tag: 3 }; }));
+  assert.match(result.stdout, /keys under x: owner 2, tag 1/);
+});

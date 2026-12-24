@@ -1,0 +1,5 @@
+{"stops": [
+ {"id": "s1", "title": "What is built", "view": "all", "lit": ["export-job"],
+  "open": [], "names": ["export-job", "worker"]},
+ {"id": "s2", "title": "Inside the export job", "view": ["export-job"], "lit": [],
+  "open": ["export-job"], "names": ["export-job"]}]}

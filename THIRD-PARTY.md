@@ -1,0 +1,3 @@
+# Third-party assets
+
+none

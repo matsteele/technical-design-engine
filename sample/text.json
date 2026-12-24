@@ -1,0 +1,69 @@
+{
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "picture": {"lit": ["export-job", "worker"]},
+      "body": [
+        {"para": "An export runs as a background job, so a large report cannot time out the request."},
+        {
+          "id": "p-new",
+          "text": "The ((export job|export-job)) is new. It runs on the ((job worker|worker)) we already have.",
+          "about": ["export-job", "worker"],
+          "source": "Planning note, section 2",
+          "sub": [
+            "It reuses the worker's retry rules.",
+            {"text": "The job writes one file for each request.", "sub": ["The file holds the report as it stood."]}
+          ]
+        },
+        {
+          "lead": "Each requirement is listed once.",
+          "text": "See [the data](#data) for what is kept.",
+          "detail": ["The list is short.", {"list": ["One export at a time.", "One file for each request."]}],
+          "more": [{
+            "label": "Requirements",
+            "blocks": [{"table": {"head": ["Id", "Requirement"], "rows": [["R1", "A user can export a report."]]}}]
+          }]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Data",
+      "picture": {"lit": ["export-job", "files"]},
+      "body": [
+        {
+          "question": "How long is a file kept?",
+          "context": "A link works for as long as its file does.",
+          "affects": "Storage cost.",
+          "about": ["files"],
+          "mark": "sme",
+          "options": [
+            {"label": "Keep 7 days", "leads_to": "A link stays good for a week.", "suggested": true},
+            {"label": "Keep 30 days", "leads_to": "About four times the stored files."}
+          ],
+          "read": "The storage settings of the current worker.",
+          "until": "7 days.",
+          "settled_by": "The product owner."
+        },
+        {"para": "The report file is the only new record.", "more": [{"label": "Why", "blocks": ["Nothing else changes."]}]}
+      ]
+    },
+    {
+      "id": "process",
+      "title": "Process",
+      "picture": {"open": ["work"], "lit": ["work.write"]},
+      "body": [
+        {"heading": "Export a report"},
+        {"steps": ["The analyst asks.", "The job writes the file.", "The analyst gets the `download_url`."]},
+        {"table": {"caption": "Failures", "head": ["What fails", "What happens"], "rows": [["The write", "It is retried."]]}}
+      ]
+    },
+    {
+      "id": "job",
+      "title": "What the job holds",
+      "picture": {"open": ["job"], "lit": ["job.rows"]},
+      "body": [{"text": "The job keeps the ((report rows|job.rows)) until the file is written.", "about": ["job.rows"]}]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+1. What is built [s1]
+   named: export-job, worker
+   lit or open: export-job (lit)
+   warning, not shown: worker
+2. Inside the export job [s2]
+   named: export-job
+   lit or open: export-job (open)

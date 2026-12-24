@@ -1,0 +1,184 @@
+// Validated text files as the markup page/shell.html styles, plus everything the text names.
+import { escapeHtml, firstSentence, renderTokens, tokenize } from './inline.js';
+import { ITEM_KINDS } from './schema.js';
+
+const LABELS = [['read', 'Read'], ['until', 'Until decided'], ['settled_by', 'Settled by']];
+
+const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : '');
+
+/** Render the text files in page order. `states` maps a key to {state, url}, `requirements` an id to {id, text, part}. */
+export function renderText(files, states, { requirements = null, glossary = null } = {}) {
+  const refs = {
+    parts: [], links: [], states: [], visible: [], questions: [], sections: [], points: [], x: [], stops: [], marks: [], frames: [],
+    written: [],
+  };
+  // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
+  const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null };
+  for (const { id, text } of requirements?.values() ?? []) {
+    refs.visible.push({ text, where: `requirements.json, '${id}'` });
+  }
+  for (const [term, text] of glossary ?? []) refs.visible.push({ text, where: `glossary.json, '${term}'` });
+  const html = files.map(({ name, data }) => {
+    countX(context, data, name);
+    const group = data.group ? `<p class="group">${inline(context, data.group)}</p>\n` : '';
+    return group + data.sections.map((section) => renderSection(context, section, name)).join('\n');
+  });
+  return { sections: html.join('\n'), templates: context.templates.join('\n'), refs };
+}
+
+export const inline = (context, text) => renderTokens(tokenize(text), context);
+
+function countX(context, object, where) {
+  for (const key of Object.keys(object.x ?? {})) context.refs.x.push({ key, where });
+}
+
+function renderSection(context, section, file) {
+  context.section = section.id;
+  context.seen = new Set();
+  context.where = `${file}, section '${section.id}'`;
+  context.refs.sections.push({ id: section.id, where: context.where });
+  countX(context, section, context.where);
+  const named = context.refs.parts.length;
+  const eyebrow = section.eyebrow ? `<p class="eyebrow">${inline(context, section.eyebrow)}</p>\n` : '';
+  const title = inline(context, section.title);
+  const opener = section.opener ? `<p class="opener">${inline(context, section.opener)}</p>\n` : '';
+  const body = renderBody(context, section.body);
+  let picture = '';
+  if (section.picture) {
+    const names = [...new Set(context.refs.parts.slice(named).map((ref) => ref.part))];
+    context.refs.stops.push(stopOf(section, names));
+    picture = attribute('data-picture', JSON.stringify(section.picture));
+  }
+  context.seen = null;
+  return `<section id="${section.id}"${picture}>\n${eyebrow}<h2>${title}</h2>\n${opener}${body}\n</section>`;
+}
+
+/** A section's picture as the sheet and the checks read it. */
+function stopOf(section, names) {
+  const { view = 'all', lit = [], open = [], box } = section.picture;
+  return { id: section.id, title: section.title, view, lit, open, box, names };
+}
+
+/** Neighbouring points and questions share one list. */
+function renderBody(context, body) {
+  const out = [];
+  let points = [];
+  const flush = () => {
+    if (points.length) out.push(`<ul class="points">\n${points.join('\n')}\n</ul>`);
+    points = [];
+  };
+  for (const item of body) {
+    const kind = ITEM_KINDS.find((name) => name in item);
+    if (kind === 'text') points.push(renderPoint(context, item));
+    else if (kind === 'question') points.push(renderQuestion(context, item));
+    else {
+      flush();
+      out.push(BLOCKS[kind](context, item));
+    }
+  }
+  flush();
+  return out.join('\n');
+}
+
+const BLOCKS = {
+  heading: (context, item) => `<h3>${inline(context, item.heading)}</h3>`,
+  steps: (context, item) => `<ol>\n${item.steps.map((step) => `<li>${inline(context, step)}</li>`).join('\n')}\n</ol>`,
+  table: (context, item) => renderTable(context, item.table),
+  para: (context, item) => `<p>${inline(context, item.para)}${renderMore(context, item.more)}</p>`,
+};
+
+function renderTable(context, { head, rows, caption }) {
+  const row = (cells, tag) => `<tr>${cells.map((cell) => `<${tag}>${inline(context, cell)}</${tag}>`).join('')}</tr>`;
+  const top = caption ? `<caption>${inline(context, caption)}</caption>\n` : '';
+  return `<table>\n${top}${row(head, 'th')}\n${rows.map((cells) => row(cells, 'td')).join('\n')}\n</table>`;
+}
+
+function renderBlock(context, block) {
+  if (typeof block === 'string') return `<p>${inline(context, block)}</p>`;
+  if (block.table) return renderTable(context, block.table);
+  if (block.frame) return renderFrame(context, block);
+  return `<ul>${block.list.map((entry) => `<li>${inline(context, entry)}</li>`).join('')}</ul>`;
+}
+
+/** The empty holder the page fills when the drawer opens. */
+function renderFrame(context, { frame, note }) {
+  context.refs.frames.push({ name: frame, where: context.where });
+  const under = note ? `\n<p>${inline(context, note)}</p>` : '';
+  return `<div class="frame" data-frame="${frame}"></div>${under}`;
+}
+
+/** One drawer for each entry, numbered in page order. */
+function renderMore(context, more = []) {
+  return more.map(({ label, blocks }) => {
+    const number = context.templates.length + 1;
+    const outer = context.seen;
+    context.seen = null;                      // a button's words open the drawer and hold no tip
+    const title = inline(context, label);
+    context.seen = new Set();                 // a drawer is read on its own
+    const content = blocks.map((block) => renderBlock(context, block)).join('\n');
+    context.seen = outer;
+    context.templates.push(`<template id="drawer-${number}"><h2>${title}</h2>\n${content}</template>`);
+    return ` <button type="button" data-drawer="${number}">${title}</button>`;
+  }).join('');
+}
+
+/** The attributes of a list item, recording its id and the parts it is about. */
+function itemAttributes(context, item, marks = []) {
+  countX(context, item, context.where);
+  for (const part of item.about ?? []) {
+    context.refs.parts.push({ part, where: context.where, section: context.section, via: 'about' });
+  }
+  let id = '';
+  if (item.id) {
+    context.refs.points.push({ id: item.id, section: context.section, where: context.where });
+    id = `${context.section}/${item.id}`;
+  }
+  return attribute('id', id) + attribute('data-mark', marks.join(' ')) + attribute('data-about', (item.about ?? []).join(' '));
+}
+
+function renderPoint(context, point) {
+  const attributes = itemAttributes(context, point, point.mark ? [point.mark] : []);
+  const tokens = tokenize(point.text);
+  const name = point.id ?? tokens.map((token) => token.text).join('').slice(0, 40);
+  context.refs.written.push({ text: point.text, source: point.source, point: name, section: context.section });
+  const [head, tail] = point.lead === undefined ? firstSentence(tokens) : [tokenize(point.lead), tokens];
+  let lead = renderTokens(head, context);
+  if (point.source) lead = `<span data-ref="${escapeHtml(point.source)}">${lead}</span>`;
+  const gap = point.lead === undefined ? '' : ' ';
+  const rest = renderTokens(tail, context);   // rendered in page order, so a first use is the first one read
+  const detail = (point.detail ?? []).map((block) => renderBlock(context, block)).join('');
+  const subs = renderSubs(context, point.sub);
+  return `<li${attributes}><strong>${lead}</strong>${gap}${rest}${detail}${subs}${renderMore(context, point.more)}</li>`;
+}
+
+function renderSubs(context, subs) {
+  if (!subs?.length) return '';
+  const items = subs.map((sub) => {
+    const point = typeof sub === 'string' ? { text: sub } : sub;
+    const attributes = itemAttributes(context, point);
+    return `<li${attributes}>${inline(context, point.text)}${renderSubs(context, point.sub)}</li>`;
+  });
+  return `\n<ul>${items.join('\n')}</ul>`;
+}
+
+function renderQuestion(context, question) {
+  context.refs.questions.push({ options: question.options, where: context.where, text: question.question });
+  const attributes = itemAttributes(context, question, question.mark ? ['input', question.mark] : ['input']);
+  const title = inline(context, question.question);
+  const inside = [];
+  if (question.context) inside.push(`<p>${inline(context, question.context)}</p>`);
+  if (question.affects) inside.push(`<p>Affects: ${inline(context, question.affects)}</p>`);
+  const options = question.options.map((option) => {
+    const suggested = option.suggested ? ' class="suggested"' : '';
+    const label = inline(context, option.label);
+    const leads = option.leads_to ? ` ${inline(context, option.leads_to)}` : '';
+    const stop = leads && !/[.?!:;]$/.test(option.label) ? '.' : '';    // the label does not run into what follows
+    return `<li${suggested}><strong>${label}${stop}</strong>${leads}</li>`;
+  });
+  inside.push(`<ol type="a">${options.join('\n')}</ol>`);
+  for (const [key, name] of LABELS) {
+    if (question[key]) inside.push(`<p>${name}: ${inline(context, question[key])}</p>`);
+  }
+  const body = `<div class="question">\n${inside.join('\n')}\n</div>`;
+  return `<li${attributes}><strong>${title}</strong>\n${body}${renderMore(context, question.more)}</li>`;
+}

@@ -1,0 +1,181 @@
+// The sheet of stops: every section's picture as a small picture on one page, with warnings.
+// `lit or open` and the frame are read as the page reads them.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DesignError, ENGINE_ROOT } from './config.js';
+import { loadDesign } from './design.js';
+import { f0 } from './fmt.js';
+import { escapeHtml, tokenize } from './inline.js';
+import { itemOf } from './refs.js';
+import { report, stopsOnErrors, writeInside } from './page.js';
+import { elements, parse, serialize } from './svg.js';
+import { renderText } from './text.js';
+
+const STILL_ROOM = [1200, Infinity]; // a still's column on a desktop, and no limit to its height
+const LIT = '.drawing .lit polygon,.drawing .lit .figure{stroke:var(--lit,#c25a00);stroke-width:3}';
+
+// The page's own rule for names the frame cuts, run on every picture of the sheet.
+const cropSource = () => readFileSync(join(ENGINE_ROOT, 'page', 'crop.js'), 'utf8').replaceAll('\r\n', '\n');
+const crop = () => `${cropSource()}
+for (const svg of document.querySelectorAll('.picture > svg')) {
+  cropNames(svg, JSON.parse(svg.dataset.stop), svg.getAttribute('viewBox').split(' ').map(Number), JSON.parse(svg.dataset.whole));
+}
+`;
+const hashOf = (script) => createHash('sha256').update(script).digest('base64');
+
+const shell = (cells, script = crop()) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sheet of stops</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hashOf(script)}'; style-src 'unsafe-inline'; img-src data:">
+<style>
+body{font:14px/1.4 Helvetica,Arial,sans-serif;margin:24px;background:#fff;color:#23272b}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+article{border:1px solid #d4d4ce;border-radius:6px;padding:12px}
+h2{font-size:15px;margin:0 0 8px} h3{font-size:12px;margin:8px 0 2px;color:#666d74}
+ul{margin:0;padding-left:18px} .picture>svg{width:100%;height:260px;object-fit:contain} text.cropped,.away{opacity:0!important}
+.mark{border-left:4px solid #c25a00;padding:2px 8px;margin:8px 0 0;background:#fbf2e8}
+${LIT}
+</style></head><body><h1>Sheet of stops</h1><main>
+${cells.join('\n')}
+</main><script>${script}</script></body></html>
+`;
+
+// The page's own framing rule, read from the file the page embeds.
+const { stopFrame } = new Function(`${cropSource()}\nreturn { stopFrame };`)();
+
+/** The drawing as the rule reads it: the box of each part and opened view, as `querySelector` would find them. */
+const boxesOf = ({ parts, views }) => ({
+  querySelector(selector) {
+    const [, kind, name] = /id="(part|open)-([^"]+)"/.exec(selector);
+    const view = kind === 'open' ? views.get(name) : undefined;
+    const box = kind === 'open' ? view?.box : parts.get(name);
+    if (!box || (selector.includes('[data-made]') && !view?.made)) return null;
+    return { dataset: { box: box.join(' '), part: view?.part } };
+  },
+});
+
+/** The frame of a stop, as the page frames its still on a desktop window. */
+function frameOf(stop, drawing) {
+  const view = stop.view === 'all' ? 'all' : stop.view.length ? stop.view : undefined;
+  return stopFrame(boxesOf(drawing), { ...stop, view }, drawing.stops, drawing.whole, STILL_ROOM, false).frame;
+}
+
+const openedParts = (stop, { views }) => stop.open.map((view) => views.get(view)?.part ?? view);
+
+/** The parts a hand-drawn view stands over: they are not drawn. A made view rises from its part, which stays. */
+const coveredParts = (stop, drawing) => openedParts({ open: stop.open.filter((id) => !drawing.views.get(id)?.made) }, drawing);
+
+/** Lit or open, and inside the frame. */
+function shown(stop, id, drawing) {
+  if (!stop.lit.includes(id) && !openedParts(stop, drawing).includes(id)) return false;
+  if (stop.view === 'all' && !stop.box) return true;
+  const [x, y, w, h] = frameOf(stop, drawing);
+  const [px, py, pw, ph] = drawing.parts.get(id);
+  return x <= px + pw / 2 && px + pw / 2 <= x + w && y <= py + ph / 2 && py + ph / 2 <= y + h;
+}
+
+const within = (a, b) => [...a].every((id) => b.has(id));
+
+/** Zooming in on what opens, or pulling back from what closes, is one move. */
+function twoMoves(before, stop) {
+  const [old, now] = [before, stop].map((s) => (s.view === 'all' ? null : new Set(s.view)));
+  const was = new Set(before.open);
+  const is = new Set(stop.open);
+  const opened = [...is].filter((id) => !was.has(id));
+  const closed = [...was].filter((id) => !is.has(id));
+  if (opened.length && closed.length) return true;
+  const sameView = old === null || now === null ? old === now : old.size === now.size && within(old, now);
+  if (sameView || now === null) return false;
+  if (opened.length) return !within(opened, now);
+  if (closed.length) return !(within(closed, now) || (old !== null && within(old, now)));
+  return false;
+}
+
+const state = (s) => JSON.stringify([
+  s.view === 'all' ? s.view : [...s.view].sort(), [...s.lit].sort(), [...s.open].sort(), s.box,
+]);
+
+function marks(stop, before, drawing) {
+  const found = [];
+  if (before && state(stop) === state(before)) found.push('repeats the stop before');
+  const used = [...stop.names, ...stop.lit, ...stop.open, ...(stop.view === 'all' ? [] : stop.view)];
+  const unknown = [...new Set(used)].filter((id) => !drawing.parts.has(id) && !drawing.views.has(id) && !itemOf(drawing, id)?.item);
+  found.push(...unknown.map((id) => `unknown part: ${id}`));
+  found.push(...stop.names.filter((id) => drawing.parts.has(id) && !shown(stop, id, drawing))
+    .map((id) => `not shown: ${id}`));
+  if (before && twoMoves(before, stop)) found.push('two moves');
+  return found;
+}
+
+/** A copy of the drawing with the stop applied. Ids are prefixed so copies do not clash. */
+function picture(stop, drawing) {
+  const root = parse(drawing.svg);
+  root.attrs.set('viewBox', frameOf(stop, drawing).map(f0).join(' '));
+  root.attrs.delete('width');
+  root.attrs.delete('height');
+  const { view, lit, open } = stop;
+  root.attrs.set('data-stop', JSON.stringify({ view, lit, open }));
+  root.attrs.set('data-whole', JSON.stringify(drawing.whole));
+  const covered = coveredParts(stop, drawing);
+  for (const node of elements(root)) applyStop(node, stop, covered);
+  return serialize(root);
+}
+
+/** A made view shows the set of the items the stop lights, or the one where none is lit. */
+function showSet(view, name, stop) {
+  const key = stop.lit.filter((id) => id.startsWith(`${name}.`)).map((id) => id.slice(name.length + 1)).sort().join(' ');
+  const sets = view.children.filter((child) => typeof child !== 'string' && child.attrs.has('data-lit'));
+  const wanted = sets.find((set) => set.attrs.get('data-lit') === key) ?? sets.find((set) => set.attrs.get('data-lit') === '');
+  for (const set of sets) if (set !== wanted) set.attrs.set('style', 'display:none');
+}
+
+function applyStop(node, stop, covered) {
+  for (const [name, value] of node.attrs) node.attrs.set(name, value.replaceAll('url(#', `url(#${stop.id}-`));
+  const href = node.attrs.get('href');
+  if (href) node.attrs.set('href', `#${stop.id}-${href.slice(1)}`);
+  const id = node.attrs.get('id');
+  if (id === undefined) return;
+  const [kind, name] = [id.slice(0, 5), id.slice(5)];
+  if (kind === 'part-' && stop.lit.includes(name)) {
+    node.attrs.set('class', `${node.attrs.get('class') ?? ''} lit`.trim());
+  }
+  if (kind === 'part-' && covered.includes(name)) node.attrs.set('style', 'visibility:hidden');
+  if (kind === 'open-' && node.attrs.has('data-made')) showSet(node, name, stop);
+  if (kind === 'open-' && stop.open.includes(name)) node.attrs.delete('style');
+  else if (kind === 'open-') node.attrs.set('style', 'display:none');
+  if (kind === 'part-' || kind === 'open-') node.attrs.set(`data-${kind.slice(0, 4)}`, name);
+  node.attrs.set('id', `${stop.id}-${id}`);
+}
+
+const items = (values) => values.map((v) => `<li>${escapeHtml(v)}</li>`).join('') || '<li>nothing</li>';
+
+/** {text, html} of a list of stops over a drawing that readDrawing returned. */
+export function makeSheet(stops, read) {
+  const whole = parse(read.svg).attrs.get('viewBox').split(/[\s,]+/).map(Number);
+  const drawing = { ...read, whole, stops };
+  const lines = [];
+  const cells = stops.map((stop, i) => {
+    const title = tokenize(stop.title).map((token) => token.text).join('');
+    const lit = [...stop.lit.map((id) => `${id} (lit)`), ...stop.open.map((id) => `${id} (open)`)];
+    const found = marks(stop, stops[i - 1], drawing);
+    lines.push(`${i + 1}. ${title} [${stop.id}]`, `   named: ${stop.names.join(', ') || 'nothing'}`,
+      `   lit or open: ${lit.join(', ') || 'nothing'}`, ...found.map((mark) => `   warning, ${mark}`));
+    return `<article><h2>${i + 1}. ${escapeHtml(title)}</h2><div class="picture">${picture(stop, drawing)}</div>`
+      + found.map((mark) => `<p class="mark">${escapeHtml(mark)}</p>`).join('')
+      + `<h3>Named</h3><ul>${items(stop.names)}</ul><h3>Lit or open</h3><ul>${items(lit)}</ul></article>`;
+  });
+  return { text: `${lines.join('\n')}\n`, html: shell(cells) };
+}
+
+export function runSheet(folder) {
+  const design = loadDesign(folder);
+  report(design.warnings.map((warning) => `warning: ${warning}`));
+  const errors = stopsOnErrors(design);
+  if (errors.length) throw new DesignError(errors.join('\n'));
+  const { stops } = renderText(design.files, design.states, design).refs;
+  if (!stops.length) throw new DesignError('no section has a picture');
+  const { text, html } = makeSheet(stops, design.drawing);
+  writeInside(folder, 'made/sheet.html', html);
+  process.stdout.write(text);
+}

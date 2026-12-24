@@ -1,0 +1,285 @@
+# technical-design-engine
+
+The technical design engine turns a technical design, written as JSON text and a drawing, into one web page. The page reads two ways:
+**Scan**, with a still of the drawing under each section's title, and **Scroll**, with the drawing beside the text
+moving from stop to stop. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
+
+## Start
+
+    node <engine>/technical-design-engine.js init  <repository>/.designs/<design>
+    node <engine>/technical-design-engine.js build <repository>/.designs/<design>
+    node <engine>/technical-design-engine.js check --full <repository>/.designs/<design>
+
+`<engine>` is the folder that holds this file. `init` writes a small sample design to start from. Open
+`page.html` in a browser. Keep the sources and `page.html` in git; `made/` is left out.
+
+## The content files
+
+Only `design.json`, the text and the drawing are needed. Any unknown key is an error.
+
+**`design.json`**: what to read.
+
+    {"engine": "0.4.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
+     "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
+
+`opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
+Also optional: `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
+capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
+
+**`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.
+
+    {"sections": [{"id": "overview", "title": "Overview", "picture": {"lit": ["export-job"]},
+      "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
+               {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
+
+A body item is a point (`text`), a `question`, a `heading`, `steps`, a `table` or a `para`. `sample/text.json`
+shows each. `more` on a point, question or para makes a button that opens a drawer.
+
+Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
+part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
+
+**`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
+
+    {"focus": "export-job",
+     "parts": [{"id": "export-job", "name": "Export job", "place": "own", "state": "not-started", "opens": true},
+               {"id": "files", "name": "File storage", "place": "behind", "feeds": "export-job"}],
+     "flows": [{"from": "export-job", "to": "files", "verb": "writes the file"}],
+     "processes": [{"id": "export", "name": "Export a report", "uses": ["export-job"], "in": "a report id"}]}
+
+| Key | Holds |
+|---|---|
+| `parts` | Required: a list with at least one part |
+| `flows`, `processes` | Optional lists |
+| `views`, `layout` | Optional: opened views, and where one stands (below) |
+| `focus` | The id of the one part drawn darker |
+
+A part:
+
+| Key | Values |
+|---|---|
+| `id` | Required. Letters, digits, `_ . -`; unique among parts and processes |
+| `place` | Required. `base` (a slab others stand on), `built` or `own` (the row), `behind` (outside systems), `front` (people). See Places below |
+| `name` | Words on the part; the id where absent |
+| `order` | A number: left to right among the parts of one place |
+| `state` | `exists` (default), `in-progress` or `not-started` |
+| `extends` | A list of `base` part ids that this `built` part stands on; no line is drawn |
+| `feeds` | An id, or a list: a line from this part to each, where nothing else joins the two |
+| `verb` | The word on the `feeds` line |
+| `both` | `true`: arrow heads at both ends of the `feeds` line |
+| `mark` | A small picture on the part (below); not on a person |
+| `opens` | `true`: `draw` writes an empty group `open-ID` for an opened view you draw by hand |
+
+A flow: `from` and `to` (required: ids of parts or processes) and `verb` (the word on the line).
+
+A process:
+
+| Key | Values |
+|---|---|
+| `id` | Required, as for a part |
+| `name` | Words on its plate; the id where absent |
+| `uses` | A list of the `built` and `own` parts it runs on; it stands on each by a leg |
+| `in` | What it takes in, written beside the plate |
+| `by` | An id, or a list, of the people who start it |
+| `hands_on` | The word by the head where the result goes |
+| `to` | The part its result lands in, or the process it hands on to |
+| `state` | As for a part; where absent, that of the least built part it uses |
+| `opens` | As for a part |
+
+**Places.** Each direction means one thing. Along the row is the order of the flow. The base below is what the
+row stands on. Outside systems are behind it, people in front of it, and up is a process or an opened part.
+
+**Processes.** A process is a thin plate over the row, on a leg to each part it uses. Its result lands in one
+part: the leg to `to` carries a head pointing down and the `hands_on` word. A chain steps down along the layer;
+two processes that do not meet stand at one height. More than two over one stretch are drawn, with a warning.
+
+- A person uses a part, never a process. `by` shows as a head pointing up on the leg of the part that person
+  starts it through: the first of `uses` they already have a flow to, else the first of `uses`, with a line
+  worded `starts`.
+- `to` a person draws the result into the last of `uses`, with a line from there to the person, and warns: name
+  the part that keeps the result.
+- `draw` also warns where a chain ends in no part, and where no person, flow or other process takes from the
+  part a result lands in.
+- A stop opens a part or shows the process over it, not both: while a part's view is open, an unlit plate over
+  it is left out with its legs and words. Lit, the plate stays and the view stands beside the part.
+
+**People.** They stand on the floor in front of the row. A line between a person and a part lies on the floor,
+climbs the front of the base and ends at the front foot of the part; to a base, it ends at the foot of its front.
+
+**Where outside systems stand.** In the tilted picture they stand behind the row on the same floor, and each
+line between one of them and the row lies flat on it: straight where the system alone serves one part, with one
+step along the row otherwise. Give the line a short `verb`; one wider than 150 units (about 20 letters) fails
+`ground`.
+
+**Opened views.** A view opens a part, a base, an outside system or a process. You say what it holds; the
+engine draws it, open above the part and shut on its front, the same items in the same order. Type no position.
+
+    "views": [
+      {"id": "jobs", "of": "job-sheet", "form": "layers", "items": [
+        {"id": "today", "name": "Today's jobs", "mark": "list",
+         "inside": [{"id": "slots", "name": "Collection slots", "mark": "timeline"}, {"id": "notes", "mark": "card"}]},
+        {"id": "regular", "name": "Regular customers", "mark": "cells"},
+        {"id": "ordered", "name": "Parts on order", "state": "not-started"}]},
+      {"id": "repair", "of": "workshop", "form": "steps", "back": ["test", "fit"], "items": [
+        {"id": "strip", "name": "Strip the bike"},
+        {"id": "sort", "name": "Keep what is sound", "keeps": 0.7},
+        {"id": "fit", "name": "Fit parts"},
+        {"id": "order", "name": "Order a part", "beside": true},
+        {"id": "test", "name": "Test ride", "mark": "tick"}]}]
+
+| Key | Holds |
+|---|---|
+| `id` | Letters, digits, `_ -`, no dot; not the id of a part that has `opens` |
+| `of` | The part or process it opens. A part with several views shows the first one shut. A process's sheets rise from its plate, over its name, never beside; shut, it shows on top of the plate |
+| `form` | `layers` (what it holds) or `steps` (what it runs, the first on top, with arrows) |
+| `items` | `id`, `name`, `state`, `mark`, `inside`; for steps also `keeps` and `beside` |
+| `back` | Steps only: `["from", "to"]`, a return arrow |
+
+- `inside`: sheets that rise above an item while it is lit, such as `slots` above. Each has a `name` or a `mark`.
+- `keeps`: 0.5 to 1, the share of the sheet above that this step keeps; the sheet is that much shorter.
+- `beside`: a fork. This step shares the height of the one before it, one name on each side.
+- A stop opens and lights with `"picture": {"open": ["jobs"], "lit": ["jobs.today"]}`. A point names an item as
+  `"about": ["jobs.today"]`, a phrase as `((today's jobs|jobs.today))`. Lit items take the accent tone and show
+  their mark and `inside`; the others close up. With none lit, all stand apart with their marks.
+- A dashed outline is `not-started`, lit or not. A small circle before a name is `in-progress`.
+- A view stands above its part. Where it would cover a part or process its stops light, it stands beside its
+  part, right and then left. To say where it stands, give `at` and why:
+
+      "layout": {"repair": {"at": "right", "why": "clears the plate"}}
+
+  `at` is `above`, `right` or `left`.
+- While a view is open, a part in its way is left out with its lines. A view has one frame at every stop: the
+  view, its part and the lit parts, with no name over 20 px. A lit part so far away that the view's names would
+  fall under 11 px (9 on a phone) is left out of the frame.
+- With `flat`, a view is a column of rows above its part and has no marks.
+
+**Limits of a view**, each failed by `views`: 1 to 8 items; one `beside` pair; one `back`; 3 items lit at once;
+`inside` on 2 lit items, 4 sheets each; names to 28 characters; 420 units high; 390 units wide, counting the
+part, the sheets and the names (what a phone shows at a readable size); a clear place to stand; every stop that
+opens it framed alike. A view beside its part is wider, so it fits only with short names on a small part.
+A plate's own length does not count: its sheets have a set length over its name.
+
+**Marks.** A small picture on a face: `"mark": "tick"` on a part or an item. If the drawing reads without it, it
+is a mark; if not, make it an item. Built in: `sliders`, `list`, `card`, `seal`, `cells`, `timeline`, `span`,
+`tick`, `table`, `chart`. A project adds its own in `marks.json`, in shares of the face: 0 to 1 along it, 0 to 1
+towards its far edge, and a third number up.
+
+    {"spokes": [["poly", [[0.2, 0.3], [0.8, 0.2], [0.86, 0.66]], "soft"], ["dot", 0.5, 0.5],
+                ["line", [[0.5, 0.14], [0.44, 0.84]], "thin"], ["rect", 0.1, 0.2, 0.4, 0.8],
+                ["box", 0.6, 0.3, 0.7, 0.5, 0.3], ["person", 0.9, 0.8], ["arrow", [[0.4, 0.5], [0.6, 0.5]], "bold"]]}
+
+The seven primitives are `line`, `poly`, `rect`, `dot`, `box`, `person` and `arrow`. Trailing words set a tone
+(`paper`, `soft`, `ink`) and a weight (`thin`, `bold`). There is no dash, because a dash means "not started".
+A colour, a screen coordinate, text, or the name of a built-in mark is an error.
+
+**Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
+part stays a box, or you draw the view by hand.
+
+**A drawing of your own.** `design.json` may name a `drawing.svg` in place of the scene. Start from
+`made/drawing.svg`, which `draw` writes. Its contract:
+
+- The `<svg>` has a `viewBox`. Each part or process is a group `<g id="part-ID" data-box="x y width height">`.
+- An opened view is a group beside the closed part, drawn over it, with its own parts nested inside:
+
+      <g id="open-export-job" data-part="export-job" data-box="343 -213 311 213" style="display:none">
+        <text x="498" y="-181">Export job</text>
+        <g id="part-reader" data-box="353 -147 122 44"><text x="414" y="-125">Reader</text></g>
+      </g>
+
+  A stop shows it with `"open": ["export-job"]`, and its closed part is then not drawn. `data-part` is the
+  part it opens (the name after `open-` where absent) and `data-box` what a zoom frames (the part's box
+  where absent). Nested parts need their own `data-box`, and an id no other part has.
+- A line, or its word, names what it joins, `data-from="from-id"` and `data-to="to-id"` (or `data-ends`), as `draw` writes it
+  on each line's group.
+
+**Zooms and names.** `picture.view` frames the listed parts and opened views; `picture.box` sets the frame as
+`[x, y, width, height]`. Where the frame is closer than the whole drawing, a name its edge runs through is
+hidden, unless it is about something the stop shows (in `view`, `lit` or `open`; for a line's word, either
+end). That one fails `cut`: widen the frame with `picture.box`, or add the part to `view`.
+
+**`states.json`**: the saved state behind each `[[...]]`: `exists`, `in-progress` or `not-started`.
+
+    {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1"}}
+
+**`requirements.json`**: what `{{...}}` names. A mark shows the id and text on hover and focus, and lights
+`part`, which is optional.
+
+    [{"id": "R1", "text": "A user can export a report.", "part": "export-job"}]
+
+**`glossary.json`**: the first use of each word in a section, outside code and links, shows the expansion.
+
+    {"SOC": "soil organic carbon"}
+
+**`theme.css`**: colours. Exactly `:root{...}` and `@media (prefers-color-scheme:dark){:root{...}}`, the same
+custom properties in both.
+
+**`frames/<name>.html`**: a mock-up shown in a drawer, named by a block of a `more` entry:
+
+    {"label": "The screen", "blocks": [{"frame": "report-screen", "note": "Invented data."}]}
+
+It runs its own scripts in a sandboxed frame that cannot reach the page. It is one file: anything loaded from
+outside (a font link, an image address) stops the build, as do inline handlers such as `onclick="..."`.
+
+**Live tracker states** (optional). `"live": {"addon": "linear", "server": "Linear"}` reads issue states
+through the viewer's Linear connector, where the page is hosted as a claude.ai artifact; `server` is the
+connector's name there. Publish the page with this capability, and each reader is asked once to allow it:
+
+    {"mcp": {"servers": [{"server": "Linear", "tools": ["RetrieveEntities", "get_issue"]}]}}
+
+What this gives up: an add-on page's policy also lets scripts load from the host's runtime,
+`https://*.frame.claudeusercontent.com/_runtime/`, so it no longer runs only its own hashed scripts, and
+the mock-ups inherit that. A page without the add-on keeps the stricter policy.
+
+`"live": "live.js"` names your own file, which defines `async function liveStates(keys)` returning
+`{KEY: "exists" | "in-progress" | "not-started"}`. It may load and call nothing, unless it is written
+`{"file": "live.js", "host": "https://tracker.example/api/"}`: one https origin with a path, from which the
+page may then load scripts and to which it may connect. The page calls `liveStates` at load, every five
+minutes and on return. A missing key, another value or an error keeps the saved state.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `init <design>` | Writes a sample design into a repository's `.designs/` folder |
+| `draw <design>` | Draws the scene to `made/drawing.svg` (`--step boxes\|layers\|processes`, `--flat`) and every mark to `made/marks.svg` |
+| `build <design>` | Writes `page.html` |
+| `check <design>` | Checks the design; says how many browser checks were not run |
+| `check --full <design>` | Also runs the browser checks in headless Chrome |
+| `sheet <design>` | Writes `made/sheet.html`, every stop as a small picture, and prints its warnings |
+
+The browser checks, at 1440x900, 1280x800, 1024x768 and 390x844, with and without reduced motion: `cut` (a name
+cut by the frame), `overlap` (name on name; hidden names count in neither), `sideways` (the page scrolls sideways), `stops` (each stop shows its
+lit and open parts in both readings), `hover` (hovering text stresses only what the picture shows), `console` and `names` (a name of an opened view
+under 11 px at 1440 wide, or 9 px at 390).
+Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
+
+Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
+`views` (the limits above), `parts` (every name a text gives is there; it warns where no point is about a part
+of the main row), `words` (sources too), and the warnings `points` (a point of more than two sentences) and
+`acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).
+
+## Exit codes
+
+`0` done. `1` the design is wrong (a build error or a failed check). `2` the call is wrong: an unknown command,
+a path that leaves the design folder, another format, or no Chrome for `--full`.
+
+`design.json` carries `format` (the shape of the files) and `engine` (the version that last built it). An engine
+builds any design of its format and refuses another.
+
+## Working on the engine
+
+Tests: `npm test`. `node tools/clean-check.js` checks that no address, tracker key or font is in the package. A
+release is a tag `v<version>` on a commit where both pass; `package.json` and `.claude-plugin/plugin.json` carry
+the same version, or nobody who has the plugin gets the update.
+
+## The skill
+
+This repository is a Claude Code plugin. It carries the engine and the `technical-design` skill
+(`skills/technical-design/`): how to reach the decisions and draw the system. The two always have the same version.
+
+    claude plugin marketplace add matsteele/technical-design-engine
+    claude plugin install technical-design-engine@technical-design-engine
+
+Add `--scope local` to both for one repository and one person, or `--scope project` for everyone in a repository.
+Then ask Claude to design something, or type `/technical-design`.
+
+An organization's own rules go in `.designs/house.md` in its repository. Nothing in this package names one.

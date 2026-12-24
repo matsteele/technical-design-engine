@@ -1,0 +1,180 @@
+/* The framing rule and the names a frame cuts. The page and the sheet of stops embed this file, and src/sheet.js
+   reads it too, so it holds function declarations only.
+
+   At a stop framed closer than the whole drawing, a name the frame's edge runs through is hidden, unless it
+   belongs to something the stop shows: that one is a framing fault, and `check --full` fails it. Where the stop
+   opens a made view, no part stands in its way and no box is left without its name (`clearAround`). */
+function holdsAll(frame, whole) {
+  return frame[0] <= whole[0] && frame[1] <= whole[1]
+    && frame[0] + frame[2] >= whole[0] + whole[2] && frame[1] + frame[3] >= whole[1] + whole[3];
+}
+
+/* What the frame shows of the drawing: more than the frame where the picture's box has another shape */
+function seenArea(svg, [x, y, width, height]) {
+  const box = svg.getBoundingClientRect(), scale = Math.min(box.width / width, box.height / height);
+  const wide = box.width / scale, tall = box.height / scale;
+  return {left: x - (wide - width) / 2, right: x + (width + wide) / 2, top: y - (tall - height) / 2, bottom: y + (height + tall) / 2};
+}
+
+/* The parts a name is about: the groups it stands in, or for a line's word the ends of its line */
+function aboutIds(text) {
+  const line = text.closest("[data-from], [data-ends]");         // data-ends: a hand drawing's way, as before
+  const ends = line && (line.dataset.ends ?? `${line.dataset.from} ${line.dataset.to || ""}`);
+  const ids = ends ? ends.split(" ").filter(Boolean) : [];
+  for (let g = text.closest("g[data-part], g[data-open]"); g; g = g.parentElement.closest("g[data-part], g[data-open]")) {
+    ids.push(g.dataset.part, g.dataset.open);
+  }
+  return ids;
+}
+
+function stopIds(svg, stop) {
+  const view = Array.isArray(stop.view) ? stop.view : [], open = stop.open || [];
+  const opened = open.map(name => svg.querySelector(`g[data-open="${name}"]`)?.dataset.part);
+  return new Set([...view, ...(stop.lit || []), ...open, ...opened].filter(Boolean));
+}
+
+/* Does any corner of the letters of a name fall outside `seen`? Both are in the drawing's own units. */
+function crosses(svg, text, seen) {
+  const box = text.getBBox();
+  if (!box.width) return false;
+  const matrix = svg.getScreenCTM().inverse().multiply(text.getScreenCTM());
+  const high = Math.min(box.height, .75 * parseFloat(getComputedStyle(text).fontSize));   // the letters, not the line
+  const top = box.y + (box.height - high) / 2;
+  return [[box.x, top], [box.x + box.width, top], [box.x, top + high], [box.x + box.width, top + high]]
+    .map(([x, y]) => new DOMPoint(x, y).matrixTransform(matrix))
+    .some(p => p.x < seen.left || p.x > seen.right || p.y < seen.top || p.y > seen.bottom);
+}
+
+/* The box of an element, and whether two boxes cross or one holds the other, all in the drawing's own units */
+function areaOf(svg, element) {
+  const box = element.getBBox(), matrix = svg.getScreenCTM().inverse().multiply(element.getScreenCTM());
+  const points = [box.x, box.x + box.width].flatMap(x => [box.y, box.y + box.height]      // all four: a name on a top face leans
+    .map(y => new DOMPoint(x, y).matrixTransform(matrix)));
+  const across = points.map(p => p.x), down = points.map(p => p.y);
+  return {left: Math.min(...across), top: Math.min(...down), right: Math.max(...across), bottom: Math.max(...down)};
+}
+const crossing = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const holds = (outer, inner) => inner.left >= outer.left - 1 && inner.right <= outer.right + 1
+  && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+function dataBox(group) {
+  const [x, y, width, height] = group.dataset.box.split(/[\s,]+/).map(Number);
+  return {left: x, top: y, right: x + width, bottom: y + height};
+}
+
+/* The parts to leave out: each one that is not lit and that the view crosses or whose name the frame would
+   cut, and a lit one the narrow frame cuts. A base keeps its slab and loses only its name. A process's plate
+   over an opened part is in its way however short the view: the plate and the view are not shown together. */
+function partsAway(svg, kept, views, crossed, seen) {
+  const gone = new Set();
+  for (const part of svg.querySelectorAll("g[data-part]:not([data-open])")) {
+    const id = part.dataset.part, names = [...part.querySelectorAll("text")];
+    const cut = names.some(t => !holds(seen, areaOf(svg, t)));
+    if (views.has(id) || (kept.has(id) && !cut)) continue;
+    if (part.classList.contains("slab")) names.filter(t => cut || crossed(areaOf(svg, t))).forEach(t => t.classList.add("cropped"));
+    else if (cut || crossed(dataBox(part)) || (part.dataset.uses || "").split(" ").some(used => views.has(used))) {
+      part.classList.add("away");
+      gone.add(id);
+    }
+  }
+  return gone;
+}
+
+/* Does the stroke of a line run through one of these boxes? */
+function runsThrough(line, areas) {
+  return [...(line.matches("line") ? [line] : line.querySelectorAll("path"))].some(stroke => {
+    const long = stroke.getTotalLength();
+    for (let at = 0; at <= long; at += 4) {
+      const p = stroke.getPointAtLength(at);
+      if (areas.some(a => p.x > a.left && p.x < a.right && p.y > a.top && p.y < a.bottom)) return true;
+    }
+    return false;
+  });
+}
+
+/* While a made view is open: the parts in its way go, with every line that has a hidden end, and every other
+   name the view would stand on */
+function clearAround(svg, stop, seen) {
+  svg.querySelectorAll(".away").forEach(e => e.classList.remove("away"));
+  const open = (stop.open || []).map(name => svg.querySelector(`g[data-open="${name}"][data-made]`)).filter(Boolean);
+  if (!open.length) return;
+  const sheets = open.flatMap(view => [...view.querySelectorAll("g.item")])
+    .filter(g => g.getBoundingClientRect().width).map(g => areaOf(svg, g));
+  const crossed = area => sheets.some(sheet => crossing(sheet, area));
+  const views = new Set(open.map(view => view.dataset.part)), kept = new Set(stop.lit || []);
+  const gone = partsAway(svg, kept, views, crossed, seen);
+  const names = open.flatMap(view => [...view.querySelectorAll("text")])
+    .filter(t => t.getBoundingClientRect().width).map(t => areaOf(svg, t));
+  for (const line of svg.querySelectorAll("[data-from]")) {
+    const to = (line.dataset.to || "").split(" ").filter(Boolean);
+    const struck = ![line.dataset.from, ...to].some(id => kept.has(id)) && runsThrough(line, names);
+    if (struck || gone.has(line.dataset.from) || (to.length && to.every(id => gone.has(id)))) line.classList.add("away");
+  }
+  for (const text of svg.querySelectorAll("text")) {
+    const part = text.closest("g[data-part]:not([data-open])")?.dataset.part;
+    const cutWord = text.closest("[data-from]") && !holds(seen, areaOf(svg, text)); // a line's word the frame runs through
+    const stoodOn = !text.closest("g[data-open]") && !views.has(part) && !kept.has(part) && crossed(areaOf(svg, text));
+    if (cutWord || stoodOn) text.classList.add("cropped");
+  }
+}
+
+/* A made view has one frame at every stop that opens it: the view with its part, and every part those stops
+   light. It is never held back to show more of the drawing. Where the lit parts would make the view's names too
+   small in the room there is, the frame keeps to the view and its part (`alone`). No name is drawn over 20 px:
+   the frame grows instead. `room` is [wide, tall] in px; `tall` is Infinity for a still, which takes its height
+   from the frame. */
+/* px for one unit of the drawing, at most: a name of 13 units is then 20 px. A function, since the page runs
+   before this file's own values are set. */
+function mostPx() {
+  return 20 / 13;
+}
+
+function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
+  const margin = 22, smallest = 11.5, least = narrow ? 9 : 11;  // the smallest name's units, and the px it may show at
+  const box = selector => drawing.querySelector(selector)?.dataset.box.split(/[\s,]+/).map(Number);
+  const made = (stop.open || []).filter(name => drawing.querySelector(`g[id="open-${name}"][data-made]`));
+  if (!made.length) return null;
+  const own = made.map(name => drawing.querySelector(`g[id="open-${name}"]`).dataset.part);
+  const views = made.map(name => box(`g[id="open-${name}"]`));
+  const sharing = stops.filter(s => (s.open || []).some(name => made.includes(name)));
+  const lit = sharing.flatMap(s => s.lit || []).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);
+  const scale = ([, , w, h]) => Math.min(wide / w, tall / h);
+  const all = frameRound(views.concat(lit), margin);
+  const alone = lit.length > 0 && scale(all) * smallest < least;
+  let [x, y, w, h] = alone ? frameRound(views, margin) : all;
+  if (tall !== Infinity && scale([x, y, w, h]) > mostPx()) {
+    const grown = [Math.max(w, wide / mostPx()), Math.max(h, tall / mostPx())];
+    [x, y, w, h] = [x - (grown[0] - w) / 2, y - (grown[1] - h) / 2, ...grown];
+  }
+  return {frame: [x, y, w, h], alone};
+}
+
+/* The frame of a stop, {frame, alone}: its own box, or its made views (`madeFrame`), or the parts in view and
+   the opened views, or else `home`, the whole drawing. */
+function stopFrame(drawing, stop, stops, home, room, narrow) {
+  if (stop.box) return {frame: stop.box, alone: false};
+  const made = madeFrame(drawing, stop, stops, room, narrow);
+  if (made) return made;
+  const view = !stop.view || stop.view === "all" ? [] : stop.view;
+  const box = selector => drawing.querySelector(selector)?.dataset.box.split(/[\s,]+/).map(Number);
+  const boxes = view.map(id => box(`g[id="part-${id}"]`))
+    .concat((stop.open || []).map(id => box(`g[id="open-${id}"]`))).filter(Boolean);
+  if (!boxes.length || stop.view === "all" || !stop.view) return {frame: home, alone: false};
+  return {frame: frameRound(boxes, 30, home), alone: false};
+}
+
+/* The frame round some boxes; with `whole`, never so close that context is lost */
+function frameRound(boxes, margin, whole) {
+  const x = Math.min(...boxes.map(b => b[0])) - margin, y = Math.min(...boxes.map(b => b[1])) - margin;
+  const w = Math.max(...boxes.map(b => b[0] + b[2])) + margin - x, h = Math.max(...boxes.map(b => b[1] + b[3])) + margin - y;
+  const wide = Math.max(w, whole ? whole[2] * .6 : 0), tall = Math.max(h, whole ? whole[3] * .6 : 0);
+  return [x - (wide - w) / 2, y - (tall - h) / 2, wide, tall];
+}
+
+function cropNames(svg, stop, frame, whole) {
+  if (!svg.getBoundingClientRect().width) return;               // not on show: asked again when it is
+  const seen = seenArea(svg, frame), shown = stopIds(svg, stop), closer = !holdsAll(frame, whole);
+  for (const text of svg.querySelectorAll("text")) {
+    text.classList.toggle("cropped", closer && !aboutIds(text).some(id => shown.has(id)) && crosses(svg, text, seen));
+  }
+  clearAround(svg, stop, seen);
+}

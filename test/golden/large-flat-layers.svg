@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="-160 -488 1557 546" width="1557" height="546">
+<style>.drawing{font-family:Helvetica,Arial,sans-serif;fill:var(--ink,#23272b)}
+.drawing polygon,.drawing .figure{stroke:var(--edge,#4a5056);stroke-width:1.2;stroke-linejoin:round}
+.drawing .top{fill:var(--top,#fbfbf9)} .drawing .front{fill:var(--front,#e9e9e5)}
+.drawing .side,.drawing .figure{fill:var(--side,#d5d5cf)}
+.drawing .slab .top{fill:var(--slab-top,#e6e3dc)} .drawing .slab .front{fill:var(--slab-front,#d6d2c8)}
+.drawing .slab .side{fill:var(--slab-side,#c3bfb4)}
+.drawing .focus .top{fill:var(--focus-top,#465463)} .drawing .focus .front{fill:var(--focus-front,#384452)}
+.drawing .focus .side{fill:var(--focus-side,#2b343f)} .drawing .focus text{fill:var(--focus-ink,#fff)}
+.drawing .not-started polygon{stroke-dasharray:5 4}
+.drawing .mark{fill:var(--paper,#fff);stroke:var(--ink,#23272b);stroke-width:1.8}
+.drawing text{font-size:16px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.drawing text.small{font-size:13px;font-weight:400;paint-order:stroke;stroke:var(--paper,#fff);stroke-width:3px}
+.drawing .ground polygon{fill:none;stroke:var(--quiet,#666d74);stroke-width:1}
+.drawing text.band{font-size:13px;font-weight:400;text-anchor:start;fill:var(--quiet,#666d74)}
+.drawing .drop{stroke:var(--quiet,#666d74);stroke-width:1;opacity:.55}
+.drawing .rule{stroke:var(--rule,#d4d4ce)} .drawing .head{fill:var(--edge,#4a5056);stroke:none}
+.drawing .flow{fill:none;stroke:var(--edge,#4a5056);stroke-width:1.5;stroke-linejoin:round}
+.drawing .lit polygon,.drawing .lit .figure,.drawing .lit-hover polygon{stroke:var(--lit,#c25a00);stroke-width:3}</style>
+<text class="band" x="-136" y="-442">Outside systems</text>
+<line class="rule" x1="-136" y1="-408" x2="1373" y2="-408"/>
+<text class="band" x="-136" y="-64">Parts</text>
+<text class="band" x="-136" y="-16">Base</text>
+<text class="band" x="-136" y="26">Solid: exists. Small circle: in progress. Dashed: not started.</text>
+<g id="part-maps" class="box exists" data-place="behind" data-state="exists" data-box="-11 -464 127 44"><title>Survey maps</title><polygon class="front" points="-11.4,-420.0 115.4,-420.0 115.4,-464.0 -11.4,-464.0"/><text x="52.0" y="-442.0">Survey maps</text></g>
+<g id="part-weather" class="box exists" data-place="behind" data-state="exists" data-box="192 -464 112 44"><title>Weather service</title><polygon class="front" points="192.0,-420.0 304.0,-420.0 304.0,-464.0 192.0,-464.0"/><text x="248.0" y="-451.5">Weather</text><text x="248.0" y="-432.5">service</text></g>
+<g id="part-drive" class="box exists" data-place="behind" data-state="exists" data-box="616 -464 123 44"><title>Shared drive</title><polygon class="front" points="616.3,-420.0 739.3,-420.0 739.3,-464.0 616.3,-464.0"/><text x="677.8" y="-442.0">Shared drive</text></g>
+<g id="part-api" class="slab exists" data-place="base" data-state="exists" data-box="-12 -32 332 32"><title>Web API</title><polygon class="front" points="-12.0,0.0 320.3,0.0 320.3,-32.0 -12.0,-32.0"/><text x="0.0" y="-16.0" style="text-anchor:start">Web API</text></g>
+<g id="part-queue" class="slab exists" data-place="base" data-state="exists" data-box="380 -32 152 32"><title>Job queue</title><polygon class="front" points="380.0,0.0 532.0,0.0 532.0,-32.0 380.0,-32.0"/><text x="392.0" y="-16.0" style="text-anchor:start">Job queue</text></g>
+<g id="part-store" class="slab exists" data-place="base" data-state="exists" data-box="591 -32 173 32"><title>Results database</title><polygon class="front" points="591.1,0.0 764.5,0.0 764.5,-32.0 591.1,-32.0"/><text x="603.1" y="-16.0" style="text-anchor:start">Results database</text></g>
+<g id="part-intake" class="box exists" data-place="built" data-state="exists" data-box="0 -76 104 44"><title>Field data intake</title><polygon class="front" points="0.0,-32.0 104.0,-32.0 104.0,-76.0 0.0,-76.0"/><text x="52.0" y="-63.5">Field data</text><text x="52.0" y="-44.5">intake</text></g>
+<g id="part-prepare" class="box in-progress" data-place="built" data-state="in-progress" data-box="185 -76 124 44"><title>Input builder</title><polygon class="front" points="187.7,-32.0 308.3,-32.0 308.3,-76.0 187.7,-76.0"/><text x="248.0" y="-54.0">Input builder</text><circle class="mark" cx="189.7" cy="-54.0" r="4.5"/></g>
+<g id="part-model-run" class="box not-started focus" data-place="built" data-state="not-started" data-box="392 -96 128 64"><title>Model run</title><polygon class="front" points="392.0,-32.0 520.0,-32.0 520.0,-96.0 392.0,-96.0"/><text x="456.0" y="-64.0">Model run</text></g>
+<g id="open-model-run" style="display:none"></g>
+<g id="part-report" class="box not-started" data-place="built" data-state="not-started" data-box="603 -76 149 44"><title>Report builder</title><polygon class="front" points="603.1,-32.0 752.5,-32.0 752.5,-76.0 603.1,-76.0"/><text x="677.8" y="-54.0">Report builder</text></g>
+<g id="part-owner" class="person exists" data-place="front" data-state="exists" data-box="844 -123 109 91"><title>Site owner</title><polygon class="front" points="844.5,-32.0 953.5,-32.0 953.5,-76.0 844.5,-76.0"/><text x="899.0" y="-54.0">Site owner</text><path class="figure" d="M882.0,-76.0 q0,-26 17,-26 q17,0 17,26 z"/><circle class="figure" cx="899.0" cy="-112.0" r="10"/></g>
+<g id="part-field" class="person exists" data-place="front" data-state="exists" data-box="993 -123 108 91"><title>Field team</title><polygon class="front" points="993.5,-32.0 1101.1,-32.0 1101.1,-76.0 993.5,-76.0"/><text x="1047.3" y="-54.0">Field team</text><path class="figure" d="M1030.3,-76.0 q0,-26 17,-26 q17,0 17,26 z"/><circle class="figure" cx="1047.3" cy="-112.0" r="10"/></g>
+<g id="part-analyst" class="person exists" data-place="front" data-state="exists" data-box="1141 -123 96 91"><title>Analyst</title><polygon class="front" points="1141.1,-32.0 1237.1,-32.0 1237.1,-76.0 1141.1,-76.0"/><text x="1189.1" y="-54.0">Analyst</text><path class="figure" d="M1172.1,-76.0 q0,-26 17,-26 q17,0 17,26 z"/><circle class="figure" cx="1189.1" cy="-112.0" r="10"/></g>
+<g id="part-verifier" class="person exists" data-place="front" data-state="exists" data-box="1277 -123 96 91"><title>Verifier</title><polygon class="front" points="1277.1,-32.0 1373.1,-32.0 1373.1,-76.0 1277.1,-76.0"/><text x="1325.1" y="-54.0">Verifier</text><path class="figure" d="M1308.1,-76.0 q0,-26 17,-26 q17,0 17,26 z"/><circle class="figure" cx="1325.1" cy="-112.0" r="10"/></g>
+</svg>

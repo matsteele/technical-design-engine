@@ -1,0 +1,311 @@
+// An opened view as SVG, made from the scene: flat sheets lifted out of a part, their names in one column.
+// Also the closed look of the same view on the part's front: the same items, the same count, the same order.
+import { f0, f1 } from './fmt.js';
+import {
+  K, M, drawMark, escape, frontFace, pointList, project, topFace,
+} from './kit.js';
+import { bounds, corners, hits, width } from './lines.js';
+import { LIMITS, VIEWS } from './viewcheck.js';
+import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
+
+const NAME_GAP = 16; // from the widest sheet to the column of names
+const BACK_OUT = 14; // the return arrow, outside the left edge
+const ARROW_IN = 6; // the arrows between steps run down just inside the front left corner
+const LIT_SIZE = 13;
+const DIM_SIZE = 11.5;
+const FLAT_HIGH = 22;
+const FLAT_STEP = 2;
+const BESIDE = 26; // between a part and a view that stands beside it
+const NAME_LIFT = 10; // added for each further line of the part's name, which lies on its top
+const NODE = 3.2;
+const FAINT = 'dim';
+const BAR_SHEET = 160; // the length of the sheets over a process, whose bar is as long as what it uses
+
+const tone = (share) => `color-mix(in srgb,var(--lit,#c25a00) ${share}%,var(--paper,#fff))`;
+
+export const VIEW_STYLE = `.drawing g.view text{text-anchor:start;font-size:13px;font-weight:600;
+paint-order:stroke;stroke:var(--paper,#fff);stroke-width:6px;stroke-linejoin:round}
+.drawing g.view text.left{text-anchor:end} .drawing g.view text.mid{text-anchor:middle}
+.drawing g.view text.dim{font-size:11.5px;font-weight:400;fill:var(--quiet,#666d74)}
+.drawing g.view .lit-item>polygon{fill:${tone(14)};stroke:var(--lit,#c25a00)}
+.drawing g.view .lit-item>.side{fill:${tone(24)}} .drawing g.view .lit-item>.front{fill:${tone(19)}}
+.drawing g.view .lit-item g.art *{stroke:var(--lit,#c25a00)}
+.drawing g.view .lit-item g.art .soft{fill:${tone(45)}} .drawing g.view .lit-item g.art .ink{fill:var(--lit,#c25a00)}
+.drawing g.view .tie{stroke:var(--quiet,#666d74);stroke-width:1;stroke-dasharray:1 3;fill:none}
+.drawing g.view .step{stroke:var(--edge,#4a5056);stroke-width:1.5;fill:none}
+.drawing g.view polygon.head{fill:var(--edge,#4a5056);stroke:none}`;
+
+export const LOOK_STYLE = `.drawing g.look *{fill:none;stroke:var(--edge,#4a5056);stroke-width:1.2;stroke-dasharray:none}
+.drawing g.look .node{fill:var(--paper,#fff)}
+.drawing .focus g.look *{stroke:var(--focus-ink,#fff)} .drawing .focus g.look .node{fill:var(--focus-ink,#fff)}`;
+
+const face = (name, points) => `<polygon class="${name}" points="${pointList(points)}"/>`;
+
+/** The three faces of a sheet that show, and their corners on the screen. */
+function sheetShape({ x0, x1, y0, y1, z }) {
+  const at = (x, y, high) => project(x, y, z + high);
+  const faces = [
+    ['side', [at(x1, y0, 0), at(x1, y1, 0), at(x1, y1, THICK), at(x1, y0, THICK)]],
+    ['top', [at(x0, y0, THICK), at(x1, y0, THICK), at(x1, y1, THICK), at(x0, y1, THICK)]],
+    ['front', [at(x0, y0, 0), at(x1, y0, 0), at(x1, y0, THICK), at(x0, y0, THICK)]],
+  ];
+  return { svg: faces.map(([name, points]) => face(name, points)).join(''), points: faces.flatMap(([, points]) => points) };
+}
+
+const nameSize = (sheet, any) => (any && !sheet.lit ? DIM_SIZE : LIT_SIZE);
+
+/** The name of a sheet, in the column on its side, level with the middle of the sheet. */
+function sheetName(sheet, any, columns) {
+  if (!sheet.item.name) return { svg: '', points: [] };
+  const size = nameSize(sheet, any);
+  const y = project(0, (sheet.y0 + sheet.y1) / 2, sheet.z + THICK / 2)[1];
+  const left = sheet.side === 'left';
+  const x = left ? columns.left : columns.right;
+  const wide = width(sheet.item.name, size, size === LIT_SIZE) + (sheet.item.state === 'in-progress' ? 14 : 0);
+  const from = left ? x - wide : x;
+  const classes = [left ? 'left' : '', size === DIM_SIZE ? FAINT : ''].filter(Boolean).join(' ');
+  const circle = sheet.item.state === 'in-progress'
+    ? `<circle class="mark" cx="${f1(left ? from + 5 : x + 5)}" cy="${f1(y)}" r="4.5"/>` : '';
+  const textX = !left && circle ? x + 14 : x;
+  return {
+    svg: `${circle}<text${classes && ` class="${classes}"`} x="${f1(textX)}" y="${f1(y)}">${escape(sheet.item.name)}</text>`,
+    points: [[from, y - size * 0.6], [from + wide, y + size * 0.6]],
+  };
+}
+
+/** Where the two columns of names stand: past the widest sheet, and past the return arrow on the left. */
+function columnsOf(view, sheets) {
+  const right = Math.max(...sheets.map((s) => project(s.x1, s.y1)[0])) + NAME_GAP;
+  const left = Math.min(...sheets.map((s) => project(s.x0, s.y0)[0])) - NAME_GAP - (view.back ? BACK_OUT : 0);
+  return { right, left };
+}
+
+function arrow(points) {
+  const [[ax, ay], [bx, by]] = [points.at(-2), points.at(-1)];
+  const size = Math.hypot(bx - ax, by - ay) || 1;
+  const [dx, dy] = [(bx - ax) / size, (by - ay) / size];
+  const [x, y] = [bx - dx * 6, by - dy * 6];
+  return `<polyline class="step" points="${pointList([...points.slice(0, -1), [x, y]])}"/>`
+    + face('head', [[bx, by], [x + dy * 3.5, y - dx * 3.5], [x - dy * 3.5, y + dx * 3.5]]);
+}
+
+/**
+ * Arrows down the front left corners from each row to the next, and `back` as one arrow up outside the left edge.
+ * An arrow ends on the top of whatever rose above the lower step. Where a stop lights steps, two closed neighbours
+ * have no arrow: there is no room for its head.
+ */
+function stepArrows(view, sheets, anyLit) {
+  const outer = sheets.filter((sheet) => !sheet.within);
+  const corner = (sheet, high) => {
+    const [x, y] = project(sheet.x0, sheet.y0, sheet.z + high);
+    return [x + ARROW_IN, y];
+  };
+  const joined = (upper, lower) => lower.row === upper.row + 1 && (!anyLit || upper.lit || lower.lit);
+  const down = outer.flatMap((upper) => outer.filter((lower) => joined(upper, lower)).map((lower) => {
+    const target = summit(sheets, lower);
+    const x = Math.max(corner(upper, 0)[0], corner(target, THICK)[0]);
+    return arrow([[x, corner(upper, 0)[1]], [x, corner(target, THICK)[1]]]);
+  }));
+  if (!view.back) return down;
+  const [from, to] = view.back.map((id) => outer.find((sheet) => sheet.item.id === id));
+  const out = Math.min(...outer.map((sheet) => project(sheet.x0, sheet.y0)[0])) - BACK_OUT;
+  const at = (sheet) => project(sheet.x0, sheet.y0, sheet.z + THICK / 2);
+  return [...down, arrow([at(from), [out, at(from)[1]], [out, at(to)[1]], at(to)])];
+}
+
+/** Dotted lines from the corners of one top face up to the corners of the sheet that rose from it. */
+function ties(low, high) {
+  const spots = (x0, x1, y0, y1, z) => [project(x0, y0, z), project(x1, y0, z), project(x1, y1, z)];
+  const from = spots(low.x0, low.x1, low.y0, low.y1, low.z);
+  return spots(high.x0, high.x1, high.y0, high.y1, high.z).map(([x, y], i) => (
+    `<line class="tie" x1="${f1(from[i][0])}" y1="${f1(from[i][1])}" x2="${f1(x)}" y2="${f1(y)}"/>`));
+}
+
+/** The topmost of the sheets that rose from an item, or the item's own sheet. */
+function summit(sheets, sheet) {
+  return sheets.filter((other) => other.within === sheet.item.id).reduce((top, other) => (other.z > top.z ? other : top), sheet);
+}
+
+/**
+ * One line from each outer corner of a lit layer up to the same corner of the top sheet that rose from it. Only the
+ * front left and back right corners are on the outline of the stack; a line from another would pass behind a sheet
+ * and show in pieces.
+ */
+function groupTies(sheets, id) {
+  const layer = sheets.find((sheet) => !sheet.within && sheet.item.id === id);
+  const top = summit(sheets, layer);
+  return [['x0', 'y0'], ['x1', 'y1']].map(([x, y]) => {
+    const [[ax, ay], [bx, by]] = [layer, top].map((sheet) => project(sheet[x], sheet[y], sheet.z + THICK));
+    return `<line class="tie" x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}"/>`;
+  });
+}
+
+/** The part is tied to the lowest sheet: by three corners from below, by two from the side. */
+function tiesToPart(part, lowest, side) {
+  const top = { x0: part.x0, x1: part.x1, y0: part.y0, y1: part.y1, z: part.z1 };
+  if (side === 'above') return ties(top, lowest);
+  const [near, far] = side === 'right' ? [part.x1, lowest.x0] : [part.x0, lowest.x1];
+  return [[part.y0, lowest.y0], [part.y1, lowest.y1]].map(([from, to]) => {
+    const [[x1, y1], [x2, y2]] = [project(near, from, part.z1), project(far, to, lowest.z)];
+    return `<line class="tie" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`;
+  });
+}
+
+/** One lit set: its sheets with their marks and names, the arrows and the ties. */
+function tiltedSet(view, anchor, lit, marks, { part, side }) {
+  const sheets = stackSheets(view, anchor, lit);
+  const columns = columnsOf(view, sheets);
+  const points = [];
+  const items = sheets.map((sheet) => {
+    const shape = sheetShape(sheet);
+    const name = sheetName(sheet, lit.length > 0, columns);
+    const top = topFace({ ...sheet, z: sheet.z + THICK });
+    const mark = sheet.open && sheet.item.mark ? drawMark(top, marks[sheet.item.mark]) : '';
+    points.push(...shape.points, ...name.points);
+    return group(view, sheet, `${shape.svg}${mark}${name.svg}`);
+  });
+  const inner = [...new Set(sheets.flatMap((s) => s.within ?? []))].map((id) => groupTies(sheets, id));
+  const arrows = view.form === 'steps' ? stepArrows(view, sheets, lit.length > 0) : [];
+  const lines = [...tiesToPart(part, sheets[0], side), ...inner.flat()];
+  return { svg: `${lines.join('')}${items.join('')}${arrows.join('')}`, points };
+}
+
+/** One sheet's group: its id for hover, and its state for the outline. */
+function group(view, { item, lit }, body) {
+  const classes = ['item', item.state, lit ? 'lit-item' : ''].filter(Boolean).join(' ');
+  return `<g class="${classes}" data-item="${view.id}.${item.id}">${body}</g>`;
+}
+
+/** The flat drawing: a column of rows above the part, the name inside each, lit rows toned. */
+function flatSet(view, anchor, lit) {
+  const part = anchor;
+  const rows = rowsOf(view.items).flatMap((row) => [
+    ...row.filter((item) => lit.includes(item.id) && item.inside?.length)
+      .flatMap((item) => item.inside.map((inner) => ({ cells: [inner], share: 0.8 }))),
+    { cells: row, share: 1 },
+  ]);
+  const long = Math.max(part.x1 - part.x0, ...rows.flatMap((r) => r.cells.map((c) => width(c.name, LIT_SIZE) * r.cells.length + 24)));
+  const points = [];
+  const items = [...rows].reverse().flatMap(({ cells, share }, level) => {
+    const bottom = -((part.start ?? part.z1 + 24) + level * (FLAT_HIGH + FLAT_STEP));
+    const each = (long * share) / cells.length;
+    return cells.map((item, at) => {
+      const x = part.x0 + (long * (1 - share)) / 2 + at * each;
+      const rect = [x, bottom - FLAT_HIGH, x + each - 2, bottom];
+      const on = lit.includes(item.id) || share < 1;
+      points.push(...corners(rect));
+      const name = `<text class="mid${lit.length && !on ? ` ${FAINT}` : ''}" x="${f1(x + each / 2)}" `
+        + `y="${f1(bottom - FLAT_HIGH / 2)}">${escape(item.name)}</text>`;
+      return group(view, { item, lit: on }, `${face('front', corners(rect))}${name}`);
+    });
+  });
+  return { svg: items.join(''), points };
+}
+
+/** The sets of a view from one anchor, and the box of their sheets and names on the screen. */
+function drawSets(view, anchor, { sets, marks, flat, part, side }) {
+  const distinct = new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]));
+  const drawn = [...distinct].map(([key, lit]) => ({
+    key, ...(flat ? flatSet(view, anchor, lit) : tiltedSet(view, anchor, lit, marks, { part, side })),
+  }));
+  return { drawn, box: bounds(drawn.flatMap((set) => set.points)) };
+}
+
+/** The view above its part, or beside it on the same ground: clear of it, on the left or the right. */
+function placed(view, part, side, options) {
+  if (side === 'above') {
+    const start = part.z1 + FIRST + NAME_LIFT * ((part.lines?.length ?? 1) - 1);
+    return drawSets(view, { ...part, start }, { ...options, part, side });
+  }
+  const anchor = { ...part, start: part.z0 };
+  const at = (shift) => drawSets(view, { ...anchor, x0: part.x0 + shift, x1: part.x1 + shift }, { ...options, part, side });
+  const [left, , right] = at(0).box;
+  const [from, , to] = bounds(options.shape);
+  return at(side === 'right' ? to + BESIDE - left : from - BESIDE - right);
+}
+
+/** The first place where the view covers no lit part: the one `at` names, or above, then right, then left. */
+function findPlace(view, part, options) {
+  const beside = part.shape === 'proc' ? [] : ['right', 'left']; // beside a bar is along it
+  const places = options.at ? [options.at] : ['above', ...beside];
+  const tried = [];
+  for (const side of places) {
+    const found = placed(view, part, side, options);
+    const rect = found.box;
+    const covered = options.avoid.find(([, shape]) => hits(rect, shape));
+    if (!covered) return found;
+    tried.push({ ...found, covered: covered[0] });
+  }
+  const names = [...new Set(tried.map((t) => `'${t.covered}'`))].join(', ');
+  options.faults.push(`view '${view.id}' ${VIEWS.noPlace}: ${places.join(' and ')} of '${view.of}' it would cover ${names}`);
+  return tried[0];
+}
+
+/** Height over the sheets and names; width over what a narrow window frames, the part among them. */
+function sizeFaults(view, drawn, [left, , right], faults) {
+  const boxes = drawn.map((set) => bounds(set.points));
+  if (boxes.some(([, y0, , y1]) => y1 - y0 > LIMITS.high)) faults.push(`view '${view.id}' ${VIEWS.high}`);
+  if (right - left > LIMITS.wide) faults.push(`view '${view.id}' ${VIEWS.wide}`);
+}
+
+/** The stretch of a process bar its sheets stand over: a set length, about the middle, where its name is. */
+function overName(bar) {
+  const middle = bar.nameX ?? (bar.x0 + bar.x1) / 2;
+  return { ...bar, x0: middle - BAR_SHEET / 2, x1: middle + BAR_SHEET / 2 };
+}
+
+/**
+ * The group of one made view, one set for each lit set asked for and one for none lit. `part` is the closed
+ * box in the world and `shape` its outline on the screen; `avoid` lists [id, outline] of the parts to keep clear.
+ */
+export function drawView(view, node, options) {
+  const part = node.shape === 'proc' ? overName(node) : node;
+  const { drawn, box } = findPlace(view, part, options);
+  const framed = bounds([...corners(box), ...options.shape]);
+  if (!options.flat) sizeFaults(view, drawn, framed, options.faults);
+  const [x0, y0, x1, y1] = framed;
+  const ids = view.items.flatMap((item) => [item, ...(item.inside ?? [])].map((entry) => entry.id));
+  return `<g id="open-${view.id}" class="view" style="display:none" data-part="${view.of}" data-made="${view.form}" `
+    + `data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
+    + `${drawn.map((set) => `<g class="set" data-lit="${set.key}">${set.svg}</g>`).join('')}</g>`;
+}
+
+// The closed look, drawn on a face of the part.
+
+/** One seam for each boundary between layers, across the face. */
+function seams(at, count) {
+  return Array.from({ length: count - 1 }, (_, i) => {
+    const v = (i + 1) / count;
+    const [[ax, ay], [bx, by]] = [at(0, v), at(1, v)];
+    return `<line class="seam" x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}"/>`;
+  }).join('');
+}
+
+/** A small window with a node for each step, joined left to right: a fork as a fork, `back` as a return line. */
+function nodes(at, view, radius) {
+  const rows = rowsOf(view.items);
+  const places = new Map(rows.flatMap((row, i) => row.map((item, j) => [item.id, [
+    (i + 0.5) / rows.length, row.length > 1 ? 0.68 - j * 0.44 : 0.46,
+  ]])));
+  const join = (a, b) => `<polyline class="join" points="${pointList([at(...places.get(a)), at(...places.get(b))])}"/>`;
+  const joins = rows.slice(1).flatMap((row, i) => rows[i].flatMap((a) => row.map((b) => join(a.id, b.id))));
+  const back = () => {
+    const [from, to] = view.back.map((id) => places.get(id));
+    return `<polyline class="return" points="${pointList([at(...from), at(from[0], 0.94), at(to[0], 0.94), at(...to)])}"/>`;
+  };
+  const dots = [...places.values()].map((place) => {
+    const [x, y] = at(...place);
+    return `<circle class="node" cx="${f1(x)}" cy="${f1(y)}" r="${radius}"/>`;
+  });
+  return `${face('window', [at(0, 0), at(1, 0), at(1, 1), at(0, 1)])}${joins.join('')}${view.back ? back() : ''}${dots.join('')}`;
+}
+
+/** The closed look of a view on the rectangle of a front face: {x0, x1, y, z0, z1} in the world. */
+export function closedLook(view, box, k, m) {
+  const flatAt = (u, v) => [box.x0 + u * (box.x1 - box.x0) + k * box.y, (0 - m) * box.y - (box.z0 + v * (box.z1 - box.z0))];
+  const tilted = k === K && m === M;
+  let at = flatAt;
+  if (tilted) at = box.top ? topFace(box).at : frontFace(box).at;
+  const radius = k ? NODE : NODE - 0.6; // the flat window is lower
+  return `<g class="look">${view.form === 'layers' ? seams(at, view.items.length) : nodes(at, view, radius)}</g>`;
+}

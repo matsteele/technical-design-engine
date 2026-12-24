@@ -1,0 +1,102 @@
+// Reads design.json and keeps every path inside the design folder.
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ENGINE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json'), 'utf8')).version;
+// The shape of a design's files. It changes only when a design has to change.
+export const FORMAT = 1;
+
+const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
+const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'x'];
+const READINGS = ['scan', 'scroll'];
+
+// The design is wrong: exit 1. The call is wrong: exit 2.
+export class DesignError extends Error { exitCode = 1; }
+export class CallError extends Error { exitCode = 2; }
+
+/** The absolute path of a file named by a design. A path that leaves the folder stops the run. */
+export function inside(folder, name) {
+  const root = realpathSync(folder);
+  const path = resolve(root, name);
+  let existing = path;
+  while (!present(existing)) existing = dirname(existing);
+  let real;
+  try {
+    real = realpathSync(existing);
+  } catch {
+    throw new CallError(`'${name}' is a link to a missing file`);
+  }
+  for (const candidate of [path, real]) {
+    if (candidate !== root && !candidate.startsWith(root + sep)) {
+      throw new CallError(`'${name}' leaves the design folder`);
+    }
+  }
+  return path;
+}
+
+const present = (path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+
+export function readSource(folder, name) {
+  const path = inside(folder, name);
+  if (!existsSync(path)) throw new DesignError(`no ${name} in the design folder`);
+  return readFileSync(path, 'utf8');
+}
+
+export function parseJson(source, name) {
+  try {
+    return JSON.parse(source);
+  } catch (error) {
+    throw new DesignError(`${name} does not parse: ${error.message}`);
+  }
+}
+
+export function loadConfig(folder) {
+  if (!existsSync(join(folder, 'design.json'))) throw new CallError(`no design.json in ${folder}`);
+  const config = parseJson(readSource(folder, 'design.json'), 'design.json');
+  if (config?.format !== FORMAT) throw formatMismatch(config);
+  checkKeys(config);
+  const own = typeof config.live === 'string' ? config.live : config.live?.file;
+  const live = own === undefined ? [] : [own];
+  for (const name of [...config.text, config.drawing, ...live]) inside(folder, name);
+  return config;
+}
+
+function formatMismatch(config) {
+  return new CallError(`the design has format ${config?.format ?? 'none'}, this engine reads format ${FORMAT}: `
+    + `use engine ${config?.engine ?? '(not named)'} or upgrade the design`);
+}
+
+/** The line to print when another version last built the design, or null. */
+export function versionNotice({ engine }) {
+  return engine === VERSION ? null : `design.json names engine ${engine}; this is ${VERSION}, the same format`;
+}
+
+// One https origin and a path, with nothing that would end the source or start another in the policy.
+const HOST = /^https:\/\/(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?\/[\w.~%/-]*$/i;
+
+const keysOf = (value) => Object.keys(value ?? {}).sort().join();
+const isAddon = (live) => keysOf(live) === 'addon,server' && /^[a-z][\w-]*$/.test(live.addon)
+  && typeof live.server === 'string' && live.server !== '';
+const isOwnWithHost = (live) => keysOf(live) === 'file,host' && typeof live.file === 'string'
+  && typeof live.host === 'string' && HOST.test(live.host);
+const isLive = (live) => typeof live === 'string' || isAddon(live) || isOwnWithHost(live);
+
+function checkKeys(config) {
+  const fail = (message) => { throw new DesignError(`design.json: ${message}`); };
+  for (const key of Object.keys(config)) {
+    if (![...REQUIRED_KEYS, ...OPTIONAL_KEYS].includes(key)) fail(`unknown key '${key}'`);
+  }
+  for (const key of REQUIRED_KEYS) if (config[key] === undefined) fail(`'${key}' is missing`);
+  for (const key of ['engine', 'title', 'lede', 'drawing']) if (typeof config[key] !== 'string') fail(`'${key}' must be a string`);
+  const strings = (list) => Array.isArray(list) && list.every((item) => typeof item === 'string');
+  if (!strings(config.text) || !config.text.length) fail("'text' must be a list of file names");
+  if (config.ban !== undefined && !strings(config.ban)) fail("'ban' must be a list of words");
+  if (config.names !== undefined && !strings(config.names)) fail("'names' must be a list of words");
+  if (config.x !== undefined && (typeof config.x !== 'object' || config.x === null)) fail("'x' must be an object");
+  if (config.flat !== undefined && typeof config.flat !== 'boolean') fail("'flat' must be true or false");
+  if (config.live !== undefined && !isLive(config.live)) fail(`'live' must be a file name, {"addon": "...", "server": "..."} or `
+    + `{"file": "...", "host": "https://tracker.example/path"}`);
+  if (config.opens !== undefined && !READINGS.includes(config.opens)) fail("'opens' must be \"scan\" or \"scroll\"");
+}

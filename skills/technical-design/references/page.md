@@ -1,0 +1,182 @@
+# The page
+
+**Test:** someone who opens only this page can say what is being built, what already exists,
+what it costs, and what they are asked to decide.
+
+## 1. The sections of a spec
+
+Use the team's own headings where it has a set (`house.md`). Otherwise these, in order. A
+section with nothing to say takes one line, `None: <reason>`. On a small spec, list the empty
+ones in one closing line.
+
+| Section | Holds |
+|---|---|
+| Overview | What the system does and for whom, the problem, and the answer stated so a reader could disagree. It answers the request that was made, in its own terms |
+| Requirements | Functional (capabilities, "a user can...") and non-functional (each with a number and a unit) |
+| Scope | In, and out on purpose, with where the out-of-scope work lives |
+| Technical solution | The path each functional requirement takes through the parts, the picture, and the "built on" table: each part, what it reuses from the platform, where it differs and why |
+| Data | Entities in a line each, new records with their fields, what is pinned for reproducibility, and one source of truth per datum |
+| Process | Each key flow as numbered steps, error paths included. Interfaces as signatures and record shapes, not method bodies |
+| Errors and monitoring | What fails, how it is noticed, who is told |
+| Security and access | Who may read and write what, and how that is enforced. Any vendor's data terms |
+| Risks and cost | What could make this fail or cost more, with what would show it early. What breaks first, and at what load. Each cost figure with its basis, and what would flip the answer |
+| Rollout and testing | The order, what can be undone at each step, and the requirement each test checks. The first phase works end to end, and one line says when it is done |
+| Next steps | Phrases linked to their issues. Milestones are the team's own, never a second set |
+
+The overview stays at the level of the whole system: requirements, limits, context, main flow. A
+sub-part, a named check or a step is told only in its own section. On `full`, each section sits
+at the stop of the part it is about.
+
+## 2. Tracing requirements
+
+- **Ids.** `R1` functional, `N1` non-functional, `D1` constraints. Keep ids the project
+  already uses. An id is never reused. A dropped requirement keeps its id and moves to Scope
+  as out.
+- **One table**, in a drawer opened from the overview: id, requirement, the part it is
+  allocated to, the decisions that serve it. Elsewhere a requirement is a mark on the words
+  that meet it.
+- **Coverage, in one line**: how many requirements a part serves and how many a test checks.
+  A requirement nothing serves is a gap. A part or decision that serves none is cut, or the
+  missing requirement is written and goes to the decider as an assumption.
+
+## 3. Two readings, one text
+
+A young page opens in Scan. Once the drawing is mature, set `"opens": "scroll"`. Section ids are
+in plain software words (`#data`) and do not change once the link is shared. No mini map: no
+second, smaller copy of the drawing.
+
+## 4. The text
+
+Each stop or section says what its part is and does, what exists today against what the
+design adds, and the rules it keeps, each with its reason.
+
+**Shape**
+
+- An opener of one or two sentences, then points. A point is a bold lead sentence with its
+  sub-points under it. Nothing nests further.
+- A fact appears once, at the part it is about.
+- A drawer holds only a table or exhaustive detail. A reader who never opens one still knows
+  every rule the design keeps.
+- A process is told in one order: purpose, inputs and their source, numbered steps, outputs
+  and where they go, rules and checks.
+
+**Left out**
+
+- Set-up sentences. If deleting a sentence loses no decision, number, source or constraint,
+  delete it.
+- Narrative. A rule is a short declarative: "Exclusions are logged with their reason."
+- The document and its process: no version, round, draft, review, "this page".
+- The drawing: no "the figure shows", no shape or camera words, no word from the allegory.
+- **People.** No author, owner, proposer or reviewer. Say who uses the system, by role. The tracker holds ownership. Nothing
+  from a private channel or a direct message goes on the page.
+- Parts the drawing does not show.
+
+**Linked**
+
+- **References show on hover only**: a tracker key, a pull request, a date something was
+  said, a claim's source. Nothing a reader needs to follow the text is on hover alone.
+- An acronym shows its expansion on hover, taken from the project's documents into
+  `glossary.json`, or asked for, never supplied from memory.
+- **State is carried by the phrase that describes a part**, linked to its issue: exists, in
+  progress or not started. No status sentence and no status section.
+
+**Words**
+
+- Name the real thing: the service and the path, not "the acquisition component".
+- One word per thing, and one thing per word, in the text and on the drawing. Put each replaced
+  word under `ban` in `design.json`, so `check` finds it. A section's name must not also name a
+  part.
+- A term is explained where it first appears, in the system's own words.
+- Every record, log or hand-off a point names says where it lives and what writes it.
+- A number that will be quoted carries its label in the same sentence: what it measures, on
+  what, and whether it is measured or estimated.
+- An outside standard is read in its own words before the page says what it requires.
+- A premise the work rests on is stated as assumed.
+
+## 5. Decisions and questions
+
+**A decision is an ordinary point** at the part it governs, written as a design statement:
+"Records come from the survey." What it buys and costs are sub-points. The comparison of
+rejected options is in a drawer.
+
+**A question** sits beside the point it bears on, once. Only pivotal questions appear, each
+after research (`decide.md`, sections 4 and 5). It says in plain words what it affects, what
+each option leads to, which one is suggested, and what was read. No list of questions at the
+end, and no assumptions section.
+
+Nothing else answers a question the page leaves open: no other point, title, hover or name on
+the drawing. Those words keep every text rule too.
+
+**Two marks only**, which the reader can filter by:
+
+- **Needs input**, on a question.
+- **Subject matter decision**, on a point that rests on domain expertise. When such a
+  question is settled it becomes a design point that keeps this mark and names nobody.
+
+A promise made to an outside party is out of scope for the design, though the party stays on
+the drawing.
+
+## 6. Live states
+
+The page follows the tracker. States are saved in `states.json`, and `"live"` in `design.json`
+shows the tracker's own state over the saved one, through the reader's own connection. Refresh
+the file before each publish.
+
+Read a state by its name, on the issue the key really opens. Link a phrase only to the issue
+whose own work is that thing: an issue for part of it never makes it "exists". An issue closed
+as "won't do" is not built. Cancelled does not mean dropped.
+
+A page with `live` needs the capability the README gives.
+
+## 7. Screens
+
+- A view's mock-up opens in a drawer from the point that names it: `{"frame": "name", "note": "..."}`
+  in `more`, with the mock-up in `frames/name.html`.
+- A new view starts from the live screen's format and parts. Departures from it are listed
+  apart, as suggestions.
+- Show a working state, mid-task, with invented data marked illustrative. An open choice is
+  shown unset.
+- Use the house's components where it has a library (`house.md`). Never rebuild a control.
+- The design stops at the mock-up.
+
+## 8. Results and side work
+
+**A test or first analysis is its own page**, and the design keeps only what changes it. That
+page says what was run (command, inputs, commit, date), names its sample and its significance,
+and labels each number as measured, calculated or reported. A losing result stays in the
+headline. "Tested, cannot tell" is a conclusion, never "no effect". Ask before a test that
+writes to a shared system, spends money, or touches production or client data.
+
+**Finished side work** (a study, a comparison, a cost model) enters the page as a short
+record of what it found, plus the questions that still stand. A cost that decides a choice
+gets its own explorable estimate early.
+
+## 9. Writing the content files
+
+`init` writes a sample, and the engine's README shows every file.
+
+- **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
+  not use) and `names` (capitals that need no glossary entry).
+- **A text file** is `{"sections": [...]}`. A section is `{"id", "title", "opener"?, "picture"?,
+  "body": [...]}`. On `full` a section is one stop.
+- **`picture`** is `{"view": [parts], "lit": [parts], "open": [views]}`: what is in frame, lit
+  and opened. `lit` and `about` also take an item of an opened view, `view.item`.
+- **`body`** lists items in page order:
+
+| Item | Form |
+|---|---|
+| Point | `{"text", "lead"?, "id"?, "about"?, "mark"?, "source"?, "sub"?, "detail"?, "more"?}` |
+| Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "about"?, "more"?}` |
+| Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}`, `{"table": {"head", "rows", "caption"?}}` |
+
+- **A point.** With no `lead`, its first sentence is the bold lead. `about` lists only parts its
+  text names. `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
+  "sub": [strings]}`. `detail` shows under the point.
+- **A question** puts the suggested option first. `until` is the default until it is settled,
+  `settled_by` a role.
+- **A drawer** is one entry of `more`: `{"label", "blocks": [...]}`. A block is a string,
+  `{"list": [...]}`, `{"table": {...}}` or section 7's `frame`; `detail` takes all but `frame`.
+- **Inline forms**, in any string: `((phrase|part))` names a part, `[[phrase|KEY]]` carries a
+  state from `states.json`, `{{phrase|R1+N2}}` marks requirements from `requirements.json`,
+  `[text](#section/point-id)` links, and backticks are code.
+- `x`, on any of these, holds project data the engine ignores.
