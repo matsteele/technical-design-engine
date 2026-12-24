@@ -136,7 +136,7 @@ export function placeLegWord(leg, taken, solid = []) {
 }
 
 /** One leg: its stroke to the part's top, its second stroke, its heads and its word, in one group naming its ends. */
-export function legSvg({ plate, part, foot, head, far, up, down, rect, word }) {
+export function legSvg({ plate, part, foot, head, far, up, down, rect, word }, look = false) {
   const text = rect ? `<text class="small" x="${f1((rect[0] + rect[2]) / 2)}" y="${f1((rect[1] + rect[3]) / 2)}">`
     + `${escape(word)}</text>` : '';
   const strokes = [
@@ -146,7 +146,8 @@ export function legSvg({ plate, part, foot, head, far, up, down, rect, word }) {
     upright('near', foot, head),
     text,
   ];
-  return `<g class="leg" data-from="${escape(plate.id)}" data-to="${escape(part.id)}">${strokes.join('')}</g>`;
+  const headed = look && (up || down) ? ' headed' : ''; // under the look only a leg with a head takes the accent
+  return `<g class="leg${headed}" data-from="${escape(plate.id)}" data-to="${escape(part.id)}">${strokes.join('')}</g>`;
 }
 
 /** The line along the layer from one process to the next: out of its right end and down onto the next plate. */

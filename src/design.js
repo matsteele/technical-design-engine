@@ -62,7 +62,8 @@ export function drawScene(design, name, options) {
   design.views = scene.views;
   design.viewFaults = [];
   const asked = askedOfViews(design.files);
-  return renderScene(scene, { flat: design.config.flat, asked, faults: design.viewFaults, ...options }, design.warnings);
+  const look = design.config.look !== undefined;
+  return renderScene(scene, { flat: design.config.flat, look, asked, faults: design.viewFaults, ...options }, design.warnings);
 }
 
 /** For `draw`: the sections of the text files that read, so that the drawing holds the lit sets they ask for. */

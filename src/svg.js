@@ -1,6 +1,7 @@
 // A small strict SVG reader: the part contract and the allow list. What it returns is written out again
 // from the parsed tree, so the page holds only what was checked.
 import { DesignError } from './config.js';
+import { LOOK } from './look.js';
 
 const ELEMENTS = new Set(('svg g defs style title desc path polygon polyline line rect circle ellipse text tspan use '
   + 'clipPath linearGradient radialGradient stop marker').split(' '));
@@ -151,7 +152,8 @@ export function readDrawing(source) {
     }
   }
   if (!parts.size) fail('it has no part- group');
-  return { svg: serialize(completeViews(root, parts, views)), parts, places, views: viewFacts(views), texts, count };
+  const look = classes.includes(LOOK); // drawn with the look, or written by hand from such a drawing
+  return { svg: serialize(completeViews(root, parts, views)), look, parts, places, views: viewFacts(views), texts, count };
 }
 
 /** A view without data-part or data-box takes them from its own name. */

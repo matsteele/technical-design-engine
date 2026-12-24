@@ -2,6 +2,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LOOK } from './look.js';
 
 export const ENGINE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json'), 'utf8')).version;
@@ -9,7 +10,7 @@ export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json')
 export const FORMAT = 1;
 
 const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
-const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'x'];
+const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'x'];
 const READINGS = ['scan', 'scroll'];
 
 // The design is wrong: exit 1. The call is wrong: exit 2.
@@ -98,5 +99,6 @@ function checkKeys(config) {
   if (config.flat !== undefined && typeof config.flat !== 'boolean') fail("'flat' must be true or false");
   if (config.live !== undefined && !isLive(config.live)) fail(`'live' must be a file name, {"addon": "...", "server": "..."} or `
     + `{"file": "...", "host": "https://tracker.example/path"}`);
+  if (config.look !== undefined && config.look !== LOOK) fail(`'look' must be "${LOOK}"`);
   if (config.opens !== undefined && !READINGS.includes(config.opens)) fail("'opens' must be \"scan\" or \"scroll\"");
 }

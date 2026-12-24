@@ -10,6 +10,7 @@ import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
 } from './lines.js';
 import { PLACES } from './load.js';
+import { layersStyle } from './look.js';
 import {
   NEAR, layPeople, peopleWords, screenPath,
 } from './people.js';
@@ -707,9 +708,10 @@ function flatBands(shapes, shown, x0, x1) {
   return bands;
 }
 
-function partGroup(node, drawn) {
+function partGroup(node, drawn, look) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
-  const classes = [node.shape, node.state, node.focus ? 'focus' : ''].filter(Boolean).join(' ');
+  const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
+  const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');
   const uses = node.level !== undefined && node.uses ? ` data-uses="${escape(node.uses.join(' '))}"` : '';
   return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses} `
     + `data-state="${node.state}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
@@ -744,7 +746,7 @@ function drawParts(context, shown, drawing, every) {
     drawing.labels.set(node.id, bounds(drawn.names.flatMap(corners)));
     every.push(...drawn.shape);
     const list = parts[layer[node.place]];
-    list.push(partGroup(node, drawn));
+    list.push(partGroup(node, drawn, context.look));
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   }
   return parts;
@@ -766,8 +768,11 @@ function drawViews(scene, nodes, { shapes, labels }, { asked, faults, flat }) {
 const sheetMarks = (view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((sheet) => sheet.mark));
 
 /** The SVG text of a loaded scene. */
-export function renderScene(scene, { flat = false, step = 'processes', asked = {}, faults = [] } = {}, warnings = []) {
+export function renderScene(scene, options = {}, warnings = []) {
+  const { flat = false, step = 'processes', asked = {}, faults = [] } = options;
+  if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
   const context = layout(scene, flat, warnings);
+  context.look = Boolean(options.look) && !flat;
   const shown = [...context.nodes.values()]
     .filter((n) => SHOWN[step].includes(n.place))
     .sort((a, b) => ORDER[a.place] - ORDER[b.place] || (a.level ?? 0) - (b.level ?? 0) || a.x0 - b.x0);
@@ -794,7 +799,7 @@ export function renderScene(scene, { flat = false, step = 'processes', asked = {
   const lying = (all) => all.map((line) => lineSvg(line, 'line on-floor'));
   const out = [
     ...floor, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
-    ...layer.legs.map(legSvg), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line)),
+    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line)),
     ...notes.map((n) => wordSvg(n, ` data-from="${escape(n.from)}"`)),
   ];
   const marked = !flat && shown.some((node) => node.mark);
@@ -805,11 +810,11 @@ export function renderScene(scene, { flat = false, step = 'processes', asked = {
   const lid = !flat && shown.some((node) => node.place === 'process');
   const composed = whole && !flat && shown.some((node) => ['process', 'front'].includes(node.place));
   const style = [STYLE, floor.length && FLOOR_STYLE, lid && PLATE_STYLE, looked && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && ART_STYLE].filter(Boolean).join('\n');
-  return frame({ flat, step, shown, shapes: drawing.shapes, every, below: faint, out, style, composed });
+    views.length && VIEW_STYLE, art && ART_STYLE, context.look && layersStyle()].filter(Boolean).join('\n');
+  return frame({ flat, step, shown, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look });
 }
 
-function frame({ flat, step, shown, shapes, every, below, out, style, composed }) {
+function frame({ flat, step, shown, shapes, every, below, out, style, composed, look }) {
   let [x0, y0, x1, y1] = bounds(every);
   let bands = [];
   if (flat && step !== 'boxes') { // the same places as labelled bands
@@ -827,6 +832,6 @@ function frame({ flat, step, shown, shapes, every, below, out, style, composed }
     y1 += 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing"${composed ? ' data-composition="lid"' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ' layers' : ''}"${composed ? ' data-composition="lid"' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
     + `width="${f0(w)}" height="${f0(h)}">\n<style>${style}</style>\n${[...below, ...bands, ...out].join('\n')}\n</svg>\n`;
 }
