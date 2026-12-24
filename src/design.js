@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadLive } from './addons.js';
-import { askedOfViews } from './asked.js';
+import { askedOfViews, liftedParts } from './asked.js';
 import { DesignError, loadConfig, parseJson, readSource } from './config.js';
 import { readFrames } from './frames.js';
 import { allMarks } from './marks.js';
@@ -62,8 +62,9 @@ export function drawScene(design, name, options) {
   design.views = scene.views;
   design.viewFaults = [];
   const asked = askedOfViews(design.files);
+  const lifts = liftedParts(design.files);
   const look = design.config.look !== undefined;
-  return renderScene(scene, { flat: design.config.flat, look, asked, faults: design.viewFaults, ...options }, design.warnings);
+  return renderScene(scene, { flat: design.config.flat, look, asked, lifts, faults: design.viewFaults, ...options }, design.warnings);
 }
 
 /** For `draw`: the sections of the text files that read, so that the drawing holds the lit sets they ask for. */

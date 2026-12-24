@@ -30,7 +30,7 @@ function aboutIds(text) {
 function stopIds(svg, stop) {
   const view = Array.isArray(stop.view) ? stop.view : [], open = stop.open || [];
   const opened = open.map(name => svg.querySelector(`g[data-open="${name}"]`)?.dataset.part);
-  return new Set([...view, ...(stop.lit || []), ...open, ...opened].filter(Boolean));
+  return new Set([...view, ...(stop.lit || []), ...(stop.lift || []), ...open, ...opened].filter(Boolean));
 }
 
 /* Does any corner of the letters of a name fall outside `seen`? Both are in the drawing's own units. */
@@ -117,6 +117,48 @@ function clearAround(svg, stop, seen) {
   }
 }
 
+/* Would a line's end at a raised part hang in the air? A row line's would, and a line from an outside system with
+   its head on it, which the box covers. A person's line ends on the footprint, and so does one that only leaves. */
+function endsInAir(line, up, place) {
+  const to = (line.dataset.to || "").split(" ").filter(Boolean), ends = [line.dataset.from, ...to];
+  if (!ends.some(id => up.has(id))) return false;
+  const others = ends.filter(id => !up.has(id)).map(place);
+  if (others.includes("front")) return false;
+  if (!others.includes("behind")) return true;
+  return to.every(id => up.has(id)) || line.querySelectorAll(":scope > polygon.head").length > 1;
+}
+
+/* At a stop that lifts a part, the lines that would end in the air go, and so does a plate over it, with its legs
+   and words */
+function liftAway(svg, stop) {
+  const up = new Set(stop.lift || []);
+  if (!up.size) return;
+  const part = id => svg.querySelector(`g[data-part="${id}"]:not([data-open])`);
+  const plates = [...svg.querySelectorAll('g[data-place="process"]')]
+    .filter(g => (g.dataset.uses || "").split(" ").some(id => up.has(id)));
+  plates.forEach(g => g.classList.add("away"));
+  const gone = new Set(plates.map(g => g.dataset.part));
+  for (const line of svg.querySelectorAll("[data-from]")) {
+    const to = (line.dataset.to || "").split(" ").filter(Boolean);
+    const over = gone.has(line.dataset.from) || (to.length && to.every(id => gone.has(id)));
+    if (over || (line.classList.contains("line") && endsInAir(line, up, id => part(id)?.dataset.place))) {
+      line.classList.add("away");
+    }
+  }
+}
+
+/* A lifted part rises out of its box: the frame grows to hold it */
+function holdLift(drawing, stop, found) {
+  let [x, y, width, height] = found.frame;
+  for (const id of stop.lift || []) {
+    const data = drawing.querySelector(`g[id="part-${id}"]`)?.dataset, up = Number(data?.lift);
+    if (!up) continue;
+    const top = Number(data.box.split(/[\s,]+/)[1]) - up - 8;
+    if (top < y) [y, height] = [top, height + y - top];
+  }
+  return {...found, frame: [x, y, width, height]};
+}
+
 /* A made view has one frame at every stop that opens it: the view with its part, and every part those stops
    light. It is never held back to show more of the drawing. Where the lit parts would make the view's names too
    small in the room there is, the frame keeps to the view and its part (`alone`). No name is drawn over 20 px:
@@ -151,6 +193,10 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
 /* The frame of a stop, {frame, alone}: its own box, or its made views (`madeFrame`), or the parts in view and
    the opened views, or else `home`, the whole drawing. */
 function stopFrame(drawing, stop, stops, home, room, narrow) {
+  return holdLift(drawing, stop, restFrame(drawing, stop, stops, home, room, narrow));
+}
+
+function restFrame(drawing, stop, stops, home, room, narrow) {
   if (stop.box) return {frame: stop.box, alone: false};
   const made = madeFrame(drawing, stop, stops, room, narrow);
   if (made) return made;
@@ -177,4 +223,5 @@ function cropNames(svg, stop, frame, whole) {
     text.classList.toggle("cropped", closer && !aboutIds(text).some(id => shown.has(id)) && crosses(svg, text, seen));
   }
   clearAround(svg, stop, seen);
+  liftAway(svg, stop);
 }

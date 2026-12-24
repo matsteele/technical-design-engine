@@ -8,7 +8,7 @@ import { groundFaults } from './ground.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { renderPage, writeInside } from './page.js';
 import {
-  badFrames, badStates, brokenLinks, itemOf, missingParts, unknownRequirements,
+  badFrames, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
 import { renderText } from './text.js';
 import { viewFaults } from './viewcheck.js';
@@ -78,8 +78,13 @@ function checkQuestions({ refs }) {
   return result(refs.questions.length, 'questions', failures);
 }
 
-const samePicture = (a, b) => ['view', 'lit', 'open', 'box']
+const samePicture = (a, b) => ['view', 'lit', 'open', 'lift', 'box']
   .every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+
+function checkLift({ design, refs }) {
+  const lifts = refs.stops.reduce((n, stop) => n + stop.lift.length, 0);
+  return result(lifts, 'lifts', liftFaults(design, refs), liftWarnings(design, refs));
+}
 
 function checkPictures({ design, refs }) {
   const warnings = refs.stops.flatMap((stop, i) => {
@@ -154,6 +159,7 @@ const CHECKS = [
   ['frames', ['text'], false, checkFrames],
   ['questions', ['text'], false, checkQuestions],
   ['pictures', ['text', 'drawing'], false, checkPictures],
+  ['lift', ['text', 'drawing'], false, checkLift],
   ['points', ['text'], false, checkPoints],
   ['acronyms', ['text'], false, checkAcronyms],
   ['views', ['text', 'drawing'], false, checkViews],

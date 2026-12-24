@@ -130,6 +130,7 @@ export function readDrawing(source) {
   const parts = new Map();
   const views = new Map();
   const places = new Map(); // where each part stands, as a drawn scene says
+  const facts = new Map(); // and what a lift needs to know of it
   const texts = [];
   let count = 0;
   for (const node of elements(root)) {
@@ -147,14 +148,23 @@ export function readDrawing(source) {
       const name = id.slice('part-'.length);
       parts.set(name, numbers(node.attrs.get('data-box'), `data-box of '${id}'`));
       places.set(name, node.attrs.get('data-place'));
+      facts.set(name, partFacts(node));
     } else if (id.startsWith('open-')) {
       views.set(id.slice('open-'.length), node);
     }
   }
   if (!parts.size) fail('it has no part- group');
   const look = classes.includes(LOOK); // drawn with the look, or written by hand from such a drawing
-  return { svg: serialize(completeViews(root, parts, views)), look, parts, places, views: viewFacts(views), texts, count };
+  return { svg: serialize(completeViews(root, parts, views)), look, parts, places, facts, views: viewFacts(views), texts, count };
 }
+
+/** A part's state; a plate's legs; a liftable part's rise and base. */
+const partFacts = ({ attrs }) => ({
+  state: attrs.get('data-state'),
+  uses: (attrs.get('data-uses') ?? '').split(' ').filter(Boolean),
+  up: Number(attrs.get('data-lift') ?? 0),
+  on: attrs.get('data-on'),
+});
 
 /** A view without data-part or data-box takes them from its own name. */
 function completeViews(root, parts, views) {

@@ -51,6 +51,43 @@ export function missingParts({ drawing, requirements }, refs) {
   return missing;
 }
 
+const NOT_LIFTABLE = "cannot be lifted: only a built part that extends a base can";
+
+/** What one stop asks of a lift that a drawing cannot give. */
+function stopLiftFaults(drawing, stop, where) {
+  if (!drawing.look) return [`${where}: 'lift' needs "look": "layers"`];
+  if (stop.lift.length > 1) return [`${where}: a stop lifts one part, not ${stop.lift.length}`];
+  return stop.lift.flatMap((id) => {
+    if (!drawing.parts.has(id)) return [`${where}: '${id}' is not in the drawing`];
+    if (!drawing.facts.get(id).up) return [`${where}: '${id}' ${NOT_LIFTABLE}`];
+    const opened = stop.open.map((view) => drawing.views.get(view)?.part);
+    const over = [...drawing.facts].filter(([, facts]) => facts.uses.includes(id)).map(([process]) => process);
+    return [
+      ...(opened.includes(id) ? [`${where}: lifts and opens '${id}'`] : []),
+      ...over.filter((process) => stop.lit.includes(process) || opened.includes(process))
+        .map((process) => `${where}: lifts '${id}' and shows '${process}' over it`),
+    ];
+  });
+}
+
+/** Lifts that cannot be drawn. A flat drawing ignores them, as it ignores the look. */
+export function liftFaults({ drawing, config }, refs) {
+  if (config.flat) return [];
+  return refs.stops.filter((stop) => stop.lift.length)
+    .flatMap((stop) => stopLiftFaults(drawing, stop, `section '${stop.id}', picture`));
+}
+
+/** A lift says new on old: warns where both are in the same state. */
+export function liftWarnings({ drawing, config }, refs) {
+  if (config.flat) return [];
+  return refs.stops.flatMap((stop) => stop.lift.flatMap((id) => {
+    const facts = drawing.facts.get(id);
+    const base = drawing.facts.get(facts?.on);
+    return facts?.up && base?.state === facts.state
+      ? [`section '${stop.id}', picture: '${id}' and '${facts.on}' both have the state '${facts.state}'`] : [];
+  }));
+}
+
 /** A mock-up a drawer names that is missing, or that would load from outside. */
 export function badFrames({ frames }, refs) {
   return refs.frames.flatMap(({ name, where }) => {

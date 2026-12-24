@@ -9,7 +9,7 @@ import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
 import { pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
-import { badFrames, badStates, brokenLinks, missingParts, unknownRequirements } from './refs.js';
+import { badFrames, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
 function fill(shell, regions) {
@@ -95,7 +95,7 @@ function buildDesign(folder) {
   stop(stopsOnErrors(design));
   const { html, refs } = renderPage(design);
   stop([
-    ...missingParts(design, refs), ...brokenLinks(refs), ...badStates(design, refs),
+    ...missingParts(design, refs), ...liftFaults(design, refs), ...brokenLinks(refs), ...badStates(design, refs),
     ...unknownRequirements(design, refs), ...badFrames(design, refs),
   ]);
   return { design, html, refs };

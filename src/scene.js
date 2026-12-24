@@ -6,6 +6,7 @@ import { f0, f1, fixed, sum } from './fmt.js';
 import {
   ART_STYLE, K, M, drawMark, escape, frontFace, pointList, project, topFace,
 } from './kit.js';
+import { liftable, raiseLifted } from './lift.js';
 import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
 } from './lines.js';
@@ -715,9 +716,10 @@ function partGroup(node, drawn, look) {
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
   const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');
   const uses = node.level !== undefined && node.uses ? ` data-uses="${escape(node.uses.join(' '))}"` : '';
-  return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses} `
+  const lifts = node.lift ? ` data-lift="${node.lift.up}" data-on="${escape(node.lift.on)}"` : '';
+  return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses}${lifts} `
     + `data-state="${node.state}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
-    + `<title>${escape(node.name)}</title>${drawn.svg}</g>`;
+    + `<title>${escape(node.name)}</title>${node.lift ? liftable(node, drawn.svg) : drawn.svg}</g>`;
 }
 
 const SHOWN = { boxes: ['built', 'own'], layers: PLACES, processes: [...PLACES, 'process'] };
@@ -771,10 +773,11 @@ const sheetMarks = (view) => view.items.some((item) => [item, ...(item.inside ??
 
 /** The SVG text of a loaded scene. */
 export function renderScene(scene, options = {}, warnings = []) {
-  const { flat = false, step = 'processes', asked = {}, faults = [] } = options;
+  const { flat = false, step = 'processes', asked = {}, lifts = [], faults = [] } = options;
   if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
   const context = layout(scene, flat, warnings);
   context.look = Boolean(options.look) && !flat;
+  if (context.look) raiseLifted(context, lifts);
   const shown = [...context.nodes.values()]
     .filter((n) => SHOWN[step].includes(n.place))
     .sort((a, b) => ORDER[a.place] - ORDER[b.place] || (a.level ?? 0) - (b.level ?? 0) || a.x0 - b.x0);

@@ -12,7 +12,7 @@ const SHAPES = {
   section: {
     id: 'id!', title: 'string!', eyebrow: 'string', opener: 'string', picture: 'picture', body: 'body!', x: 'object',
   },
-  picture: { view: 'view', lit: 'names', open: 'names', box: 'box' },
+  picture: { view: 'view', lit: 'names', open: 'names', lift: 'names', box: 'box' },
   text: {
     text: 'string!', id: 'id', lead: 'string', about: 'names', mark: 'mark', source: 'plain', sub: 'subs',
     detail: 'blocks', more: 'more', x: 'object',

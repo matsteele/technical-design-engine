@@ -16,6 +16,7 @@ const fill = (name) => `var(${name},${FILLS[name][0]})`;
 const INK = 'var(--ink,#23272b)';
 const PAPER = 'var(--paper,#fff)';
 const ACCENT = 'var(--lit,#c25a00)';
+const QUIET = 'var(--quiet,#666d74)';
 
 const P = '.drawing.layers';
 /** The faces and figure of a part of one kind, also where the part's body can lift. */
@@ -58,10 +59,19 @@ const VIEWS = [
   `${LIT_ITEM} g.art .soft{fill:${fill('--subject-side')}} ${LIT_ITEM} g.art .ink{fill:${INK}}`,
 ];
 
+// A lift: the body moves by a class on its part; the footprint and ties are there only then.
+const LIFT = [
+  `${P} .lift{opacity:0} ${P} .lifted>.lift{opacity:1}`,
+  `${P} .lifted>.body{transform:translate(0,var(--up))}`,
+  `${P} .lift .print{fill:${fill('--path')}}`,
+  `${P} .lift .print,${P} .lift .tie{stroke:${QUIET};stroke-width:1;stroke-dasharray:1 3}`,
+  `@media (prefers-reduced-motion:no-preference){${P} .body{transition:transform .6s} ${P} .lift{transition:opacity .6s}}`,
+];
+
 // Last, so that it wins: hovering the text outlines a part as it does without the look.
 const HOVER = `${own('.lit-hover')},${P} g.view .lit-hover>polygon{stroke:${ACCENT};stroke-width:3}`;
 
-export const layersStyle = () => [...PARTS, ...VIEWS, HOVER].join('\n');
+export const layersStyle = () => [...PARTS, ...VIEWS, ...LIFT, HOVER].join('\n');
 
 const root = (mode) => `:root{${Object.entries(FILLS).map(([name, values]) => `${name}:${values[mode]}`).join(';')}}`;
 

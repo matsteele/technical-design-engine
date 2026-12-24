@@ -12,6 +12,10 @@ export function splitLit({ lit = [], open = [] }) {
   return { parts, items };
 }
 
+/** The ids of the parts that some stop of the parsed text files lifts. */
+export const liftedParts = (files) => [...new Set(files.flatMap(({ data }) => data.sections)
+  .flatMap(({ picture = {} }) => picture.lift ?? []))];
+
 /** {view: {lit: [a set for each stop that opens it], parts: [the parts those stops light]}} of parsed text files. */
 export function askedOfViews(files) {
   const asked = {};

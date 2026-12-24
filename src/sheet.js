@@ -45,13 +45,13 @@ ${cells.join('\n')}
 const { stopFrame } = new Function(`${cropSource()}\nreturn { stopFrame };`)();
 
 /** The drawing as the rule reads it: the box of each part and opened view, as `querySelector` would find them. */
-const boxesOf = ({ parts, views }) => ({
+const boxesOf = ({ parts, views, facts }) => ({
   querySelector(selector) {
     const [, kind, name] = /id="(part|open)-([^"]+)"/.exec(selector);
     const view = kind === 'open' ? views.get(name) : undefined;
     const box = kind === 'open' ? view?.box : parts.get(name);
     if (!box || (selector.includes('[data-made]') && !view?.made)) return null;
-    return { dataset: { box: box.join(' '), part: view?.part } };
+    return { dataset: { box: box.join(' '), part: view?.part, lift: kind === 'part' ? facts.get(name).up : undefined } };
   },
 });
 
@@ -93,13 +93,13 @@ function twoMoves(before, stop) {
 }
 
 const state = (s) => JSON.stringify([
-  s.view === 'all' ? s.view : [...s.view].sort(), [...s.lit].sort(), [...s.open].sort(), s.box,
+  s.view === 'all' ? s.view : [...s.view].sort(), [...s.lit].sort(), [...s.open].sort(), s.lift ?? [], s.box,
 ]);
 
 function marks(stop, before, drawing) {
   const found = [];
   if (before && state(stop) === state(before)) found.push('repeats the stop before');
-  const used = [...stop.names, ...stop.lit, ...stop.open, ...(stop.view === 'all' ? [] : stop.view)];
+  const used = [...stop.names, ...stop.lit, ...stop.open, ...(stop.lift ?? []), ...(stop.view === 'all' ? [] : stop.view)];
   const unknown = [...new Set(used)].filter((id) => !drawing.parts.has(id) && !drawing.views.has(id) && !itemOf(drawing, id)?.item);
   found.push(...unknown.map((id) => `unknown part: ${id}`));
   found.push(...stop.names.filter((id) => drawing.parts.has(id) && !shown(stop, id, drawing))
@@ -114,8 +114,8 @@ function picture(stop, drawing) {
   root.attrs.set('viewBox', frameOf(stop, drawing).map(f0).join(' '));
   root.attrs.delete('width');
   root.attrs.delete('height');
-  const { view, lit, open } = stop;
-  root.attrs.set('data-stop', JSON.stringify({ view, lit, open }));
+  const { view, lit, open, lift } = stop;
+  root.attrs.set('data-stop', JSON.stringify({ view, lit, open, lift }));
   root.attrs.set('data-whole', JSON.stringify(drawing.whole));
   const covered = coveredParts(stop, drawing);
   for (const node of elements(root)) applyStop(node, stop, covered);
@@ -145,8 +145,9 @@ function applyStop(node, stop, covered) {
   const id = node.attrs.get('id');
   if (id === undefined) return;
   const [kind, name] = [id.slice(0, 5), id.slice(5)];
-  if (kind === 'part-' && stop.lit.includes(name)) {
-    node.attrs.set('class', `${node.attrs.get('class') ?? ''} lit`.trim());
+  const given = { lit: stop.lit, lifted: stop.lift ?? [] };
+  for (const [word, ids] of Object.entries(given)) {
+    if (kind === 'part-' && ids.includes(name)) node.attrs.set('class', `${node.attrs.get('class') ?? ''} ${word}`.trim());
   }
   if (kind === 'part-' && covered.includes(name)) node.attrs.set('style', 'visibility:hidden');
   if (kind === 'open-' && node.attrs.has('data-made')) showSet(node, name, stop);

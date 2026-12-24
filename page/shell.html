@@ -149,6 +149,7 @@ function light(svg, stop) {
   });
   $$('g[id*="part-"]', svg).forEach(g => {
     g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.part));
+    g.classList.toggle("lifted", (stop.lift || []).includes(g.dataset.part));
     g.style.visibility = covered.includes(g.dataset.part) ? "hidden" : "";
   });
   $$("[data-from] > path.way", svg).forEach(way => {           // a path surface, where both ends are lit
@@ -392,7 +393,7 @@ function onShow(svg, g) {
   return true;
 }
 const shows = (svg, g) => g.dataset.item ? onShow(svg, g)
-  : g.style.visibility !== "hidden" && (g.classList.contains("lit") || !$("g.lit", svg));
+  : g.style.visibility !== "hidden" && !g.classList.contains("away") && (g.classList.contains("lit") || !$("g.lit", svg));
 $$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
   const parts = (e.dataset.part || e.dataset.about).split(" "), beside = e.closest("section");
   const groups = () => $$("figure.still svg", beside).concat($$("svg", stage)).flatMap(svg =>
