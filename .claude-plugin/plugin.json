@@ -1,6 +1,6 @@
 {
   "name": "technical-design-engine",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Make the high-level technical decisions for a software project, draw the system, and publish the design as one page. Holds the technical-design skill and the engine that builds, draws and checks the page.",
   "author": {
     "name": "Mat Steele"

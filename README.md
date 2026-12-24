@@ -282,4 +282,5 @@ This repository is a Claude Code plugin. It carries the engine and the `technica
 Add `--scope local` to both for one repository and one person, or `--scope project` for everyone in a repository.
 Then ask Claude to design something, or type `/technical-design`.
 
-An organization's own rules go in `.designs/house.md` in its repository. Nothing in this package names one.
+An organization's own rules go in `.designs/house.md` in its repository, or in your own
+`~/.claude/technical-design/house.md`. Nothing in this package names one.

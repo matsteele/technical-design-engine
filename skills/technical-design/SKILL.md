@@ -43,8 +43,9 @@ so and give the built file.
 | 9 | Motion, into the page | full | builder | The page in its Scroll reading | `references/drawing.md`, `references/page.md` |
 | 10 | Check, publish, comments, settle | both | builder, critic, author | The link, the check report, then the records, rules and checks | `references/review.md`, `references/decide.md` |
 
-Open a reference when its step starts, not before. Where the repository has `.designs/house.md`,
-read it at step 1: it holds the house's own rules (`references/house.md` says what goes in it).
+Open a reference when its step starts, not before. At step 1 read the house's own rules, from
+the first of these that exists: `.designs/house.md` in the repository, or the author's own
+`~/.claude/technical-design/house.md`. `references/house.md` says what goes in them.
 
 ## The paths
 
@@ -110,7 +111,7 @@ or copies of this skill or of a register.
 
 ## The engine
 
-The technical design engine (version 0.4.0, Node 22, nothing to install) builds the page:
+The technical design engine (version 0.4.1, Node 22, nothing to install) builds the page:
 
     node "${CLAUDE_PLUGIN_ROOT}/technical-design-engine.js" <command> <design folder>
 

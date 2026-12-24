@@ -1,7 +1,8 @@
 # House specifics
 
 The skill works without a house. Where the project belongs to one, its rules are in
-`.designs/house.md` in the repository, the one place a house is named. This file says what
+`.designs/house.md` in the repository, or, where that is missing, in the author's own
+`~/.claude/technical-design/house.md`. Nothing else names a house. This file says what
 goes there. With no such file, offer to write it from what the repository already says.
 
 ## What to fill in, for each house

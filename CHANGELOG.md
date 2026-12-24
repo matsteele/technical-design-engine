@@ -2,6 +2,10 @@
 
 Each version says what a design must change to move up to it.
 
+## 0.4.1
+
+Nothing to change in a design. Without `.designs/house.md` the skill reads your own `~/.claude/technical-design/house.md`.
+
 ## 0.4.0
 
 The package is now named `technical-design-engine` (its command file is `technical-design-engine.js`); a design
