@@ -1,0 +1,58 @@
+<style>
+:root{--paper:#fff;--ink:#23272b;--quiet:#666d74;--rule:#d4d4ce;--panel:#f5f5f2;--lit:#c25a00;--link:#1d5a8a;
+  --edge:#4a5056;--top:#fbfbf9;--front:#e9e9e5;--side:#d5d5cf;--slab-top:#e6e3dc;--slab-front:#d6d2c8;
+  --slab-side:#c3bfb4;--focus-top:#465463;--focus-front:#384452;--focus-side:#2b343f;--focus-ink:#fff;
+  --floor:#f3f2ee}
+@media (prefers-color-scheme:dark){:root{--paper:#17191c;--ink:#e6e7e8;--quiet:#9aa1a8;--rule:#3a3f45;--panel:#22262a;
+  --lit:#ff9d3d;--link:#8cc4f0;--edge:#a7afb7;--top:#30353b;--front:#262b30;--side:#1f2327;--slab-top:#2b2a27;
+  --slab-front:#232220;--slab-side:#1c1b19;--focus-top:#cfd8e1;--focus-front:#b4c0cc;--focus-side:#98a6b4;--focus-ink:#14171a;
+  --floor:#1d2023}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Helvetica,Arial,sans-serif}
+header,nav,#text{max-width:760px;margin:0 auto;padding:0 20px}
+h1{margin:32px 0 4px;font-size:28px} h2{margin:36px 0 8px;font-size:21px} section{scroll-margin-top:52px}
+a{color:var(--link)}
+nav{display:flex;flex-wrap:wrap;gap:16px;padding-top:8px;padding-bottom:8px;position:sticky;top:0;background:var(--paper);z-index:3}
+nav div{display:flex;gap:4px}
+button{font:inherit;font-size:14px;color:inherit;background:var(--panel);border:1px solid var(--rule);
+  border-radius:4px;padding:3px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+ul.points{padding-left:18px} ul.points li{margin:8px 0} [hidden]{display:none!important}
+.glyph{display:inline-block;min-width:1.3em;margin-right:4px;text-align:center;color:var(--lit);font-weight:700}
+.question{margin:8px 0;padding:8px 14px;background:var(--panel);border-left:3px solid var(--lit);font-size:15px}
+.question .suggested::after{content:" (suggested)";color:var(--quiet)}
+.group{margin:44px 0 -24px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet)}
+.eyebrow{margin:36px 0 -32px;font-size:13px;color:var(--quiet)} caption{text-align:left;color:var(--quiet)}
+a.state::before{content:"\25CF";display:inline-block;margin-right:4px}
+a.state[data-state=in-progress]::before{content:"\25CB"}
+a.state[data-state=not-started]::before{content:"\25CC"}
+[data-ref]{border-bottom:1px dotted var(--quiet)}
+#tip{position:fixed;z-index:5;width:max-content;max-width:min(260px,100vw - 16px);padding:4px 8px;font-size:13px;font-weight:400;
+  white-space:pre-line;text-align:left;background:var(--ink);color:var(--paper);border-radius:4px;pointer-events:none}
+.points-at{cursor:help}
+.drawing g.lit-hover{filter:drop-shadow(0 0 3px var(--lit))}
+.still{width:min(1200px,100vw - 32px);margin:8px 0 14px 50%;transform:translateX(-50%)}
+.still svg{display:block;width:100%;height:auto;max-height:80vh;margin:0 auto} .still.zoom{cursor:zoom-in}
+#stage svg{display:block;width:100%;height:auto}
+.drawing .lit polygon{stroke:var(--lit);stroke-width:3}
+.drawing text.cropped,.drawing .away{opacity:0!important}
+@media (prefers-reduced-motion:no-preference){#stage .drawing text{transition:opacity .6s}}
+#stage{display:none}
+dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(460px,100%);border:0;border-left:1px solid var(--rule);
+  background:var(--paper);color:var(--ink);padding:20px;overflow:auto}
+dialog.wide{width:min(1200px,100%)} .zoomed{overflow:auto;margin-top:12px} .zoomed svg{display:block;height:auto}
+dialog::backdrop{background:rgba(0,0,0,.25)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+td,th{border-bottom:1px solid var(--rule);padding:4px 8px;text-align:left;vertical-align:top}
+h3{font-size:17px;margin:18px 0 4px} code{font-size:.92em} ol li{margin:5px 0}
+body.scroll main{display:flex;justify-content:space-between;align-items:flex-start}
+body.scroll header,body.scroll nav{max-width:none;margin:0;padding-left:2%}
+body.scroll #text{width:37%;max-width:none;margin:0;padding:0 0 60vh 2%}
+body.scroll section{min-height:75vh}
+body.scroll #stage{display:block;width:57%;margin-right:2%;position:sticky;top:48px;height:calc(100vh - 56px)}
+body.scroll #stage svg{height:100%}
+body.scroll .still{display:none}
+@media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
+@keyframes appear{from{opacity:0}}
+@media (max-width:767px){#modes{display:none}}
+</style>
