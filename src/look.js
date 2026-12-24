@@ -1,6 +1,6 @@
 // The layers look: what a drawing gets when design.json says "look": "layers". White is context, grey is ground,
-// one pale fill is the design at rest, the strong fill is what a stop lights, the accent is what passes between
-// levels. The style is written into the drawing; a design file never names a colour.
+// one pale fill is the design at rest, its routes and what a stop touches that is not new, the strong fill is the
+// stop's subject, the accent is what passes between levels. The style is written into the drawing; a design file never names a colour.
 import { LEVEL_SIZE } from './levels.js';
 
 export const LOOK = 'layers';
@@ -38,8 +38,10 @@ const PARTS = [
   `${P} .proc .top{fill-opacity:1}`,
   `${each(WORK, (part) => own(part, ['polygon']))}{stroke-width:1.3}`,
   `${own('.main', ['polygon'])},${own('.lit')}{stroke-width:1.8}`,
-  // What a stop lights: strong on every face of the work and of a plate, on the top only of ground and context.
-  `${faces('[data-place].lit', ['top'])}{fill:${fill('--subject-top')}}`,
+  // What a stop lights. The work and a plate are its subject, strong on every face. Ground and context are there
+  // already: they take the pale fill, on the top only.
+  `${faces('[data-place].lit', ['top'])}{fill:${fill('--path')}}`,
+  `${each(SUBJECT, (part) => faces(`${part}.lit`, ['top']))}{fill:${fill('--subject-top')}}`,
   `${each(SUBJECT, (part) => faces(`${part}.lit`, ['front']))}{fill:${fill('--subject-front')}}`,
   `${each(SUBJECT, (part) => faces(`${part}.lit`, ['side']))}{fill:${fill('--subject-side')}}`,
   // The path surface: the stretch of a line a stop talks about.
@@ -64,7 +66,7 @@ const VIEWS = [
 const LIFT = [
   `${P} .lift{opacity:0} ${P} .lifted>.lift{opacity:1}`,
   `${P} .lifted>.body{transform:translate(0,var(--up))}`,
-  `${P} .lift .print{fill:${fill('--path')}}`,
+  `${P} .lift .print{fill:var(--slab-top,#e6e3dc)}`, // the ground laid bare
   `${P} .lift .print,${P} .lift .tie{stroke:${QUIET};stroke-width:1;stroke-dasharray:1 3}`,
   `@media (prefers-reduced-motion:no-preference){${P} .body{transition:transform .6s} ${P} .lift{transition:opacity .6s}}`,
 ];

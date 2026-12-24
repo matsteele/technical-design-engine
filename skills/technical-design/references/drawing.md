@@ -180,8 +180,8 @@ three. A stop with five is two stops.
 
 You type no colour: the engine takes each form from `place`, `state` and `lit`. A fill means
 one thing in the whole drawing: white is context, grey is ground we have, pale is the design
-at rest and its routes, strong is what this stop lights, the accent is what passes between
-levels. A route shows where both ends of a line are lit.
+at rest, its routes and what the stop touches that is not new, strong is this stop's subject,
+the accent is what passes between levels. A route shows where both ends of a line are lit.
 
 **The lift** is the one thing the scene cannot say. Say it on the stop:
 

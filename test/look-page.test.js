@@ -46,3 +46,14 @@ test('the focus mark stays ink, only a headed leg is orange, and hover still out
     assert.deepEqual(await page.evaluate(STROKE('[data-part="workshop"] > polygon')), [ACCENT]);
     assert.deepEqual(page.errors, []);
   }));
+
+const FILL = (part) => `getComputedStyle(document.querySelector('#new .still [data-part="${part}"] .top')).fill`;
+
+test('only the work a stop lights takes the strong fill: lit ground takes the pale one', { skip }, () => withChrome(
+  async (newPage) => {
+    const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+    await page.goto(join(shop(), 'page.html'));
+    await page.evaluate('new Promise((done) => setTimeout(done, 300))');
+    assert.equal(await page.evaluate(FILL('job-sheet')), 'rgb(169, 211, 218)'); // --subject-top
+    assert.equal(await page.evaluate(FILL('shop')), 'rgb(207, 230, 234)'); // --path
+  }));
