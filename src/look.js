@@ -1,6 +1,7 @@
 // The layers look: what a drawing gets when design.json says "look": "layers". White is context, grey is ground,
 // one pale fill is the design at rest, the strong fill is what a stop lights, the accent is what passes between
 // levels. The style is written into the drawing; a design file never names a colour.
+import { LEVEL_SIZE } from './levels.js';
 
 export const LOOK = 'layers';
 
@@ -68,10 +69,18 @@ const LIFT = [
   `@media (prefers-reduced-motion:no-preference){${P} .body{transition:transform .6s} ${P} .lift{transition:opacity .6s}}`,
 ];
 
+// The names of the layers: there only where the page framed room for them.
+const LEVELS = [
+  `${P} .levels{display:none} ${P}[data-levels] .levels{display:inline}`,
+  `${P} .levels .lead{stroke:${QUIET};stroke-width:1;stroke-dasharray:1 3}`,
+  `${P} .levels text{font-size:${LEVEL_SIZE}px;letter-spacing:1.6px;text-transform:uppercase;text-anchor:start;`
+    + `dominant-baseline:auto;fill:${QUIET}}`,
+];
+
 // Last, so that it wins: hovering the text outlines a part as it does without the look.
 const HOVER = `${own('.lit-hover')},${P} g.view .lit-hover>polygon{stroke:${ACCENT};stroke-width:3}`;
 
-export const layersStyle = () => [...PARTS, ...VIEWS, ...LIFT, HOVER].join('\n');
+export const layersStyle = () => [...PARTS, ...VIEWS, ...LIFT, ...LEVELS, HOVER].join('\n');
 
 const root = (mode) => `:root{${Object.entries(FILLS).map(([name, values]) => `${name}:${values[mode]}`).join(';')}}`;
 

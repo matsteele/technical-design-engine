@@ -45,8 +45,9 @@ ${cells.join('\n')}
 const { stopFrame } = new Function(`${cropSource()}\nreturn { stopFrame };`)();
 
 /** The drawing as the rule reads it: the box of each part and opened view, as `querySelector` would find them. */
-const boxesOf = ({ parts, views, facts }) => ({
+const boxesOf = ({ parts, views, facts, levels }) => ({
   querySelector(selector) {
+    if (selector === 'g.levels') return levels === undefined ? null : { dataset: { left: levels } };
     const [, kind, name] = /id="(part|open)-([^"]+)"/.exec(selector);
     const view = kind === 'open' ? views.get(name) : undefined;
     const box = kind === 'open' ? view?.box : parts.get(name);
@@ -58,7 +59,7 @@ const boxesOf = ({ parts, views, facts }) => ({
 /** The frame of a stop, as the page frames its still on a desktop window. */
 function frameOf(stop, drawing) {
   const view = stop.view === 'all' ? 'all' : stop.view.length ? stop.view : undefined;
-  return stopFrame(boxesOf(drawing), { ...stop, view }, drawing.stops, drawing.whole, STILL_ROOM, false).frame;
+  return stopFrame(boxesOf(drawing), { ...stop, view }, drawing.stops, drawing.whole, STILL_ROOM, false);
 }
 
 const openedParts = (stop, { views }) => stop.open.map((view) => views.get(view)?.part ?? view);
@@ -70,7 +71,7 @@ const coveredParts = (stop, drawing) => openedParts({ open: stop.open.filter((id
 function shown(stop, id, drawing) {
   if (!stop.lit.includes(id) && !openedParts(stop, drawing).includes(id)) return false;
   if (stop.view === 'all' && !stop.box) return true;
-  const [x, y, w, h] = frameOf(stop, drawing);
+  const [x, y, w, h] = frameOf(stop, drawing).frame;
   const [px, py, pw, ph] = drawing.parts.get(id);
   return x <= px + pw / 2 && px + pw / 2 <= x + w && y <= py + ph / 2 && py + ph / 2 <= y + h;
 }
@@ -111,7 +112,9 @@ function marks(stop, before, drawing) {
 /** A copy of the drawing with the stop applied. Ids are prefixed so copies do not clash. */
 function picture(stop, drawing) {
   const root = parse(drawing.svg);
-  root.attrs.set('viewBox', frameOf(stop, drawing).map(f0).join(' '));
+  const { frame, levels } = frameOf(stop, drawing);
+  root.attrs.set('viewBox', frame.map(f0).join(' '));
+  if (levels) root.attrs.set('data-levels', '');
   root.attrs.delete('width');
   root.attrs.delete('height');
   const { view, lit, open, lift } = stop;

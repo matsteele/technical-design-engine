@@ -126,8 +126,10 @@ function roomOf(svg, still) {
   return [size?.width || Math.min(innerWidth, 1200), still ? Infinity : size?.height || innerHeight];
 }
 function viewBox(stop, svg, still = Boolean(svg?.closest(".still"))) {
-  const {frame, alone} = stopFrame(source, stop, stops, home, roomOf(svg, still), narrow.matches);
+  const {frame, alone, levels} = stopFrame(source, stop, stops, home, roomOf(svg, still), narrow.matches,
+    still ? innerHeight * .8 : 0);                              // a still is never taller than 80vh
   svg?.toggleAttribute("data-alone", alone);
+  svg?.toggleAttribute("data-levels", Boolean(levels));
   return frame;
 }
 /* A made view shows the sheets of the items the stop lights, or all of them evenly where it lights none */
@@ -257,6 +259,7 @@ function enlarge(figure, stop) {
   light(svg, stop);
   trim(svg);
   svg.setAttribute("viewBox", viewBox(stop, still, true).join(" "));
+  svg.toggleAttribute("data-levels", still.hasAttribute("data-levels"));
   svg.style.width = w * Math.max(1, needed * 1.2) + "px";
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", stop.title);

@@ -6,6 +6,7 @@ import { f0, f1, fixed, sum } from './fmt.js';
 import {
   ART_STYLE, K, M, drawMark, escape, frontFace, pointList, project, topFace,
 } from './kit.js';
+import { levelNames } from './levels.js';
 import { liftable, raiseLifted } from './lift.js';
 import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
@@ -803,8 +804,9 @@ export function renderScene(scene, options = {}, warnings = []) {
   for (const note of notes) every.push(...corners(note.rect));
   const lying = (all) => all.map((line) => lineSvg(line, context.look, 'line on-floor'));
   const handOns = new Set(layer.handOns); // from plate to plate: there is no floor to lay a surface on
+  const levels = context.look ? levelNames(shown, every) : []; // after the floor, so that parts cover a leader
   const out = [
-    ...floor, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
+    ...floor, ...levels, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
     ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line, context.look && !handOns.has(line))),
     ...notes.map((n) => wordSvg(n, ` data-from="${escape(n.from)}"`)),
   ];

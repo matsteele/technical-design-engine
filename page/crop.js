@@ -159,6 +159,17 @@ function holdLift(drawing, stop, found) {
   return {...found, frame: [x, y, width, height]};
 }
 
+/* The names of the layers stand left of the drawing: a stop that frames the whole of it, closed and with nothing
+   lifted, grows to hold them, unless they would be under 9 px there. `high` is the most a still may be tall. */
+function holdLevels(drawing, stop, found, [wide, tall], high) {
+  const left = Number(drawing.querySelector("g.levels")?.dataset.left);
+  const whole = (!stop.view || stop.view === "all") && !stop.box && !(stop.open || []).length && !(stop.lift || []).length;
+  if (!whole || !Number.isFinite(left)) return found;
+  const [x, y, width, height] = found.frame, across = x + width - left;
+  if (13 * Math.min(wide / across, Math.min(tall, high || tall) / height) < 9) return found;
+  return {...found, frame: [left, y, across, height], levels: true};
+}
+
 /* A made view has one frame at every stop that opens it: the view with its part, and every part those stops
    light. It is never held back to show more of the drawing. Where the lit parts would make the view's names too
    small in the room there is, the frame keeps to the view and its part (`alone`). No name is drawn over 20 px:
@@ -192,8 +203,9 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
 
 /* The frame of a stop, {frame, alone}: its own box, or its made views (`madeFrame`), or the parts in view and
    the opened views, or else `home`, the whole drawing. */
-function stopFrame(drawing, stop, stops, home, room, narrow) {
-  return holdLift(drawing, stop, restFrame(drawing, stop, stops, home, room, narrow));
+function stopFrame(drawing, stop, stops, home, room, narrow, high) {
+  const found = holdLift(drawing, stop, restFrame(drawing, stop, stops, home, room, narrow));
+  return holdLevels(drawing, stop, found, room, high);
 }
 
 function restFrame(drawing, stop, stops, home, room, narrow) {

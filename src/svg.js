@@ -133,11 +133,13 @@ export function readDrawing(source) {
   const facts = new Map(); // and what a lift needs to know of it
   const texts = [];
   let count = 0;
+  let levels; // where the names of the layers start, in a drawing that has them
   for (const node of elements(root)) {
     count += 1;
     if (['text', 'tspan', 'title', 'desc'].includes(node.name)) {
       texts.push(...node.children.filter((child) => typeof child === 'string' && child.trim()));
     }
+    if (node.attrs.get('class') === 'levels') levels = Number(node.attrs.get('data-left'));
     const id = node.attrs.get('id');
     if (id === undefined) continue;
     if (ids.has(id)) fail(`duplicate id '${id}'`);
@@ -155,7 +157,7 @@ export function readDrawing(source) {
   }
   if (!parts.size) fail('it has no part- group');
   const look = classes.includes(LOOK); // drawn with the look, or written by hand from such a drawing
-  return { svg: serialize(completeViews(root, parts, views)), look, parts, places, facts, views: viewFacts(views), texts, count };
+  return { svg: serialize(completeViews(root, parts, views)), look, levels, parts, places, facts, views: viewFacts(views), texts, count };
 }
 
 /** A part's state; a plate's legs; a liftable part's rise and base. */
