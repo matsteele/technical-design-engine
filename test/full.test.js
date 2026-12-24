@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
 import { runCheck } from '../src/checks.js';
 import { BROWSER_CHECKS, MESSAGES, checkPage } from '../src/full.js';
-import { drawnDesign, edit, mutate, read, run, sampleDesign, wideDrawing, write } from './support.js';
+import { writeShop } from './shop.js';
+import { drawnDesign, edit, mutate, read, run, sampleDesign, temporary, wideDrawing, write } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
 const WINDOWS = [[1440, 900]];
@@ -111,4 +113,9 @@ test('no Chrome is found where there is none, and --full then exits 2', async ()
   assert.equal(findChrome({ CHROME_PATH: process.execPath }, []), process.execPath);
   await assert.rejects(runCheck(sampleDesign(), { full: true }, () => null), { exitCode: 2 });
   await assert.rejects(withChrome(async () => {}, null), { exitCode: 2 });
+});
+
+test('hover: a phrase naming a part an open view leaves out still fails', { skip }, async () => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => { sections[1].body[0].about = ['workshop']; });
+  await failsWith(built(folder), 'hover', /stresses 'workshop'/);
 });

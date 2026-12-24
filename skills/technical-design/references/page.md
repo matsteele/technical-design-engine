@@ -159,8 +159,9 @@ gets its own explorable estimate early.
   not use) and `names` (capitals that need no glossary entry).
 - **A text file** is `{"sections": [...]}`. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
-- **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what is
-  in frame, lit, opened and, with the layers look (`drawing.md`, section 11), lifted. `lit` and `about` also take an item of an opened view, `view.item`.
+- **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what
+  is in frame, lit, opened and, with the layers look (`drawing.md`, section 11), lifted. `lit` and
+  `about` also take an item of an opened view, `view.item`.
 - **`body`** lists items in page order:
 
 | Item | Form |

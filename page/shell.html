@@ -259,7 +259,6 @@ function enlarge(figure, stop) {
   light(svg, stop);
   trim(svg);
   svg.setAttribute("viewBox", viewBox(stop, still, true).join(" "));
-  svg.toggleAttribute("data-levels", still.hasAttribute("data-levels"));
   svg.style.width = w * Math.max(1, needed * 1.2) + "px";
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", stop.title);
@@ -396,7 +395,7 @@ function onShow(svg, g) {
   return true;
 }
 const shows = (svg, g) => g.dataset.item ? onShow(svg, g)
-  : g.style.visibility !== "hidden" && !g.classList.contains("away") && (g.classList.contains("lit") || !$("g.lit", svg));
+  : g.style.visibility !== "hidden" && (g.classList.contains("lit") || !$("g.lit", svg));
 $$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
   const parts = (e.dataset.part || e.dataset.about).split(" "), beside = e.closest("section");
   const groups = () => $$("figure.still svg", beside).concat($$("svg", stage)).flatMap(svg =>

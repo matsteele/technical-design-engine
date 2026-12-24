@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
+import { raiseLifted } from '../src/lift.js';
 import { writeShop } from './shop.js';
-import { edit, read, run, sampleDesign, temporary } from './support.js';
+import { edit, read, run, sampleDesign, temporary, write } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
 
@@ -135,4 +136,80 @@ test('the frame of a lift stop grows to hold the raised box', () => {
   const drawing = { querySelector: () => ({ dataset: { box: '0 10 100 80', lift: '38' } }) };
   const stop = { view: 'all', lift: ['a'] };
   assert.deepEqual(stopFrame(drawing, stop, [stop], [0, 0, 200, 200], [800, 600], false).frame, [0, -36, 200, 236]);
+});
+
+test('a line from outside with its head on a lifted part is left out', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    sections[0].picture = { lit: ['workshop'], lift: ['workshop'] };
+  });
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  assert.equal(run(['build', folder]).status, 0);
+  const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.goto(join(folder, 'page.html'));
+  await page.evaluate('new Promise((done) => setTimeout(done, 300))');
+  assert.equal(await page.evaluate(`document.querySelector('#overview .still .line[data-from="supplier"]')
+    .classList.contains('away')`), true);
+}));
+
+/** No process, two bases, and a lifted part with two flows to a system behind it. */
+function paper() {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    Object.assign(scene, { focus: 'stock', views: [], layout: {}, processes: [], parts: [
+      { id: 'pc', name: 'Office computer', place: 'base' }, { id: 'press', name: 'Print server', place: 'base' },
+      { id: 'desk', name: 'Order desk', place: 'built', order: 1, extends: ['pc'] },
+      { id: 'stock', name: 'Paper stock', place: 'built', order: 2, extends: ['press'], state: 'not-started' },
+      { id: 'mill', name: 'Paper mill', place: 'behind' }, { id: 'clerk', name: 'Clerk', place: 'front' },
+    ], flows: [{ from: 'stock', to: 'mill', verb: 'orders more paper' }, { from: 'clerk', to: 'desk', verb: 'asks' }] });
+    sections.splice(0, sections.length, { id: 'new', title: 'New stock', picture: { lit: ['stock'], lift: ['stock'] },
+      body: [{ text: 'The stock is new.', about: ['stock'] }] });
+  });
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  const result = run(['build', folder]);
+  assert.equal(result.status, 0, result.stderr);
+  return folder;
+}
+
+test('a line word the raised box would stand on is hidden', { skip }, () => withChrome(async (newPage) => {
+  const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.goto(join(paper(), 'page.html'));
+  await page.evaluate('new Promise((done) => setTimeout(done, 300))');
+  const under = await page.evaluate(`(() => {
+    const box = document.querySelector('#new .still [data-part="stock"] > .body').getBoundingClientRect();
+    return [...document.querySelectorAll('#new .still [data-from]:not(.away) text')].filter((text) => {
+      const word = text.getBoundingClientRect();
+      return word.left < box.right && box.left < word.right && word.top < box.bottom && box.top < word.bottom;
+    }).map((text) => [text.textContent, getComputedStyle(text).opacity]);
+  })()`);
+  assert.deepEqual(under, [['orders more paper', '0']]);
+}));
+
+test('a lifted part stands on the highest of the bases it extends', () => {
+  const nodes = new Map([['a', { id: 'a', z1: 32 }], ['b', { id: 'b', z1: 64 }], ['new', { y0: 0, y1: 90, z0: 64, z1: 108 }]]);
+  raiseLifted({ nodes, scene: { parts: [{ id: 'new', place: 'built', extends: ['a', 'b'] }] } }, ['new']);
+  assert.deepEqual(nodes.get('new').lift, { up: 38, on: 'b' });
+});
+
+test('two stops that differ only by a lift are not the same picture, and the sheet says which part is lifted', () => {
+  const folder = lifted();
+  edit(folder, 'text.json', (text) => {
+    text.sections[1].picture = { lit: ['export-job', 'worker'] };
+  });
+  built(folder);
+  assert.doesNotMatch(run(['check', folder]).stdout, /same picture as/);
+  const sheet = run(['sheet', folder]).stdout;
+  assert.doesNotMatch(sheet, /repeats the stop before/);
+  assert.match(sheet, /export-job \(lifted\)/);
+  edit(folder, 'text.json', (text) => { delete text.sections[0].picture.lift; });
+  built(folder);
+  assert.match(run(['check', folder]).stdout, /'data' has the same picture as 'overview'/);
+});
+
+test('a hand-made drawing is told to be drawn again', () => {
+  const folder = lifted();
+  write(folder, 'drawing.svg', built(folder));
+  edit(folder, 'design.json', (config) => ({ ...config, drawing: 'drawing.svg' }));
+  edit(folder, 'text.json', (text) => { text.sections[0].picture.lift = ['files']; });
+  assert.match(run(['build', folder]).stderr, /'files' has no lift in the drawing: draw it again/);
+  write(folder, 'drawing.svg', read(folder, 'drawing.svg').replace('class="drawing layers"', 'class="drawing"'));
+  assert.match(run(['build', folder]).stderr, /made with the look: draw it again/);
 });

@@ -52,14 +52,21 @@ export function missingParts({ drawing, requirements }, refs) {
 }
 
 const NOT_LIFTABLE = "cannot be lifted: only a built part that extends a base can";
+// A hand-made drawing holds the look and the lifts it was drawn with, whatever design.json says now.
+const AGAIN = 'draw it again with the look and this lift';
 
 /** What one stop asks of a lift that a drawing cannot give. */
-function stopLiftFaults(drawing, stop, where) {
-  if (!drawing.look) return [`${where}: 'lift' needs "look": "layers"`];
+function stopLiftFaults(drawing, stop, where, byHand) {
+  if (!drawing.look) {
+    return [byHand ? `${where}: 'lift' needs a drawing made with the look: ${AGAIN}` : `${where}: 'lift' needs "look": "layers"`];
+  }
   if (stop.lift.length > 1) return [`${where}: a stop lifts one part, not ${stop.lift.length}`];
   return stop.lift.flatMap((id) => {
     if (!drawing.parts.has(id)) return [`${where}: '${id}' is not in the drawing`];
-    if (!drawing.facts.get(id).up) return [`${where}: '${id}' ${NOT_LIFTABLE}`];
+    if (!drawing.facts.get(id).up) {
+      return [byHand ? `${where}: '${id}' has no lift in the drawing: ${AGAIN} (only a built part that extends a base can)`
+        : `${where}: '${id}' ${NOT_LIFTABLE}`];
+    }
     const opened = stop.open.map((view) => drawing.views.get(view)?.part);
     const over = [...drawing.facts].filter(([, facts]) => facts.uses.includes(id)).map(([process]) => process);
     return [
@@ -73,8 +80,9 @@ function stopLiftFaults(drawing, stop, where) {
 /** Lifts that cannot be drawn. A flat drawing ignores them, as it ignores the look. */
 export function liftFaults({ drawing, config }, refs) {
   if (config.flat) return [];
+  const byHand = !config.drawing.endsWith('.json');
   return refs.stops.filter((stop) => stop.lift.length)
-    .flatMap((stop) => stopLiftFaults(drawing, stop, `section '${stop.id}', picture`));
+    .flatMap((stop) => stopLiftFaults(drawing, stop, `section '${stop.id}', picture`, byHand));
 }
 
 /** A lift says new on old: warns where both are in the same state. */

@@ -132,6 +132,15 @@ function endsInAir(line, up, place) {
   return to.every(id => up.has(id)) || line.querySelectorAll(":scope > polygon.head").length > 1;
 }
 
+/* A raised box would stand on part of a line's word behind it: that word is hidden */
+function cropUnder(svg, raised) {
+  const box = dataBox(raised), up = Number(raised.dataset.lift);
+  const over = {left: box.left, right: box.right, top: box.top - up, bottom: box.bottom - up};
+  for (const text of svg.querySelectorAll("[data-from] text")) {
+    if (crossing(areaOf(svg, text), over)) text.classList.add("cropped");
+  }
+}
+
 /* At a stop that lifts a part, the lines that would end in the air go, and so does a plate over it, with its legs
    and words */
 function liftAway(svg, stop) {
@@ -141,6 +150,7 @@ function liftAway(svg, stop) {
   const plates = [...svg.querySelectorAll('g[data-place="process"]')]
     .filter(g => (g.dataset.uses || "").split(" ").some(id => up.has(id)));
   plates.forEach(g => g.classList.add("away"));
+  [...up].map(part).filter(Boolean).forEach(raised => cropUnder(svg, raised));
   const gone = new Set(plates.map(g => g.dataset.part));
   for (const line of svg.querySelectorAll("[data-from]")) {
     const to = (line.dataset.to || "").split(" ").filter(Boolean);

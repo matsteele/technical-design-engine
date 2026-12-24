@@ -61,3 +61,15 @@ test('the surface shows where both ends are lit, on the base too, on the page an
     await page.goto(join(folder, 'made/sheet.html'));
     assert.equal((await page.evaluate(SHOWN('article:first-child .picture'))).length, first.length);
   }));
+
+test('a hand-on from plate to plate has no surface', () => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene) => {
+    scene.processes[0].to = 'close';
+    scene.processes.push({ id: 'close', name: 'Close the books', uses: ['till'] });
+  });
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  assert.equal(run(['build', folder]).status, 0);
+  const handOn = lines(read(folder, 'made/drawing.svg')).find(({ from, to }) => from === 'fix' && to === 'close');
+  assert.ok(handOn.inside.includes('class="flow"'));
+  assert.ok(!handOn.inside.includes('class="way"'));
+});

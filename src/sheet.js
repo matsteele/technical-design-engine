@@ -169,7 +169,8 @@ export function makeSheet(stops, read) {
   const lines = [];
   const cells = stops.map((stop, i) => {
     const title = tokenize(stop.title).map((token) => token.text).join('');
-    const lit = [...stop.lit.map((id) => `${id} (lit)`), ...stop.open.map((id) => `${id} (open)`)];
+    const lit = [...stop.lit.map((id) => `${id} (lit)`), ...stop.open.map((id) => `${id} (open)`),
+      ...(stop.lift ?? []).map((id) => `${id} (lifted)`)];
     const found = marks(stop, stops[i - 1], drawing);
     lines.push(`${i + 1}. ${title} [${stop.id}]`, `   named: ${stop.names.join(', ') || 'nothing'}`,
       `   lit or open: ${lit.join(', ') || 'nothing'}`, ...found.map((mark) => `   warning, ${mark}`));

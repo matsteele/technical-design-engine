@@ -1,6 +1,7 @@
 // The layers look: what turns it on, what it adds to a drawing and a page, and what it leaves alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FILLS } from '../src/look.js';
 import { writeShop } from './shop.js';
@@ -84,11 +85,13 @@ const contrast = (a, b) => {
 };
 
 test('ink reads on every fill a name can sit on, and quiet words on paper and floor', () => {
-  const themes = [
-    { ink: '#23272b', quiet: '#666d74', paper: '#ffffff', floor: '#f3f2ee', slabs: ['#e6e3dc', '#d6d2c8', '#c3bfb4'] },
-    { ink: '#e6e7e8', quiet: '#9aa1a8', paper: '#17191c', floor: '#1d2023', slabs: ['#2b2a27', '#232220', '#1c1b19'] },
-  ];
-  themes.forEach(({ ink, quiet, paper, floor, slabs }, mode) => {
+  const shell = readFileSync(new URL('../page/shell.html', import.meta.url), 'utf8');
+  const [light, dark] = [...shell.matchAll(/:root\{(--paper:[^}]*)\}/g)].map(([, body]) => Object.fromEntries(
+    body.split(';').map((declaration) => declaration.trim().split(':')).map(([name, value]) => [
+      name, value?.length === 4 ? value.replace(/[0-9a-f]/gi, '$&$&') : value])));
+  [light, dark].forEach((theme, mode) => {
+    const [ink, quiet, paper, floor] = ['--ink', '--quiet', '--paper', '--floor'].map((name) => theme[name]);
+    const slabs = ['--slab-top', '--slab-front', '--slab-side'].map((name) => theme[name]);
     for (const under of [paper, floor, ...slabs, ...Object.values(FILLS).map((values) => values[mode])]) {
       assert.ok(contrast(ink, under) >= 4.5, `ink on ${under}: ${contrast(ink, under).toFixed(1)}`);
     }
