@@ -31,10 +31,11 @@ export function renderText(files, states, { requirements = null, glossary = null
     enterGroup(context, data.group);
     Object.assign(context, { where: `${name}, group`, at: name });
     const group = data.group ? `<p class="group">${inline(context, data.group)}</p>\n` : '';
+    const names = data.trail && readTrail(context, data, name);
     let at;                                                     // a section with none is where the one before it is
     return group + data.sections.map((section) => {
       at = section.at ?? at;
-      return renderSection(context, section, name, data.trail && { names: data.trail, at });
+      return renderSection(context, section, name, names && { names, at });
     }).join('\n');
   });
   return { sections: html.join('\n'), templates: context.templates.join('\n'), refs };
@@ -58,10 +59,16 @@ function countX(context, object, where) {
   for (const key of Object.keys(object.x ?? {})) context.refs.x.push({ key, where });
 }
 
+/** A trail's names, read once for the file, as its group heading is: {name, html} each. */
+function readTrail(context, { trail, sections }, file) {
+  Object.assign(context, { where: `${file}, trail`, at: file, section: sections[0].id });
+  return trail.map((name) => ({ name, html: inline(context, name) }));
+}
+
 /** Where a section stands among a few names, the current one marked. */
 function renderTrail(context, { names, at }) {
   context.refs.trails.push(at);
-  const items = names.map((name) => `<li${name === at ? ' aria-current="step"' : ''}>${inline(context, name)}</li>`);
+  const items = names.map(({ name, html }) => `<li${name === at ? ' aria-current="step"' : ''}>${html}</li>`);
   return `<ol class="trail" aria-label="Where this is">${items.join('')}</ol>\n`;
 }
 
@@ -69,7 +76,7 @@ function renderSection(context, section, file, trail) {
   context.section = section.id;
   context.where = `${file}, section '${section.id}'`;
   context.at = section.id;
-  const above = trail ? renderTrail(context, trail) : '';          // before `seen`: it holds no tip
+  const above = trail ? renderTrail(context, trail) : '';
   context.seen = new Set();
   context.refs.sections.push({ id: section.id, where: context.where });
   countX(context, section, context.where);
