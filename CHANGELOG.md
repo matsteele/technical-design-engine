@@ -52,6 +52,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   name. New words: `"part": "shut"` on a view, `gap` in `layout.VIEW`, `keeps` and `beside` in `layers` too.
 - A stop may light a sheet inside an item as `view.item.sheet`; `"lit_mark"` on an item; an item may hold five
   sheets (it was four), in every look.
+- `links` on a view of the turning view: `from`/`to` with `fan`, `gather` and `tie`, `through`, `leaves`,
+  `around` with `thick`, `case` and `row`, and `enlarge`; an `id` shows a link at one stop. Six to a view.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.

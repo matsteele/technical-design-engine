@@ -4,7 +4,7 @@ import { splitLit } from './asked.js';
 import { litOf } from './slabs.js';
 
 export const LIMITS = {
-  items: 8, pairs: 1, lit: 3, insides: 2, sheets: 5, name: 28, high: 420, wide: 390, // wide: what a 390 px window frames at 9.5 px or more
+  items: 8, pairs: 1, lit: 3, insides: 2, sheets: 5, links: 6, name: 28, high: 420, wide: 390, // wide: what a 390 px window frames at 9.5 px or more
 };
 // A stack of the turning view has its names further out and its sheets further apart.
 export const TURNED_LIMITS = { high: 460, wide: 460 };
@@ -14,6 +14,7 @@ export const VIEWS = {
   lit: `lights more than ${LIMITS.lit} items at once`,
   insides: `lights more than ${LIMITS.insides} items that hold sheets`,
   sheets: `holds more than ${LIMITS.sheets} sheets`,
+  links: `has more than ${LIMITS.links} links`,
   name: `has a name of more than ${LIMITS.name} characters`,
   high: `is more than ${LIMITS.high} units high`,
   wide: `is more than ${LIMITS.wide} units wide with its part and names`,
@@ -28,6 +29,7 @@ function written(view) {
   const at = `view '${view.id}'`;
   if (view.items.length > LIMITS.items) found.push(`${at} ${VIEWS.items}`);
   if (view.items.filter((item) => item.beside).length > LIMITS.pairs) found.push(`${at} ${VIEWS.pairs}`);
+  if ((view.links?.length ?? 0) > LIMITS.links) found.push(`${at} ${VIEWS.links}`);
   for (const item of view.items) {
     if ((item.inside?.length ?? 0) > LIMITS.sheets) found.push(`${at}, '${item.id}' ${VIEWS.sheets}`);
   }

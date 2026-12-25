@@ -4,7 +4,15 @@ import { joinMarks, wrongMark } from './marks.js';
 
 const FORMS = ['steps', 'layers'];
 const STATES = ['exists', 'in-progress', 'not-started'];
-const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back', 'part'];
+const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back', 'part', 'links'];
+// Each kind of link is told by one key, and takes only its own.
+const LINK_KINDS = {
+  through: ['through', 'at', 'name'],
+  around: ['around', 'name', 'thick', 'case', 'row', 'mark'],
+  leaves: ['from', 'leaves', 'name', 'mark'],
+  enlarge: ['from', 'enlarge', 'by', 'mark'],
+  line: ['from', 'to', 'at', 'fan', 'gather', 'tie', 'head', 'name'],
+};
 const SHEET_KEYS = ['id', 'name', 'state', 'mark'];
 const ITEM_KEYS = [...SHEET_KEYS, 'inside', 'keeps', 'beside', 'lit_mark'];
 const ID = /^[A-Za-z0-9_-]+$/; // no dot: `view.item` is how a text names an item
@@ -51,6 +59,50 @@ function item(value, view, where, context) {
   });
 }
 
+const isShare = (value) => Array.isArray(value) && value.length === 2 && value.every((v) => typeof v === 'number' && v >= 0 && v <= 1);
+const isCount = (value) => Number.isInteger(value) && value >= 2 && value <= 8;
+
+function linkFault(link, kind) {
+  if (kind === 'line' && (link.from === undefined || link.to === undefined)) return 'a line needs from and to';
+  if (kind === 'leaves' && !['left', 'right'].includes(link.leaves)) return 'leaves is left or right';
+  if (kind === 'enlarge' && !isShare(link.enlarge)) return 'enlarge is a place on the face, [u, v] from 0 to 1';
+  if (link.by !== undefined && !(link.by > 0 && link.by <= 5)) return 'by is a number up to 5';
+  if (link.at !== undefined && !isShare(link.at) && !(kind === 'line' && Array.isArray(link.at) && link.at.every(isShare))) {
+    return 'at is a place on a face, [u, v] from 0 to 1, or for a line a list of them';
+  }
+  for (const key of ['fan', 'gather']) if (link[key] !== undefined && !isCount(link[key])) return `${key} is a number from 2 to 8`;
+  if (link.fan !== undefined && link.gather !== undefined) return 'a line fans or gathers, not both';
+  for (const key of ['thick', 'case']) if (link[key] !== undefined && !(link[key] > 0 && link[key] <= 60)) return `${key} is a height up to 60`;
+  if (link.row !== undefined && !(typeof link.row?.name === 'string' && isCount(link.row.count))) return 'row is {name, count}';
+  if (link.name !== undefined && typeof link.name !== 'string') return 'name is a string';
+  return undefined;
+}
+
+function checkLinks(view, where, { marks }) {
+  const { links, items } = view;
+  if (links === undefined) return;
+  if (!Array.isArray(links)) die(`${where}: links is a list`);
+  const sheets = new Set(items.flatMap((entry) => [entry, ...(entry.inside ?? [])]).map((entry) => entry.id));
+  const taken = new Set(sheets);
+  for (const link of links) {
+    if (!isObject(link)) die(`${where}: a link is an object`);
+    const kind = Object.keys(LINK_KINDS).find((key) => key === 'line' || link[key] !== undefined);
+    const at = `the link '${link.id ?? kind}' of ${where}`;
+    keys(link, ['id', ...LINK_KINDS[kind]], at);
+    if (link.id !== undefined) {
+      if (typeof link.id !== 'string' || !ID.test(link.id)) die(`${at} needs an id of letters, digits, _ and -`);
+      if (taken.has(link.id)) die(`${at} repeats the id of a sheet or a link`);
+      taken.add(link.id);
+    }
+    const fault = linkFault(link, kind);
+    if (fault) die(`${at}: ${fault}`);
+    const ends = { line: [link.from, link.to], through: link.through, around: link.around }[kind] ?? [link.from];
+    if (!Array.isArray(ends) || !ends.length || !ends.every((id) => sheets.has(id))) die(`${at} names what is not a sheet of the view`);
+    const wrong = link.mark === undefined ? undefined : wrongMark(marks, link.mark);
+    if (wrong !== undefined) die(`${at} has the mark '${wrong}', which there is not`);
+  }
+}
+
 function checkBack({ back, items, form }, where) {
   if (back === undefined) return;
   if (form !== 'steps') die(`${where}: back is for steps`);
@@ -81,6 +133,7 @@ function checkView(view, { parts, processes, marks, seen, layout }) {
   if (view.part !== undefined && view.part !== 'shut') die(`${where}: part is shut, or is left out`);
   if (view.items[0].beside) die(`${where}: the first item has none before it to stand beside`);
   checkBack(view, where);
+  checkLinks(view, where, context);
 }
 
 const PLACES = ['above', 'right', 'left'];
@@ -117,5 +170,6 @@ export function loadViews(scene, marks) {
     state: entry.state ?? 'exists',
     ...(entry.inside && { inside: entry.inside.map(filled) }),
   });
-  return views.map((view) => ({ ...view, items: view.items.map((entry) => ({ ...filled(entry), name: entry.name ?? entry.id })) }));
+  const linked = (link) => (link.mark === undefined ? link : { ...link, mark: joinMarks(marks, link.mark) });
+  return views.map((view) => ({ ...view, ...(view.links && { links: view.links.map(linked) }), items: view.items.map((entry) => ({ ...filled(entry), name: entry.name ?? entry.id })) }));
 }

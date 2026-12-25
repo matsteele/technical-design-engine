@@ -11,12 +11,14 @@ export const INNER_THICK = 2.5;
 export const OVER_THICK = 4; // a sheet over a part that stays whole
 export const STEP_THICK = 11; // a step over a plate
 export const STEP_APART = 54;
+import { THICK_BLOCK, BLOCK_GAP, RISE, shownLinks } from './links.js';
 import { rowsOf } from './stack.js';
 
 const PAIR_GAP = 9;
 const LEAST_LONG = 120; // no narrowed sheet, and no sheet over a low part, is drawn shorter
 const CUT = 160; // the stretch of a plate or a base that comes apart, about its name
 const BASE_THICK = 7;
+const DOTS_ROOM = 26; // under an `around` with a row of dots
 const NAME_ROOM = 16; // from one name in the column to the next
 
 const MANY = 6;
@@ -66,7 +68,7 @@ function pairOf(row, size, long) {
 /** How the stack of one view is measured: its footprint, its thickness and where it starts. */
 export function measure(view, box, { whole, plate, gap }) {
   const rows = rowsOf(view.items);
-  const foot = plate && !whole ? cut(box) : box;
+  const foot = plate ? cut(box) : box;
   const long = Math.max(LEAST_LONG, foot.x1 - foot.x0);
   const middle = (foot.x0 + foot.x1) / 2;
   const shape = { rows, long, deep: foot.y1 - foot.y0, middle, y: (foot.y0 + foot.y1) / 2, top: box.z1 };
@@ -93,6 +95,16 @@ function shutAt(spec, box, level, count) {
 export function slabsOf(view, box, lit, spec, { gap } = {}) {
   const state = litOf(view, lit);
   const any = [...state.values()].some((entry) => entry.on);
+  // The sheets an `around` draws as blocks, and those a case stands over, among the links this set shows.
+  const around = shownLinks(view, lit).map((entry) => entry.link).filter((link) => link.around);
+  const block = (id) => around.find((link) => link.thick && link.around.includes(id));
+  const thickOf = (item, t) => (block(item.id) ? Math.max(THICK_BLOCK, block(item.id).thick) : t);
+  const rows = new Set(around.filter((link) => link.row));
+  const dotsUnder = (id) => [...rows].filter((link) => link.around.includes(id) && rows.delete(link)).length * DOTS_ROOM;
+  const lifted = shownLinks(view, lit).map((entry) => entry.link).filter((link) => link.enlarge);
+  // What stands over a sheet takes room above it: a case, or a detail lifted off its face.
+  const caseOver = (id) => Math.max(0, ...around.filter((link) => link.case && link.around.includes(id)).map((link) => link.case),
+    ...lifted.filter((link) => link.from === id).map(() => RISE));
   const widths = sizes(spec.rows, spec.long, spec.deep);
   const slabs = [];
   let z = spec.start;
@@ -104,6 +116,7 @@ export function slabsOf(view, box, lit, spec, { gap } = {}) {
     const shut = shutAt(spec, box, level, spec.rows.length);
     const inner = [];
     let rowOn = false;
+    z += Math.max(0, ...row.map((item) => dotsUnder(item.id)));
     row.forEach((item, at) => {
       const { named, mark, raised, on } = state.get(item.id);
       const { from, long } = places[at];
@@ -111,22 +124,23 @@ export function slabsOf(view, box, lit, spec, { gap } = {}) {
       slabs.push({
         key: `${view.id}.${item.id}`, item, row: i, named, mark,
         x0: spec.middle + from, x1: spec.middle + from + long, y0: spec.y - size.deep / 2, y1: spec.y + size.deep / 2,
-        open: { z, t: spec.thick }, shut, lit: on, face: on || !any,
+        open: { z, t: thickOf(item, spec.thick) }, shut, lit: on, face: on || !any,
         side: row.length > 1 && at === 0 ? 'left' : 'right',
       });
       if (raised.length) inner.push({ item, raised });
     });
-    z += spec.thick;
+    z += Math.max(...row.map((item) => thickOf(item, spec.thick))) + Math.max(0, ...row.map((item) => caseOver(item.id)));
     for (const { item, raised } of inner) {
       for (const sheet of [...raised].reverse()) {
-        z += gap ?? INNER_GAP;
+        z += (gap ?? INNER_GAP) + dotsUnder(sheet.id);
         slabs.push({
           key: `${view.id}.${item.id}.${sheet.id}`, item: sheet, within: item.id, row: i, mark: sheet.mark,
           x0: spec.middle - spec.long / 2, x1: spec.middle + spec.long / 2,
           y0: spec.y - spec.deep / 2, y1: spec.y + spec.deep / 2,
-          open: { z, t: INNER_THICK }, shut: { z: shut.z + shut.t, t: 0 }, lit: true, face: true, side: 'right',
+          open: { z, t: thickOf(sheet, INNER_THICK) }, shut: { z: shut.z + shut.t, t: 0 }, lit: true, face: true, side: 'right',
         });
-        z += INNER_THICK;
+        z += thickOf(sheet, INNER_THICK) + caseOver(sheet.id);
+        if (block(sheet.id)) z += BLOCK_GAP - (gap ?? INNER_GAP);
       }
     }
     const above = view.form === 'steps' && spec.rows[i - 1]?.some((item) => state.get(item.id).on);

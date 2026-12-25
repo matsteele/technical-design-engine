@@ -319,6 +319,20 @@ A stop may light a sheet inside an item by name, `jobs.today.slots`: only the na
 the item alone, all rise. An item's `"lit_mark"` shows in place of its `mark` where the item itself is lit, and
 then raises no sheet on its own; `[]` is a clear face. An unlit item with an empty name keeps its mark, pale.
 
+`links` on a view draw what leaves a face, six at most. A link names sheets of its own view (items, or sheets
+inside them) and is told by its keys:
+
+| Link | Drawn |
+|---|---|
+| `{"from", "to", "at"}` | an upright line with a head between two sheets; `at` is one or more places on the face; `"fan": 4` splits it before it lands, `"gather": 4` joins it as it leaves, `"tie": true` is dotted with no head |
+| `{"through": [...], "at", "name"}` | a pin with a dot on top, stamping each sheet it goes through |
+| `{"from", "leaves": "left", "name", "mark"}` | a record that leaves, drawn as `mark`, with its reason |
+| `{"around": [...], "name"}` | a wire case round neighbouring sheets; `"thick": 12` draws them as blocks with `mark` on top and sides, `"case": 30` is a see-through case with a band, `"row": {"name", "count"}` a row of dots, the last filled |
+| `{"from", "enlarge": [u, v], "by": 2.8, "mark"}` | a spot of the face lifted over it, larger |
+
+A link with an `id` is drawn only where a stop lights it, as `view.id`; one without shows with its sheets. A link to a
+sheet that is not on show is left out.
+
 **Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
 
 | `shape` | Drawn |

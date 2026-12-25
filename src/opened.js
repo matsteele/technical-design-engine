@@ -77,6 +77,10 @@ export function openedStyle(P) {
     `${view} .item.in-progress>.over,${view} .item.not-started>.over{stroke:${STATE}}`,
     `@media (max-width:${PHONE}px){${view} .over{display:none}}`,
     `${view} .step,${view} .link{stroke:var(--mark,${SHEET_FILLS['--mark'][0]});stroke-width:${LINK_LINE};fill:none}`,
+    `${view} .link.case{stroke-width:1.3} ${view} .link.band{stroke-width:2.2} ${view} .link.ring{fill:${PAPER}}`,
+    `${view} .link.spot{fill:none} ${view} .lifted{fill:${PAPER};stroke:var(--mark,${SHEET_FILLS['--mark'][0]});stroke-width:.9}`,
+    `${view} .linked.quiet{opacity:.35}`,
+    `${view} text.mid{text-anchor:middle}`,
     `${view} polygon.head{fill:var(--mark,${SHEET_FILLS['--mark'][0]});stroke:none}`,
   ].join('\n');
 }
