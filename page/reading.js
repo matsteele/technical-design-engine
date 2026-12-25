@@ -1,7 +1,8 @@
 /* Finding one's way in a long page. The page embeds this after its own script, whose names it uses. */
 {
   const reading = $('nav[aria-label="Reading"]');
-  new ResizeObserver(() => document.documentElement.style.setProperty("--bar", `${reading.offsetHeight}px`)).observe(reading);
+  const measureBar = () => document.documentElement.style.setProperty("--bar", `${reading.offsetHeight}px`);
+  new ResizeObserver(measureBar).observe(reading);
 
   /* The sections of each group, in page order. Those before the first group name belong to a group with no name. */
   const groups = [];
@@ -229,5 +230,6 @@
   addEventListener("scroll", update, {passive: true});
   new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
   update();
+  measureBar();                                                 // at once: the target of an address stands under the bar
   if (location.hash) fromHash();                                // what was added above the text moved the target
 }

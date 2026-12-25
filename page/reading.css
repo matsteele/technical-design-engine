@@ -27,7 +27,10 @@ body.scroll #divider{display:block;position:sticky;top:var(--bar,48px);align-sel
 #divider:hover::after,#divider:focus-visible::after{left:-1px;width:3px;background:var(--lit)}
 @media (max-width:767px){
   body.scroll #divider{display:none}
-  #groups{flex-basis:100%}
+  nav{gap:6px 10px;padding-left:8px;padding-right:8px}
+  body.scroll nav{padding-left:8px}
+  nav button{font-size:13px;padding:3px 7px}
+  #groups{order:1;flex-basis:100%}
   body.scroll main{flex-direction:column;align-items:stretch}
   body.scroll #stage{order:-1;width:100%;height:42vh;margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
   body.scroll #text{width:auto;padding:0 20px 60vh}

@@ -304,3 +304,13 @@ test('the address of a point stays while its stop is read', { skip }, () => with
   assert.equal(await page.evaluate('location.hash'), '#parts/kept');
   assert.equal(await page.evaluate(at), 'parts');
 }));
+
+test('a phone opened at a stop shows its title under the drawing, below a bar of two rows', { skip },
+  () => withChrome(async (newPage) => {
+    const page = await opened(newPage, shop(), { width: 390, height: 844, hash: '#scroll/today' });
+    const [bar, drawing, title] = await page.evaluate(`[document.querySelector('nav').offsetHeight,
+      document.querySelector('#stage').getBoundingClientRect().bottom,
+      document.querySelector('#today h2').getBoundingClientRect().top]`);
+    assert.ok(title >= drawing && title < drawing + 100, `title at ${title}, drawing ends at ${drawing}`);
+    assert.ok(bar < 100, `the bar is ${bar} px high`);
+  }));
