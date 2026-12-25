@@ -40,7 +40,7 @@ ul.points{padding-left:18px} ul.points li{margin:8px 0} [hidden]{display:none!im
 .points-at{cursor:help}
 .drawing g.lit-hover{filter:drop-shadow(0 0 3px var(--lit))}
 .still{width:min(1200px,100vw - 32px);margin:8px 0 14px 50%;transform:translateX(-50%)}
-.still svg{display:block;width:100%;height:auto;max-height:80vh;margin:0 auto} .still.zoom,#stage.zoom{cursor:zoom-in}
+.still svg{display:block;width:100%;height:auto;max-height:80vh;margin:0 auto} .still.zoom{cursor:zoom-in}
 #stage svg{display:block;width:100%;height:auto}
 .drawing .lit polygon{stroke:var(--lit);stroke-width:3}
 .drawing text.cropped,.drawing .away{opacity:0!important}
@@ -290,6 +290,7 @@ function fitStage() {
   if (!stop) return;
   const small = narrow.matches && document.body.classList.contains("scroll") && smallestName($("svg", stage)) < SMALLEST;
   opensLarger(stage, small, stop);
+  stage.style.cursor = small ? "zoom-in" : "";                  // for a narrow window with a mouse
   stage.setAttribute("aria-label", small ? `Open larger: ${stop.title}` : "The drawing");
 }
 new MutationObserver(() => { if ("rest" in stage.dataset) fitStage(); }).observe(stage, {attributeFilter: ["data-rest"]});
