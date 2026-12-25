@@ -92,3 +92,13 @@ test('the stop dots start under wherever the bar ends', () => {
   assert.match(shipped('reading.css'), /#dots\{[^}]*top:calc\(var\(--under,/);
   assert.match(shipped('reading.js'), /addEventListener\("scroll", measureEnd/);
 });
+
+test('a key of many marks goes on to further lines and does not widen the drawing', () => {
+  const parts = Array.from({ length: 2 }, (_, i) => ({ id: `p${i}`, name: `p${i}`, place: 'built', order: i + 1 }));
+  const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`a-mark-with-a-long-name-${i}`, [['line', [[0, 0], [1, 1]]]]]));
+  const list = Object.keys(many);
+  const marks = allMarks(many);
+  const svg = renderScene(loadScene({ parts: [{ ...parts[0], mark: list }, parts[1]] }, [], marks), { look: 'perspective' }, []);
+  const [, , wide] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number);
+  assert.ok(wide < 1100, `${wide}`);
+});
