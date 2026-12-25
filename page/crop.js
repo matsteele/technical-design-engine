@@ -140,7 +140,8 @@ function clearAround(svg, stop, seen) {
   for (const text of svg.querySelectorAll("text")) {
     const part = text.closest("g[data-part]:not([data-open])")?.dataset.part;
     const cutWord = text.closest("[data-from]") && !holds(seen, areaOf(svg, text)); // a line's word the frame runs through
-    const stoodOn = !text.closest("g[data-open]") && !views.has(part) && !kept.has(part) && crossed(areaOf(svg, text));
+    const under = () => { const area = areaOf(svg, text); return crossed(area) || names.some(name => crossing(name, area)); };
+    const stoodOn = !text.closest("g[data-open]") && !views.has(part) && !kept.has(part) && under();   // by a sheet or a name
     if (cutWord || stoodOn) text.classList.add("cropped");
   }
 }
