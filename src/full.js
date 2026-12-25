@@ -18,6 +18,7 @@ export const MESSAGES = {
   hover: 'hover stresses a part the picture does not show',
   console: 'console error',
   names: 'name of an opened view under 11 px at 1440 or 9 px at 390',
+  tiny: 'a name of the drawing under 9 px cannot be read (fewer parts in the row, or a stop that frames fewer)',
   motion: 'a mark turns only in Scroll, at a stop whose subject is a process that uses its part',
   wider: 'name wider than its part in the design\'s font (shorten the name, or use a narrower font)',
   unfinished: 'the page script did not finish',
@@ -31,6 +32,10 @@ const NOUNS = {
 /** Failures found, each with the windows it was found in. */
 function collector() {
   const checks = Object.fromEntries(BROWSER_CHECKS.map((name) => [name, { looked: 0, found: new Map() }]));
+  const least = new Map(); // by window: the smallest name of all the pictures that cannot be read
+  const tiny = (name, px, at, size, width) => {
+    if (!least.has(width) || px < least.get(width).px) least.set(width, { px, text: `${name} is ${px.toFixed(1)} px at ${at}, ${size}` });
+  };
   const fail = (name, detail, where, message = name) => {
     const key = `${MESSAGES[message]}: ${detail}`;
     checks[name].found.set(key, (checks[name].found.get(key) ?? new Set()).add(where));
@@ -38,15 +43,18 @@ function collector() {
   const results = () => BROWSER_CHECKS.map((name) => {
     const { looked, found } = checks[name];
     const failures = [...found].map(([message, places]) => `${message} [${[...places].join(', ')}]`);
-    return { name, status: failures.length ? 'fail' : 'pass', looked, noun: NOUNS[name], failures, warnings: [] };
+    const warnings = name === 'names' ? [...least.values()].map(({ text }) => `${MESSAGES.tiny}: ${text}`) : [];
+    const passed = warnings.length ? 'warn' : 'pass';
+    return { name, status: failures.length ? 'fail' : passed, looked, noun: NOUNS[name], failures, warnings };
   });
-  return { checks, fail, results };
+  return { checks, fail, tiny, results };
 }
 
 function takeReading(into, reading, size, width) {
   const { checks, fail } = into;
-  for (const { where, looked, cut, overlap, stops, names, motion, wider } of reading.pictures) {
+  for (const { where, looked, cut, overlap, stops, names, tiny, motion, wider } of reading.pictures) {
     if (NAMES_AT.includes(width)) {
+      if (tiny) into.tiny(tiny.name, tiny.px, where, size, width);
       checks.names.looked += names.looked;
       names.small.forEach((name) => fail('names', `${name} at ${where}`, size));
     }

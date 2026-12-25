@@ -184,7 +184,7 @@
       const group = event.target.closest?.(PARTS);
       if (!group?.classList.contains("goes")) return;
       const figure = group.closest("figure.still");
-      if (figure?.classList.contains("zoom")) return;           // a small still opens larger instead
+      if ((figure || group.closest("#stage"))?.classList.contains("zoom")) return; // a small picture opens larger instead
       const here = figure ? figure.closest("section") : document.getElementById(stage.dataset.stop);
       const point = nearest(idOf(group), here);
       if (point) show(point);

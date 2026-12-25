@@ -155,7 +155,8 @@ The text takes 37% of the width. A reader may drag the divider, or move it with 
 width is kept in the reader's browser, and a double click sets it back.
 
 A click on a part of the drawing goes to the nearest point `about` it, one of the stop on show first. A part no point
-is about does nothing. In Scan, a still too small to read opens larger instead.
+is about does nothing. In Scan, a still too small to read opens larger instead, and so does the drawing in Scroll
+under 768 px.
 
 **`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
 
@@ -515,6 +516,8 @@ The browser checks, at 1440x900, 1280x800, 1024x768 and 390x844, with and withou
 cut by the frame), `overlap` (name on name; hidden names count in neither), `sideways` (the page scrolls sideways), `stops` (each stop shows its
 lit and open parts in both readings), `hover` (hovering text stresses only what the picture shows), `console` and `names` (a name of an opened view
 under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scroll, at its process's stops).
+`names` also warns where any other name is under 9 px at either width, in a picture that does not open larger or in
+the phone's Scroll.
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),

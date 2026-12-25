@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
 import { BILL, SAFETY, writeShop } from './shop.js';
-import { edit, run, temporary } from './support.js';
+import { edit, run, temporary, until } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
 
@@ -41,5 +41,25 @@ test('at 390 every name an opened view shows is 9 px or more, and none is an unl
       assert.ok(names.length, `${stop} shows names`);
       assert.deepEqual(names.filter(([, px, dim]) => px < 9 || dim), [], stop);
     }
+  },
+));
+
+test('at 390 a drawing too small to read opens larger on a tap, and its names are then 9 px or more', { skip }, () => withChrome(
+  async (newPage) => {
+    const page = await newPage({ width: 390, height: 844, reducedMotion: true });
+    await page.goto(join(shop(), 'page.html'), '#scroll/overview');
+    await until(page, "document.querySelector('#stage').classList.contains('zoom')");
+    assert.equal(await page.evaluate("document.querySelector('#stage').getAttribute('role')"), 'button');
+    await page.evaluate("document.querySelector('#stage g[id$=part-workshop]').dispatchEvent(new MouseEvent('click', { bubbles: true }))");
+    const [open, sizes] = await page.evaluate(`[document.querySelector('#drawer').open,
+      [...document.querySelectorAll('#drawer text')].filter((t) => t.textContent.trim() && t.getClientRects().length && !t.closest('.cropped, .away'))
+        .map((t) => parseFloat(getComputedStyle(t).fontSize) * Math.hypot(t.getScreenCTM().a, t.getScreenCTM().b))]`);
+    assert.equal(open, true);
+    assert.ok(sizes.length && Math.min(...sizes) >= 9, `smallest ${Math.min(...sizes)}`);
+    await page.close();
+    const wide = await newPage({ width: 1440, height: 900, reducedMotion: true });
+    await wide.goto(join(shop(), 'page.html'), '#scroll/overview');
+    await until(wide, "document.querySelector('#stage').hasAttribute('data-rest')");
+    assert.equal(await wide.evaluate("document.querySelector('#stage').classList.contains('zoom')"), false);
   },
 ));
