@@ -312,11 +312,18 @@ narrow.addEventListener("change", () => {
   stills.forEach(([svg, stop]) => frameStill(svg, stop));
   if (document.body.classList.contains("scroll")) setMode("scroll");
 });
+/* An address that moved is rewritten to the new one, which is then followed */
 function fromHash() {
-  const hash = decodeURIComponent(location.hash.slice(1));
+  let hash = decodeURIComponent(location.hash.slice(1));
   if (!hash) return false;
+  const moved = JSON.parse($('meta[name="design-moved"]')?.content || "{}");
+  const scrolled = hash.startsWith("scroll-"), old = scrolled ? hash.slice(7) : hash;
+  if (Object.hasOwn(moved, old)) {
+    hash = (scrolled ? "scroll-" : "") + moved[old];
+    history.replaceState(null, "", "#" + hash);
+  }
   if (hash.startsWith("scroll-")) {
-    setMode("scroll", sections.find(s => s.id === hash.slice(7)));
+    setMode("scroll", sections.find(s => s.id === hash.slice(7).split("/")[0]));
     return true;
   }
   const target = document.getElementById(hash);    // a section, or a point as section/point

@@ -206,3 +206,35 @@ test('an item of an opened view leads to its point, and a filtered point is not 
     assert.equal(await page.evaluate(`document.querySelectorAll('#stage g.goes').length`), 0);
     assert.deepEqual(page.errors, []);
   }));
+
+const MOVED = { 'the-till': 'money', 'old-list': 'sheet/lists' };
+const named = (scene, sections) => { sections[1].body[0].id = 'lists'; };
+
+test('an old address leads to the new stop or point', { skip }, () => withChrome(async (newPage) => {
+  const folder = shop({ config: { moved: MOVED }, change: named });
+  const top = (id) => `document.getElementById('${id}').getBoundingClientRect().top < innerHeight * .4`;
+  for (const [hash, id, now] of [['#the-till', 'money', '#money'], ['#old-list', 'sheet/lists', '#sheet/lists'],
+    ['#scroll-the-till', 'money', '#scroll-money']]) {
+    const page = await opened(newPage, folder, { hash });
+    assert.equal(await page.evaluate(top(id)), true, hash);
+    assert.equal(await page.evaluate('location.hash'), now);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  }
+}));
+
+test('an old address with an unknown target, or one still in use, fails the build', () => {
+  const folder = shop();
+  for (const [moved, message] of [
+    [{ old: 'nowhere' }, /'old' leads to 'nowhere', which is no section or point/],
+    [{ old: 'money/gone' }, /no section or point/],
+    [{ money: 'sheet' }, /'money' is still an address/],
+    [{ '#old': 'money' }, /with no '#'/],
+    [['money'], /'moved' must be/],
+  ]) {
+    edit(folder, 'design.json', (config) => ({ ...config, moved }));
+    const built = run(['build', folder]);
+    assert.equal(built.status, 1, built.stderr);
+    assert.match(built.stderr, message);
+  }
+});

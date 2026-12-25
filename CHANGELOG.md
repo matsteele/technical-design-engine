@@ -14,6 +14,7 @@ Nothing to change in a design. `page.html` differs, so build again.
 - In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
 - A divider between text and drawing that the reader can drag, kept in their browser.
 - A click on a part of the drawing goes to the nearest point about it.
+- `"moved"` in `design.json`: an old address leads to the new one.
 
 ## 0.5.0
 

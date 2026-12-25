@@ -10,7 +10,7 @@ export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json')
 export const FORMAT = 1;
 
 const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
-const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'x'];
+const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'moved', 'x'];
 const READINGS = ['scan', 'scroll'];
 
 // The design is wrong: exit 1. The call is wrong: exit 2.
@@ -84,6 +84,10 @@ const isOwnWithHost = (live) => keysOf(live) === 'file,host' && typeof live.file
   && typeof live.host === 'string' && HOST.test(live.host);
 const isLive = (live) => typeof live === 'string' || isAddon(live) || isOwnWithHost(live);
 
+const isAddress = (value) => typeof value === 'string' && value !== '' && !value.startsWith('#');
+const isMoves = (moved) => typeof moved === 'object' && moved !== null && !Array.isArray(moved)
+  && Object.entries(moved).every(([from, to]) => isAddress(from) && isAddress(to));
+
 function checkKeys(config) {
   const fail = (message) => { throw new DesignError(`design.json: ${message}`); };
   for (const key of Object.keys(config)) {
@@ -96,6 +100,9 @@ function checkKeys(config) {
   if (config.ban !== undefined && !strings(config.ban)) fail("'ban' must be a list of words");
   if (config.names !== undefined && !strings(config.names)) fail("'names' must be a list of words");
   if (config.x !== undefined && (typeof config.x !== 'object' || config.x === null)) fail("'x' must be an object");
+  if (config.moved !== undefined && !isMoves(config.moved)) {
+    fail(`'moved' must be {"old-address": "stop"} or {"old-address": "stop/point"}, with no '#'`);
+  }
   if (config.flat !== undefined && typeof config.flat !== 'boolean') fail("'flat' must be true or false");
   if (config.live !== undefined && !isLive(config.live)) fail(`'live' must be a file name, {"addon": "...", "server": "..."} or `
     + `{"file": "...", "host": "https://tracker.example/path"}`);

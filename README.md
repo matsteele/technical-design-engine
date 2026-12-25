@@ -24,8 +24,11 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 
 `opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window with no
 reading asked for.
-Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
+Also optional: `moved` (below), `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
 capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
+
+`moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
+`#old-address`, or `#scroll-old-address`, goes to the new one. A target that does not exist fails the build.
 
 **`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.
 

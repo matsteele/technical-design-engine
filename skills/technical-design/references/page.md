@@ -42,7 +42,8 @@ at the stop of the part it is about.
 ## 3. Two readings, one text
 
 A young page opens in Scan. Scroll is read on a phone too, the drawing above the text. Once the drawing is mature, set `"opens": "scroll"`. Section ids are
-in plain software words (`#data`) and do not change once the link is shared. No mini map: no
+in plain software words (`#data`) and do not change once the link is shared. Where one must, `moved` in
+`design.json` leads the old address to the new: `{"old": "stop"}` or `{"old": "stop/point"}`. No mini map: no
 second, smaller copy of the drawing.
 
 A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them and Scan

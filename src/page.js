@@ -9,7 +9,7 @@ import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
 import { pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
-import { badFrames, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
+import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
 function fill(shell, regions) {
@@ -52,6 +52,15 @@ function policy(shell, frameHashes, live) {
     + `style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">`;
 }
 
+/** What the page's script reads of design.json: the reading it opens in, and the addresses that moved. */
+function openingMeta({ opens, moved }) {
+  const meta = (name, content) => `<meta name="${name}" content="${escapeHtml(content)}">`;
+  return [
+    opens === 'scroll' ? meta('design-opens', 'scroll') : '',
+    Object.keys(moved ?? {}).length ? meta('design-moved', JSON.stringify(moved)) : '',
+  ].filter(Boolean).join('\n');
+}
+
 /** The page of a design that loaded without errors: {html, refs}. */
 export function renderPage(design) {
   const { sections, templates, refs } = renderText(design.files, design.states, design);
@@ -59,13 +68,13 @@ export function renderPage(design) {
   const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
   const added = extended(source, extras(design.live, used.length > 0));
   const shell = design.drawing.look ? extended(added, { style: pageStyle() }) : added;
-  const { title, lede, opens } = design.config;
+  const { title, lede } = design.config;
   const { states, requirements } = design;
   const head = { states, requirements, refs, section: '', where: 'design.json', seen: null };
   refs.visible.push({ text: title, where: 'design.json' });
   const html = fill(shell, {
     policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live),
-    opens: opens === 'scroll' ? '<meta name="design-opens" content="scroll">' : '',
+    opens: openingMeta(design.config),
     title: `<title>${escapeHtml(title)}</title>`,
     theme: design.theme ? `<style>\n${design.theme}\n</style>` : '',
     head: `<h1>${escapeHtml(title)}</h1>\n<p>${inline(head, lede)}</p>`,
@@ -95,7 +104,8 @@ function buildDesign(folder) {
   stop(stopsOnErrors(design));
   const { html, refs } = renderPage(design);
   stop([
-    ...missingParts(design, refs), ...liftFaults(design, refs), ...brokenLinks(refs), ...badStates(design, refs),
+    ...missingParts(design, refs), ...liftFaults(design, refs), ...brokenLinks(refs), ...badMoves(design, refs),
+    ...badStates(design, refs),
     ...unknownRequirements(design, refs), ...badFrames(design, refs),
   ]);
   return { design, html, refs };
