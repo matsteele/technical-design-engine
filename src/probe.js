@@ -74,17 +74,18 @@ export function installProbe(messages) {
     const frame = svg.getBoundingClientRect();
     const opened = (stop.open || []).map((view) => {
       const groups = $$(`g[data-open="${view}"]`, svg);
-      return { view, groups, part: groups[0]?.dataset.part, made: groups[0]?.dataset.made };
+      return { view, groups, part: groups[0]?.dataset.part, made: groups[0]?.dataset.made, apart: groups[0]?.hasAttribute('data-apart') };
     });
     const partShows = (part, test) => $$(`g[data-part="${part}"]:not([data-open])`, svg).some((g) => test(g) && inFrame(g, frame));
     const missing = opened.filter(({ groups }) => !groups.some((g) => inFrame(g, frame))).map(({ view }) => view);
-    for (const { made, part } of opened) if (made && !partShows(part, () => true)) missing.push(part);
+    // A part that comes apart is the view: it is hidden while the view is open.
+    for (const { made, part, apart } of opened) if (made && !apart && !partShows(part, () => true)) missing.push(part);
     const alone = svg.hasAttribute('data-alone'); // the frame keeps to the view and its part
     for (const id of stop.lit || []) {
-      const item = $$(`g[data-item="${id}"]`, svg);
-      if (item.length) {
-        if (!item.some((g) => g.classList.contains('lit-item') && inFrame(g, frame))) missing.push(id);
-      } else if (!alone && !opened.some((o) => !o.made && o.part === id)) {
+      const item = $$(`g[data-item="${id}"], g[data-key="${id}"]`, svg);
+      if (item.length) { // a sheet of a view, or a link of one
+        if (!item.some((g) => (g.classList.contains('lit-item') || g.classList.contains('linked')) && inFrame(g, frame))) missing.push(id);
+      } else if (!alone && !opened.some((o) => (!o.made || o.apart) && o.part === id)) {
         if (!partShows(id, (g) => g.classList.contains('lit'))) missing.push(id);
       }
     }

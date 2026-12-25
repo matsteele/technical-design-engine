@@ -7,7 +7,9 @@ import { loadScene } from '../src/load.js';
 import { TURNING } from '../src/look.js';
 import { renderScene } from '../src/scene.js';
 import { readDrawing } from '../src/svg.js';
+import { findChrome } from '../src/browser.js';
 import { SHOP_MARKS, opened } from './shop.js';
+import { edit, run, sampleDesign } from './support.js';
 
 const marks = allMarks(SHOP_MARKS);
 const load = (change) => {
@@ -194,4 +196,12 @@ test('five steps fit the height of a view, over a box and over a process', () =>
     assert.deepEqual(faults, []);
     assert.ok(Number(svg.match(/id="open-five"[^>]*data-box="[\d.-]+ [\d.-]+ \d+ (\d+)"/)[1]) <= 420);
   }
+});
+
+test('a turning design with a stack passes the browser checks', { skip: !findChrome() && 'no Chrome on this machine' }, () => {
+  const folder = sampleDesign();
+  edit(folder, 'design.json', (config) => ({ ...config, look: TURNING }));
+  assert.equal(run(['build', folder]).status, 0);
+  const result = run(['check', '--full', folder]);
+  assert.equal(result.status, 0, result.stdout);
 });
