@@ -36,11 +36,18 @@ function trackOf(element, name) {
   if (name === "opacity" && element.matches(".shelf")) return "shelf";
   return `board${element.closest("[data-board]")?.dataset.board ?? 0}`;
 }
+const cameraOf = (p, kind) => cubic(share(kind === "boards" ? MOVE.boards.turn : [0, MOVE.camera], p));
+/* The position on a timeline of this kind at which the camera stands as given */
+function positionAt(camera, kind) {
+  const [start, length] = kind === "boards" ? MOVE.boards.turn : [0, MOVE.camera];
+  const t = camera < .5 ? Math.cbrt(camera / 4) : 1 - Math.cbrt(2 - 2 * camera) / 2;
+  return camera > 0 ? start + length * t : 0;
+}
 /* `kind` is "boards" where the stop opens nothing else: the camera then holds until they turn */
 function tracks(p, kind) {
   const {shelf, out, rise, turn, names} = MOVE.boards;
-  const camera = cubic(clamp(p / MOVE.camera)), sheets = cubic(share(MOVE.sheets, p));
-  const at = {camera: kind === "boards" ? cubic(share(turn, p)) : camera, sheets, names: share(MOVE.names, p),
+  const camera = cameraOf(p, "stack"), sheets = cubic(share(MOVE.sheets, p));
+  const at = {camera: cameraOf(p, kind), sheets, names: share(MOVE.names, p),
     gates: [0, camera, sheets], boardNames: share(names, p), shelf: share(shelf, p)};
   for (let k = 0; k < 4; k += 1) {                          // the back one first; a fourth comes with the third
     at[`board${k}`] = [cubic(share(out[Math.min(k, out.length - 1)], p)), cubic(share(rise, p)), cubic(share(turn, p))];
@@ -254,7 +261,9 @@ function move(svg, stop, jump = false) {
   const opened = state.p === endOf(state.kind);                // wholly open before this stop
   if (opening) {
     const kind = views(svg).every(view => view.dataset.made === "boards") ? "boards" : "stack";
-    state.p = opened ? endOf(kind) : Math.min(state.p, endOf(kind));
+    // Mid-way into the other kind, the position is the one where the building stands as it does now.
+    if (opened) state.p = endOf(kind);
+    else if (kind !== state.kind) state.p = positionAt(cameraOf(state.p, state.kind), kind);
     state.kind = kind;
   }
   const end = opening ? endOf(state.kind) : 0;

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
-import { writeShop } from './shop.js';
+import { BILL, SAFETY, writeShop } from './shop.js';
 import { edit, run, temporary, until } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
@@ -124,3 +124,33 @@ test('a wheel jerk over a stop and back shows the view again', { skip }, () => w
   await rest(page);
   assert.deepEqual(await page.evaluate(SHOWN), ['jobs']);
 }));
+
+test('a change of mind between boards and another view does not make the building jump', { skip }, () => withChrome(
+  async (newPage) => {
+    const mixed = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+      scene.views.push(structuredClone(BILL), structuredClone(SAFETY));
+      for (const [id, open] of [['billed', 'bill'], ['checked', 'safety']]) {
+        sections.push({ id, title: id, picture: { open: [open] }, body: [{ text: 'Checked.' }] });
+      }
+      sections.push({ id: 'done', title: 'done', picture: { lit: ['till'] }, body: [{ text: 'Done.' }] });
+    });
+    edit(mixed, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+    assert.equal(run(['build', mixed]).status, 0);
+    // From a closed stop next to the first one, since a stop further off is shown at once.
+    for (const [from, first, then, after] of [['money', 'billed', 'checked', 400], ['done', 'checked', 'billed', 600]]) {
+      const page = await newPage({ width: 1440, height: 900 });
+      await page.goto(join(mixed, 'page.html'), `#scroll/${from}`);
+      await rest(page);
+      await page.evaluate(`window.seen = []; (function look() {
+        seen.push(Number(${NOW}.split(/[ ,]+/)[0])); requestAnimationFrame(look); })()`);
+      await page.evaluate(`${go(first)}; ${wait(after)}`);
+      await page.evaluate(`${go(then)}; ${wait(200)}`);
+      await rest(page);
+      const seen = await page.evaluate('window.seen');
+      const travel = Math.max(...seen) - Math.min(...seen);
+      const steps = seen.slice(1).map((value, i) => Math.abs(value - seen[i]));
+      assert.ok(travel > 0 && Math.max(...steps) < travel / 5, `${first}, ${then}: a jump of ${Math.max(...steps)} in ${travel}`);
+      await page.close();
+    }
+  },
+));
