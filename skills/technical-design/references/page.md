@@ -46,7 +46,8 @@ in plain software words (`#data`) and do not change once the link is shared. No 
 second, smaller copy of the drawing.
 
 A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them and Scan
-lists their stops at the top.
+lists their stops at the top. In Scroll the reader also steps through stops by dots and keys, so keep a stop's text
+near one window high.
 
 ## 4. The text
 

@@ -54,6 +54,60 @@
     }));
   }
 
+  /* In Scroll: a dot for each stop of the current group, and keys that step through the stops */
+  if (sections.length > 1) {
+    const dots = make("div", {id: "dots"});
+    dots.setAttribute("role", "group");
+    dots.setAttribute("aria-label", "Stops");
+    const all = sections.map((section, n) => {
+      const button = make("button", {type: "button"}), name = `${n + 1}. ${$("h2", section).textContent}`;
+      button.dataset.ref = name;                                // the page's own tip, on hover and focus
+      button.setAttribute("aria-label", name);
+      button.onclick = () => goTo(section);
+      return button;
+    });
+    dots.append(...all);
+    $("main").append(dots);
+    updates.push(here => {
+      const members = named.length > 1 ? groups.find(g => g.sections.includes(here))?.sections : sections;
+      all.forEach((button, n) => {
+        button.hidden = sections[n].hidden || !members?.includes(sections[n]);
+        button.setAttribute("aria-current", sections[n] === here);
+      });
+    });
+    $$("#filter button").forEach(b => b.addEventListener("click", update));
+
+    const STEPS = {ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1};
+    const TYPING = "input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=separator]";
+    /* The stop a key leads to, or nothing: then the browser does what it always does with the key */
+    function destination(key, back) {
+      const here = inView(), shown = sections.filter(s => !s.hidden), at = shown.indexOf(here);
+      if (key === "Home" || key === "End") return shown.at(key === "Home" ? 0 : -1);
+      if (key === "ArrowLeft" || key === "ArrowRight") {
+        const open = groups.filter(g => g.sections.some(s => !s.hidden));
+        const to = open[open.findIndex(g => g.sections.includes(here)) + (key === "ArrowLeft" ? -1 : 1)];
+        return to?.sections.find(s => !s.hidden);
+      }
+      const step = STEPS[key] * (key === " " && back ? -1 : 1);
+      if (!step) return null;
+      // A stop taller than its room is read to its end by the key's own scrolling before the next one comes.
+      const box = here.getBoundingClientRect(), top = parseFloat(getComputedStyle(here).scrollMarginTop);
+      if (step > 0 && box.bottom > innerHeight + 1) return null;
+      if (step < 0 && box.top < top - 2 && box.height > innerHeight - top) return null;
+      return shown[at + step];
+    }
+    addEventListener("keydown", event => {
+      const {key, target} = event;
+      if (!document.body.classList.contains("scroll") || drawer.open || event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && key !== " ")) return;
+      if (target.closest?.(TYPING) || (key === " " && target.closest?.("button,a,summary,[role=button]"))) return;
+      const to = destination(key, event.shiftKey);
+      if (!to) return;
+      event.preventDefault();
+      goTo(to);
+    });
+  }
+
   addEventListener("scroll", update, {passive: true});
   new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
   update();

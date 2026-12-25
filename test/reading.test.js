@@ -70,3 +70,41 @@ test('on a narrow window the names scroll sideways in the bar and the page does 
     assert.equal(await page.evaluate('document.documentElement.scrollWidth <= 390'), true);
     assert.equal(await page.evaluate(`(e => e.scrollWidth > e.clientWidth)(document.querySelector('#groups'))`), true);
   }));
+
+const dots = `[...document.querySelectorAll('#dots button')].filter((e) => !e.hidden).map((e) => e.dataset.ref)`;
+const at = `document.querySelector('#stage').dataset.stop`;
+async function press(page, key, code = key, number = 0, text) {
+  await page.press(key, code, number, text);
+  await wait(page);
+  return page.evaluate(at);
+}
+
+test('in Scroll the dots and the keys step through stops and groups', { skip }, () => withChrome(async (newPage) => {
+  const page = await opened(newPage, shop(), { hash: '#scroll-overview' });
+  assert.deepEqual(await page.evaluate(dots), ['1. The shop', '2. The job sheet', "3. Today's jobs", '4. Two lists']);
+  assert.equal(await press(page, 'ArrowDown', 'ArrowDown', 40), 'sheet');
+  assert.equal(await press(page, 'PageDown', 'PageDown', 34), 'today');
+  assert.equal(await press(page, ' ', 'Space', 32, ' '), 'two');
+  assert.equal(await press(page, 'ArrowUp', 'ArrowUp', 38), 'today');
+  assert.equal(await press(page, 'ArrowRight', 'ArrowRight', 39), 'repair');
+  assert.equal((await page.evaluate(dots))[0], '5. The repair');
+  assert.equal(await press(page, 'ArrowLeft', 'ArrowLeft', 37), 'overview');
+  assert.equal(await press(page, 'End', 'End', 35), 'money');
+  assert.equal(await press(page, 'Home', 'Home', 36), 'overview');
+  await page.evaluate(`document.querySelectorAll('#dots button')[2].click()`);
+  await wait(page);
+  assert.equal(await page.evaluate(at), 'today');
+  await page.evaluate(`document.querySelector('#text').insertAdjacentHTML('afterbegin', '<input>');
+    document.querySelector('#text input').focus({preventScroll: true})`);
+  assert.equal(await press(page, 'ArrowDown', 'ArrowDown', 40), 'today', 'no step while the reader types');
+  assert.deepEqual(page.errors, []);
+}));
+
+test('in Scan there are no dots and the keys are the browser\'s own', { skip }, () => withChrome(async (newPage) => {
+  const page = await opened(newPage, shop());
+  assert.equal(await page.evaluate(`getComputedStyle(document.querySelector('#dots')).display`), 'none');
+  await page.press('End', 'End', 35);
+  await wait(page);
+  assert.equal(await page.evaluate('document.body.classList.contains("scroll")'), false);
+  assert.deepEqual(page.errors, []);
+}));

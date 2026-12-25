@@ -63,5 +63,12 @@ body.scroll #stage{top:var(--bar,48px);height:calc(100vh - var(--bar,48px) - 8px
 #contents p{margin:14px 0 2px;font-weight:700} #contents ul{margin:0;padding-left:18px;columns:260px}
 body.scroll #contents{display:none}
 body.grouped #text{padding-bottom:60vh}
+#dots{display:none;position:fixed;left:0;top:calc(var(--bar,48px) + 16px);max-height:calc(100vh - var(--bar,48px) - 32px);
+  flex-direction:column;overflow-y:auto;z-index:2}
+body.scroll #dots{display:flex}
+#dots button{flex:none;width:16px;height:16px;padding:0;border:0;background:none}
+#dots button::before{content:"";display:block;width:7px;height:7px;margin:auto;border:1px solid var(--quiet);border-radius:50%}
+#dots button[aria-current=true]::before{background:var(--ink);border-color:var(--ink)}
+#dots [data-ref]{border-bottom:0}
 @media (max-width:767px){#groups{flex-basis:100%}}
 </style>

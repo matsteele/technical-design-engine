@@ -8,6 +8,7 @@ Nothing to change in a design. `page.html` differs, so build again.
 
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
+- In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
 
 ## 0.5.0
 
