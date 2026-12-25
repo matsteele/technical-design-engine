@@ -102,7 +102,10 @@ In `scene.json`, beside `parts`:
       {"id": "today", "name": "Today's jobs", "mark": "list"}]}],
     "layout": {"jobs": {"at": "right", "why": "clears the plate"}}
 
-- `form` is `layers` or `steps`. A stop asks with `"open": ["jobs"], "lit": ["jobs.today"]`, a
+- `form` is `layers`, `steps` or `boards`. `boards` are for states that are compared, or one run after another, on a
+  part, under the perspective: four at most. An item may say `out`, the level (0.1 to 0.7) at which its run leaves
+  it for the next board, and `gap` `{"low", "high", "name"}`: two compared lines from one start on that board, the
+  space between them filled and named. A stop asks with `"open": ["jobs"], "lit": ["jobs.today"]`, a
   point with `"about": ["jobs.today"]`. With no item lit, all stand open.
 - `mark`, on a part or an item, is a built-in (`list`, `table`, `tick`) or the project's own,
   from `marks.json`. In a mark, `expected` draws what is projected, planned, empty or taken away, and `wash` a

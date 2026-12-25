@@ -85,6 +85,15 @@ export const NOTIFY = {
   id: 'notify', of: 'reminders', form: 'layers', items: [{ id: 'text', name: 'Text' }, { id: 'email', name: 'Email' }],
 };
 
+/** Boards on the till: two runs, one after the other, and two lines compared. */
+export const BILL = {
+  id: 'bill', of: 'till', form: 'boards', items: [
+    { id: 'booked', name: 'Booked in', mark: 'card', out: 0.5 },
+    { id: 'mended', name: 'Mended', mark: 'spokes', out: 0.47 },
+    { id: 'billed', name: '', gap: { low: 'Quoted', high: 'Charged', name: 'Extra work' } },
+  ],
+};
+
 /** The shop with its supplier and its two services, and both views. */
 export const opened = () => ({ ...shopScene([SUPPLIER, CARDS, BANK]), views: structuredClone([JOBS, REPAIR, VISIT]) });
 

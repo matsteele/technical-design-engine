@@ -2,7 +2,7 @@
 import { DesignError } from './config.js';
 import { joinMarks, wrongMark } from './marks.js';
 
-const FORMS = ['steps', 'layers'];
+const FORMS = ['steps', 'layers', 'boards', 'gates'];
 const STATES = ['exists', 'in-progress', 'not-started'];
 const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back', 'part', 'links'];
 // Each kind of link is told by one key, and takes only its own.
@@ -15,6 +15,7 @@ const LINK_KINDS = {
 };
 const SHEET_KEYS = ['id', 'name', 'state', 'mark'];
 const ITEM_KEYS = [...SHEET_KEYS, 'inside', 'keeps', 'beside', 'lit_mark'];
+const BOARD_KEYS = [...SHEET_KEYS, 'out', 'gap'];
 const ID = /^[A-Za-z0-9_-]+$/; // no dot: `view.item` is how a text names an item
 const LEAST_KEPT = 0.5;
 const LEAST_PAIR = 0.2; // one of two sheets beside each other may be much the narrower
@@ -37,6 +38,18 @@ function sheet(item, allowed, where, { marks, taken }) {
   if (item.state !== undefined && !STATES.includes(item.state)) die(`${at} has the state '${item.state}'`);
   const wrong = item.mark === undefined ? undefined : wrongMark(marks, item.mark);
   if (wrong !== undefined) die(`${at} has the mark '${wrong}', which there is not`);
+}
+
+const isNumber = (value, from, to) => typeof value === 'number' && value >= from && value <= to;
+
+/** A board: `out`, the level its saved state is left at, and `gap`, two compared lines with their names. */
+function board(value, where, context) {
+  sheet(value, BOARD_KEYS, where, context);
+  const at = `'${value.id}' of ${where}`;
+  if (value.out !== undefined && !isNumber(value.out, 0.1, 0.7)) die(`${at}: out is a level from 0.1 to 0.7`);
+  if (value.gap === undefined) return;
+  keys(value.gap, ['low', 'high', 'name'], `the gap of ${at}`);
+  for (const name of Object.values(value.gap)) if (typeof name !== 'string') die(`${at}: the names of a gap are strings`);
 }
 
 function item(value, view, where, context) {
@@ -129,6 +142,13 @@ function checkView(view, { parts, processes, marks, seen, layout }) {
   if (!FORMS.includes(view.form)) die(`${where}: the form is ${FORMS.join(' or ')}`);
   if (!Array.isArray(view.items) || !view.items.length) die(`${where} needs items`);
   const context = { marks, taken: new Set() };
+  const read = { boards: board }[view.form];
+  if (read) {
+    if (processes.includes(of)) die(`${where}: boards stand on a part`);
+    for (const key of ['back', 'part', 'links']) if (view[key] !== undefined) die(`${where}: ${key} is not for ${view.form}`);
+    view.items.forEach((entry) => read(entry, where, context));
+    return;
+  }
   view.items.forEach((entry) => item(entry, view, where, context));
   if (view.part !== undefined && view.part !== 'shut') die(`${where}: part is shut, or is left out`);
   if (view.items[0].beside) die(`${where}: the first item has none before it to stand beside`);

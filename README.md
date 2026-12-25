@@ -253,7 +253,7 @@ engine draws it, open above the part and shut on its front, the same items in th
 |---|---|
 | `id` | Letters, digits, `_ -`, no dot; not the id of a part that has `opens` |
 | `of` | The part or process it opens. A part with several views shows the first one shut. A process's sheets rise from its plate, over its name, never beside; shut, it shows on top of the plate |
-| `form` | `layers` (what it holds) or `steps` (what it runs, the first on top, with arrows) |
+| `form` | `layers` (what it holds), `steps` (what it runs, the first on top, with arrows) or `boards` (states compared, below) |
 | `items` | `id`, `name`, `state`, `mark`, `inside`; for steps also `keeps` and `beside` |
 | `back` | Steps only: `["from", "to"]`, a return arrow |
 
@@ -366,6 +366,13 @@ inside them) and is told by its keys:
 | `{"from", "leaves": "left", "name", "mark"}` | a record that leaves, drawn as `mark`, with its reason |
 | `{"around": [...], "name"}` | a wire case round neighbouring sheets; `"thick": 12` draws them as blocks with `mark` on top and sides, `"case": 30` is a see-through case with a band, `"row": {"name", "count"}` a row of dots, the last filled |
 | `{"from", "enlarge": [u, v], "by": 2.8, "mark"}` | a spot of the face lifted over it, larger |
+
+**Boards** (`"form": "boards"`, on a part, under the perspective): upright slabs on a thin shelf over the part, side
+by side, each as wide as its name and mark need, its name on its own face. Four at most, 620 units wide. An item takes
+`id`, `name`, `state`, `mark` (stretched over the face under the name) and two more. `out`, from 0.1 to 0.7, is the
+level at which its run leaves it: an arrow goes to the next board at that height. `gap` `{"low": "Quoted", "high":
+"Charged", "name": "extra"}` draws two compared lines from one start on the board, the space between them filled pale,
+with the gap in a bracket and its name beside it.
 
 A link with an `id` is drawn only where a stop lights it, as `view.id`; one without shows with its sheets. A link to a
 sheet that is not on show is left out.

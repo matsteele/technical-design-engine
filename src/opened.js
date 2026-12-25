@@ -82,6 +82,12 @@ export function openedStyle(P) {
     `${view} .linked.quiet{opacity:.35}`,
     `${view} text.mid{text-anchor:middle}`,
     `${view} polygon.head{fill:var(--mark,${SHEET_FILLS['--mark'][0]});stroke:none}`,
+    // Boards: their faces as a sheet's, their names painted on them, the space between compared lines filled pale.
+    `${view} .shelf>polygon{fill:${PAPER};stroke:${INK};stroke-width:${MARK_LINE}} ${view} .shelf>.front{fill:${fill('--sheet-top')}} ${view} .shelf>.side{fill:${fill('--sheet-side')}}`,
+    `${view} .board>.side{fill:${fill('--sheet-side')}} ${view} .board.item>.top,${view} .board.item>.front{stroke-width:${SHEET_LINE}}`,
+    `${view} text.on-board{stroke:none} ${view} text.on-board.beside{font-size:${QUIET_SIZE}px}`,
+    `${view} text.on-board.high{fill:var(--mark,${SHEET_FILLS['--mark'][0]})}`,
+    `${view} .item g.art .between{fill:${fill('--mark-soft')};stroke:none} ${view} .item>.bracket{fill:none;stroke:${INK};stroke-width:1.3}`,
   ].join('\n');
 }
 

@@ -213,6 +213,9 @@ export function drawMark(face, primitives, turn) {
   return `<g class="art"${turn ? hinge(at, primitives, turn) : ''}>${drawn(at, primitives)}</g>`;
 }
 
+/** A mark stretched over the whole of a face, as on an upright board. */
+export const drawFace = (face, primitives) => `<g class="art">${drawn(stretch(face), primitives)}</g>`;
+
 /**
  * A mark on the whole of a block's faces: its right side, its top and its front, each with the list the mark
  * has for it. `block` is {x0, x1, y0, y1, z0, z1}, `to` the projection.

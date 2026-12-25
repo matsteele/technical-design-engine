@@ -8,6 +8,8 @@ export const LIMITS = {
 };
 // A stack of the turning view has its names further out and its sheets further apart.
 export const TURNED_LIMITS = { high: 460, wide: 460 };
+// Boards stand side by side; four gates or boards are the most that a narrow window frames with names it can read.
+export const BOARDS_LIMITS = { high: 460, wide: 620, items: 4 };
 export const VIEWS = {
   items: `has more than ${LIMITS.items} items`,
   pairs: `has more than ${LIMITS.pairs} pair of items beside each other`,
@@ -27,7 +29,8 @@ const sheetsOf = (view) => view.items.flatMap((item) => [item, ...(item.inside ?
 function written(view) {
   const found = [];
   const at = `view '${view.id}'`;
-  if (view.items.length > LIMITS.items) found.push(`${at} ${VIEWS.items}`);
+  const most = view.form === 'boards' || view.form === 'gates' ? BOARDS_LIMITS.items : LIMITS.items;
+  if (view.items.length > most) found.push(`${at} has more than ${most} items`);
   if (view.items.filter((item) => item.beside).length > LIMITS.pairs) found.push(`${at} ${VIEWS.pairs}`);
   if ((view.links?.length ?? 0) > LIMITS.links) found.push(`${at} ${VIEWS.links}`);
   for (const item of view.items) {

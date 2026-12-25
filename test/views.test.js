@@ -62,7 +62,7 @@ test('a not-started item is dashed, lit or not', () => {
 
 const WRONG = [
   ['an unknown key', (v) => { v[0].colour = 'red'; }, /unknown key 'colour' in a view/],
-  ['a form there is not', (v) => { v[0].form = 'gates'; }, /the form is steps or layers/],
+  ['a form there is not', (v) => { v[0].form = 'piles'; }, /the form is steps or layers or boards/],
   ['an unknown part', (v) => { v[0].of = 'nothing'; }, /unknown id 'nothing'/],
   ['a view of a person', (v) => { v[0].of = 'mechanic'; }, /a person is not opened/],
   ['a dot in an id', (v) => { v[0].items[0].id = 'a.b'; }, /needs an id of letters/],

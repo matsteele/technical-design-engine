@@ -33,7 +33,7 @@ export function renderTurned(scene, options, warnings) {
       return (px, py, pz = 0) => found.camera.at(px, py, pz, 0).map((value, i) => value + [x, y][i]);
     };
     return drawViews(scene, context.nodes, pictureAt(s), {
-      asked, faults: state === 'shut' ? [] : faults, flat: false, projectFor, state, signs: !colouredState(options.theme), turned: true,
+      asked, faults: state === 'shut' ? [] : faults, flat: false, projectFor, camera: found.camera, state, signs: !colouredState(options.theme), turned: true,
     });
   };
   if (strength !== undefined) {
@@ -56,6 +56,7 @@ function offsetOf(camera, node, s) {
 /** The views, each moved as far as its part stands from where it settles at strength `s`. */
 function carried({ camera, context }, views, s) {
   return views.map((view) => {
+    if (view.includes('data-made="boards"')) return view; // drawn where the camera has them at each pose
     const [x, y] = offsetOf(camera, context.nodes.get(/data-part="([^"]*)"/.exec(view)[1]), s);
     return view.replace(' class="view"', ` class="view" transform="translate(${f1(x)} ${f1(y)})"`);
   });

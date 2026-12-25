@@ -5,8 +5,9 @@ import {
   PARALLEL, drawMark, escape, frontFace, pointList, topFace,
 } from './kit.js';
 import { bounds, corners, hits, width } from './lines.js';
-import { LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
+import { BOARDS_LIMITS, LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
+import { boardsPicture } from './drawn-boards.js';
 import { stackPictures } from './drawn-stack.js';
 
 const NAME_GAP = 16; // from the widest sheet to the column of names
@@ -286,7 +287,7 @@ function findStack(view, part, options) {
 
 /** Height over the sheets and names; width over what a narrow window frames, the part among them. */
 function sizeFaults(view, drawn, [left, , right], faults, turned) {
-  const most = { ...LIMITS, ...(turned && TURNED_LIMITS) };
+  const most = { ...LIMITS, ...(turned === true ? TURNED_LIMITS : turned) };
   const boxes = drawn.map((set) => bounds(set.points));
   if (boxes.some(([, y0, , y1]) => y1 - y0 > most.high)) faults.push(`view '${view.id}' ${turned ? `is more than ${most.high} units high` : VIEWS.high}`);
   if (right - left > most.wide) faults.push(`view '${view.id}' ${turned ? `is more than ${most.wide} units wide with its part and names` : VIEWS.wide}`);
@@ -304,6 +305,7 @@ function overName(bar) {
  */
 export function drawView(view, node, given) {
   const options = { project: PARALLEL.project, ...given };
+  if (options.turned && view.form === 'boards') return boardsView(view, node, options);
   const part = node.shape === 'proc' && !options.turned ? overName(node) : node;
   const { drawn, box } = options.turned ? findStack(view, nameAtOf(node), options) : findPlace(view, part, options);
   const framed = bounds([...corners(box), ...options.shape]);
@@ -314,10 +316,31 @@ export function drawView(view, node, given) {
   if (options.turned) ids.push(...view.items.flatMap((item) => (item.inside ?? []).map((sheet) => `${item.id}.${sheet.id}`)));
   const apart = options.turned && view.part !== 'shut' && node.shape === 'box' && !options.at;
   ids.push(...(view.links ?? []).flatMap((link) => link.id ?? []));
+  return viewGroup(view, drawn, ids, [x0, y0, x1, y1], apart ? 'data-apart="" ' : '');
+}
+
+/** The group of a made view, one set for each lit set, each {key, svg}. `more` are further attributes. */
+function viewGroup(view, sets, ids, [x0, y0, x1, y1], more = '') {
   return `<g id="open-${view.id}" class="view" style="display:none" data-part="${view.of}" data-made="${view.form}" `
-    + `${apart ? 'data-apart="" ' : ''}`
-    + `data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
-    + `${drawn.map((set) => `<g class="set" data-lit="${set.key}">${set.svg}</g>`).join('')}</g>`;
+    + `${more}data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
+    + `${sets.map((set) => `<g class="set" data-lit="${set.key}">${set.svg}</g>`).join('')}</g>`;
+}
+
+/** One set of pictures for each lit set asked for and one for none lit. */
+const litSets = (sets) => [...new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]))];
+
+/** Upright boards over their part, at the pose asked for. Where they stand is settled by the last pose. */
+function boardsView(view, part, options) {
+  const sets = litSets(options.sets).map(([key, lit], set) => {
+    const at = (pose) => boardsPicture(view, part, pose, { camera: options.camera, marks: options.marks, lit, set });
+    return { key, points: at('open').points, svg: at(options.state ?? 'open').svg };
+  });
+  const box = bounds(sets.flatMap((set) => set.points));
+  const covered = options.avoid.find(([, shape]) => hits(box, shape));
+  if (covered) options.faults.push(`view '${view.id}' ${VIEWS.noPlace}: over '${view.of}' it would cover '${covered[0]}'`);
+  const framed = bounds([...corners(box), ...options.shape]);
+  sizeFaults(view, sets, framed, options.faults, BOARDS_LIMITS);
+  return viewGroup(view, sets, view.items.map((item) => item.id), framed);
 }
 
 // The closed look, drawn on a face of the part.

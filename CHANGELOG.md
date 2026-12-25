@@ -4,6 +4,9 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- A view may take `"form": "boards"`: upright boards on a shelf that turns to face the reader, for states that are
+  compared, with `out` and `gap` on an item.
+
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
 The golden drawings with a state key or work in progress changed for the state signs below.
 

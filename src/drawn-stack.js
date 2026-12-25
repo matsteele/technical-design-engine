@@ -30,10 +30,10 @@ function cornersOf(slab, state, project) {
   };
 }
 
-const outline = (c) => [c.lnb, c.rnb, c.rfb, c.rft, c.lft, c.lnt];
+export const outline = (c) => [c.lnb, c.rnb, c.rfb, c.rft, c.lft, c.lnt];
 
 /** Hairlines past the corners of a lit slab's outline, as one path of set length. */
-function overshoot(c) {
+export function overshoot(c) {
   const ring = outline(c);
   const parts = ring.flatMap((from, i) => {
     const to = ring[(i + 1) % ring.length];
