@@ -166,6 +166,9 @@ decider approved after seeing it is kept unless they say otherwise.
 **A font of the design's own** (`font` in `design.json`) reaches the drawing, but its boxes are still sized from a
 table of Helvetica's letter widths. Run `check --full` after adding one, and shorten the names it fails.
 
+Where a guard scans for numbers, `.designs/house.md` sets the decimals of coordinates (`house.md`): never move a part
+to quiet a guard.
+
 ## 11. Layers of ideas
 
 For `full`. A stop often carries more than one idea: what is there, what is new, what crosses

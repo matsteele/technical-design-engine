@@ -86,6 +86,17 @@ exit, a missing program, no answer in 60 seconds or a `page.html` changed since 
 reports "nothing found" with another status, say so with `"passes_on": 1`; then every other status fails. **Guards
 are programs, with all the rights of whoever runs `check --publish`: run it only in a repository you trust.**
 
+**Decimals.** A guard that scans for numbers can match a coordinate of the drawing by chance. A block named
+`decimals` in `house.md` holds a whole number from 1 to 4:
+
+    ```decimals
+    2
+    ```
+
+Every coordinate of the drawing made from `scene.json` is then printed with that many places, the last never 0 (a 0
+becomes 1, an error of 0.01 at two places), so none has the form of a figure quoted to fewer places. Lengths, such as
+widths and radii, stay as they are. Without the block the drawing is as before.
+
 `moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
 `#old-address`, with or without a reading, goes to the new one. A target may name a reading (`"scan/stop"`), which
 holds where the address names none. A target that does not exist fails the build.

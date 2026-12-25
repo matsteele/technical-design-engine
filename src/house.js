@@ -56,3 +56,12 @@ export function houseGuards(folder) {
   if (twice) fail(`two guards are named '${twice.name}'`);
   return { root: dirname(house.designs), guards };
 }
+
+/** The places coordinates are printed with, or undefined: the drawing as it is drawn. */
+export function houseDecimals(folder) {
+  const places = block(houseOf(folder), 'decimals');
+  if (places !== undefined && !(Number.isInteger(places) && places >= 1 && places <= 4)) {
+    fail("the block 'decimals' is a whole number from 1 to 4");
+  }
+  return places;
+}

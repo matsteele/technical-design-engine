@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChrome } from '../src/browser.js';
+import { coordinate, printCoordinates } from '../src/coordinates.js';
 import { runGuards, sourcesOf, words } from '../src/guards.js';
 import { houseGuards } from '../src/house.js';
-import { read, run, sampleDesign, temporary, write } from './support.js';
+import { edit, read, run, sampleDesign, temporary, write } from './support.js';
 
 const node = (script) => `${process.execPath} -e '${script}'`;
 const guard = (name, script, more = {}) => ({ name, run: node(script), protects: 'the report', ...more });
@@ -128,4 +129,35 @@ test('check --publish fails on a page changed by a guard, or stale, and warns wi
   assert.equal(warned.status, 0, warned.stdout + warned.stderr);
   assert.match(warned.stdout, /warning: no guards/);
   assert.deepEqual(published(bare).guards, []);
+});
+
+const DECIMALS = (places) => `\`\`\`decimals\n${places}\n\`\`\`\n`;
+const COORDINATE = / (?:x|y|x1|y1|x2|y2|cx|cy|d|points|viewBox|data-box)="([^"]*)"/g;
+const drawn = (folder) => read(folder, 'made/drawing.svg');
+const numbers = (svg) => [...svg.matchAll(COORDINATE)].flatMap(([, value]) => value.match(/-?\d+(\.\d+)?/g) ?? []);
+
+test('a number is printed with the places asked, the last never 0, and no more than 0.01 away at two', () => {
+  assert.deepEqual(['412', '412.5', '-3.0', '0', '7.1234', '2.999'].map((n) => coordinate(n, 2)),
+    ['412.01', '412.51', '-3.01', '0.01', '7.12', '3.01']);
+  assert.equal(coordinate('12', 1), '12.1');
+  assert.equal(printCoordinates('<path d="M1,2 a3,3 0 0 1 4,5"/><circle r="3" cx="1" transform="matrix(1,0,0,1,5,6)"/>', 2),
+    '<path d="M1.01,2.01 a3,3 0 0 1 4.01,5.01"/><circle r="3" cx="1.01" transform="matrix(1,0,0,1,5.01,6.01)"/>');
+});
+
+test('decimals of house.md sets every coordinate, and only coordinates', () => {
+  for (const look of [undefined, 'layers', 'perspective']) {
+    const plain = repository().folder;
+    const { folder } = repository(DECIMALS(2));
+    for (const at of [plain, folder]) {
+      if (look) edit(at, 'design.json', (config) => ({ ...config, look }));
+      assert.equal(run(['build', at]).status, 0);
+      assert.equal(run(['check', at]).status, 0, run(['check', at]).stdout);
+    }
+    const found = numbers(drawn(folder));
+    assert.ok(found.length > 50);
+    assert.deepEqual(found.filter((n) => !/\.\d[1-9]$/.test(n)), []);
+    const without = (svg) => svg.replace(COORDINATE, '').replace(/ (transform|data-at|data-left)="[^"]*"/g, '');
+    assert.equal(without(drawn(folder)), without(drawn(plain)));
+  }
+  assert.match(run(['check', repository(DECIMALS(0)).folder]).stdout, /'decimals' is a whole number from 1 to 4/);
 });

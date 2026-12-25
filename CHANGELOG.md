@@ -33,6 +33,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   with `"levels": true` in `design.json`.
 - Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
   `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
+- `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
+  that scans for numbers cannot match one by chance.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
