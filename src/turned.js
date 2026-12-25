@@ -10,6 +10,7 @@ import {
 import { settle } from './turned-clear.js';
 import { paint } from './turned-paint.js';
 import { LOOK_STYLE, VIEW_STYLE } from './views.js';
+import { SHAPE_STYLE } from './shapes.js';
 
 /** The SVG text of a loaded scene under the turning view, at `strength` 1 (closed) or 0 (settled). */
 export function renderTurned(scene, options, warnings) {
@@ -27,11 +28,12 @@ export function renderTurned(scene, options, warnings) {
   };
   const views = drawViews(scene, context.nodes, picture, { asked, faults, flat: false, projectFor });
   const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((s) => s.mark)));
-  const art = shown.some((node) => node.mark) || (views.length && sheetMarks);
+  const shaped = shown.some((node) => node.form);
+  const art = shaped || shown.some((node) => node.mark) || (views.length && sheetMarks);
   const lid = shown.some((node) => node.place === 'process');
   const project = (x, y, z = 0) => camera.at(x, y, z, strength);
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && ART_STYLE, turnedStyle()].filter(Boolean).join('\n');
+    views.length && VIEW_STYLE, art && ART_STYLE, turnedStyle(), shaped && SHAPE_STYLE].filter(Boolean).join('\n');
   // The names of the levels only where the design asks for them.
   const named = levels ? levelNames(shown, picture.every, { project }) : [];
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));

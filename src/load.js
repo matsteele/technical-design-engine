@@ -1,13 +1,14 @@
 // A scene in, checked and filled in: its keys, ids and references, and what each process and person is to the parts.
 import { DesignError } from './config.js';
 import { BUILT_IN } from './marks.js';
+import { SHAPES } from './shapes.js';
 import { homeWarnings, listed, resolveRoles } from './roles.js';
 import { loadViews } from './viewmodel.js';
 
 export const PLACES = ['base', 'built', 'own', 'behind', 'front'];
 const KEYS = {
   scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout'],
-  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark'],
+  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'shape'],
   flow: ['from', 'to', 'verb'],
   process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens'],
 };
@@ -35,6 +36,7 @@ export function loadScene(source, warnings = [], marks = BUILT_IN) {
     if (!PLACES.includes(p.place)) die(`unknown place '${p.place}' on '${p.id}' (use ${PLACES.join(', ')})`);
     if (p.place === 'built' && !p.extends?.length) warnings.push(`built part '${p.id}' extends nothing`);
     checkMark(p, marks);
+    checkShape(p);
   }
   const loaded = { ...scene, parts, processes, flows, marks };
   checkReferences(loaded, ids);
@@ -61,10 +63,14 @@ function checkItem(item, ids) {
   ids.add(item.id);
 }
 
-function checkMark({ id, mark, place }, marks) {
+function checkMark({ id, mark, place, shape }, marks) {
   if (mark === undefined) return;
   if (!Object.hasOwn(marks, mark)) die(`'${id}' has the mark '${mark}', which is neither built in nor in marks.json`);
-  if (place === 'front') die(`'${id}' is a person, who carries no mark`);
+  if (place === 'front' && !shape) die(`'${id}' is a person, who carries no mark`);
+}
+
+function checkShape({ id, shape }) {
+  if (shape !== undefined && !SHAPES.includes(shape)) die(`'${id}' has the shape '${shape}', which is none of ${SHAPES.join(', ')}`);
 }
 
 function checkReferences({ parts, processes, flows, focus }, ids) {

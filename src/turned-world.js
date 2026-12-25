@@ -24,11 +24,14 @@ export function nameOf(node) {
   const left = node.shape === 'slab';
   const x = { slab: node.x0 + (node.nameShift ?? (startedRoom(node) ? 22 : 12)), proc: node.nameX }[node.shape]
     ?? (node.x0 + node.x1) / 2;
-  const z = (node.z0 + node.z1) / 2;
+  // A casing's name stands below its window; a cloud's on its own face, which is behind the box's front.
+  const [y, z] = (node.form === 'casing' && [node.y0, node.z0 + 22])
+    || (node.form === 'cloud' && [(node.y0 + node.y1) / 2 - 14, node.z0 + 0.4 * (node.z1 - node.z0)])
+    || [node.y0, (node.z0 + node.z1) / 2];
   const from = (left ? x : x - wide / 2) - startedRoom(node);
   const tall = size + PITCH * (node.lines.length - 1);
   return {
-    x, y: node.y0, z, size, align: left ? 'start' : 'middle', wide,
+    x, y, z, size, align: left ? 'start' : 'middle', wide,
     from, to: from + wide + startedRoom(node), low: z - tall / 2, high: z + tall / 2,
   };
 }
