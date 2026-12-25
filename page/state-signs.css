@@ -11,6 +11,9 @@
 .sum[data-sum=done]::before,a.state[data-state=exists]::before{width:4px;height:8px;border:solid var(--done);
   border-width:0 1.5px 1.5px 0;border-radius:0;transform:rotate(45deg)}
 .sum[data-sum=done]::before{content:"";position:absolute;left:3px;top:0}
-a.state[data-state=exists]::before{margin:0 10px 0 3px}
+/* The sign stands in the phrase's own padding, so that a line never breaks between the two */
+a.state{position:relative;padding-left:17px}
+a.state::before{position:absolute;left:0;top:calc(50% - 6.5px);margin:0}
+a.state[data-state=exists]::before{left:3px;top:calc(50% - 6px)}
 ul.points>li:has(>.sum:not([hidden])){position:relative;list-style-type:none}
 ul.points>li>.sum{position:absolute;left:-15px;top:.45em;margin:0}
