@@ -154,7 +154,7 @@ the window is first scrolled to its end. The keys do nothing while the reader ty
 The text takes 37% of the width. A reader may drag the divider, or move it with the arrow keys when it has focus; the
 width is kept in the reader's browser, and a double click sets it back.
 
-A click on a part of the drawing goes to the nearest point `about` it, one of the stop on show first. A part no point
+A click on a part of the drawing, or Enter on it once Tab has reached it, goes to the nearest point `about` it, one of the stop on show first. A part no point
 is about does nothing. In Scan, a still too small to read opens larger instead, and so does the drawing in Scroll
 under 768 px.
 

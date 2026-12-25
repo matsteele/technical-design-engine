@@ -7,6 +7,8 @@ Each version says what a design must change to move up to it.
 - Under 768 px, where the drawing in Scroll is too small to read, a tap opens it larger, as a still does. The
   check `names` warns where a name outside an opened view is under 9 px at 1440 or 390.
 
+- A part of the drawing that leads to the text is reached with Tab and followed with Enter, not by the mouse only.
+
 - A page read without scripts shows the whole drawing after the text, and no buttons. `page.html` of every design
   differs by this one style.
 

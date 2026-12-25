@@ -6,7 +6,7 @@ import { MESSAGES, checkPage } from '../src/full.js';
 import { loadScene } from '../src/load.js';
 import { renderScene } from '../src/scene.js';
 import { BILL, STOPS, writeShop } from './shop.js';
-import { drawnDesign, edit, read, run, temporary, wideDrawing } from './support.js';
+import { drawnDesign, edit, read, rested, run, temporary, wideDrawing } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
 const WINDOWS = [[1440, 900]];
@@ -134,4 +134,22 @@ test('a page without scripts shows the drawing, and no button that does nothing'
   const [wide, bar, fits] = result.value;
   assert.ok(wide > 300, `the drawing is ${wide} px wide`);
   assert.deepEqual([bar, fits], [false, true]);
+}));
+
+test('the keyboard reaches a part that leads to the text, and Enter follows it', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'));
+  assert.equal(run(['build', folder]).status, 0);
+  const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.goto(join(folder, 'page.html'));
+  await rested(page);
+  const reached = await page.evaluate(`(() => {
+    const parts = [...document.querySelectorAll('figure.still g.goes')];
+    return [parts.length, parts.filter((g) => g.tabIndex === 0 && g.getAttribute('role') === 'link').length,
+      parts.every((g) => g.querySelector('title').textContent)];
+  })()`);
+  assert.ok(reached[0] > 0);
+  assert.deepEqual(reached.slice(1), [reached[0], true]);
+  await page.evaluate(`document.querySelector('figure.still g.goes[id$=part-till]').focus()`);
+  await page.press('Enter', 'Enter', 13, '\\r');
+  assert.equal(await page.evaluate("document.querySelector('li.reached').textContent.includes('card service')"), true);
 }));

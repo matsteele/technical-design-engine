@@ -162,14 +162,20 @@
       return points.filter(p => p.dataset.about.split(" ").includes(id) && !p.closest("[hidden]"))
         .sort((a, b) => away(a) - away(b))[0];
     }
-    /* Only a part with a point looks clickable, and it has a name to show on hover */
+    /* Only a part with a point looks clickable, and it has a name to show on hover. The keyboard reaches it too,
+       where its picture does not open larger as a whole and the stop has not left it out. */
     function mark() {
       for (const group of $$(PARTS, stage).concat($$("figure.still :is(g[data-part], g[data-item])"))) {
         const goes = !group.matches("[data-open]") && Boolean(nearest(idOf(group), sections[0]));
         group.classList.toggle("goes", goes);
+        const keyed = goes && !group.closest(".zoom, .away");
+        for (const [name, value] of [["tabindex", "0"], ["role", "link"]]) {
+          if (keyed) group.setAttribute(name, value);
+          else group.removeAttribute(name);
+        }
         if (!goes || $(":scope > title", group)) continue;
         const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-        title.textContent = $$("text", group).map(t => t.textContent).join(" ");
+        title.textContent = $$("text", group).map(t => t.textContent).join(" ").trim() || idOf(group);
         group.prepend(title);
       }
     }
@@ -180,17 +186,21 @@
       point.classList.add("reached");
       setTimeout(() => point.classList.remove("reached"), 2000);
     }
-    document.addEventListener("click", event => {
-      const group = event.target.closest?.(PARTS);
+    function lead(target) {
+      const group = target.closest?.(PARTS);
       if (!group?.classList.contains("goes")) return;
       const figure = group.closest("figure.still");
       if ((figure || group.closest("#stage"))?.classList.contains("zoom")) return; // a small picture opens larger instead
       const here = figure ? figure.closest("section") : document.getElementById(stage.dataset.stop);
       const point = nearest(idOf(group), here);
       if (point) show(point);
-    });
+    }
+    document.addEventListener("click", event => lead(event.target));
+    document.addEventListener("keydown", event => { if (event.key === "Enter") lead(event.target); });
     mark();
-    new MutationObserver(mark).observe(stage, {childList: true});
+    // The stage gets its drawing, then comes to rest at each stop; a picture turns out to be one that opens larger.
+    new MutationObserver(mark).observe(stage, {childList: true, attributes: true, attributeFilter: ["data-rest", "class"]});
+    for (const figure of $$("figure.still")) new MutationObserver(mark).observe(figure, {attributeFilter: ["class"]});
     $$("#filter button").forEach(b => b.addEventListener("click", mark));
   }
 
