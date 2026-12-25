@@ -783,14 +783,15 @@ function drawParts(context, shown, drawing, every) {
 }
 
 /** The made views of the parts on show, each clear of the parts its stops light. */
-export function drawViews(scene, nodes, { shapes, labels }, { asked, faults, flat, projectFor, signs }) {
+export function drawViews(scene, nodes, { shapes, labels }, { asked, faults, flat, projectFor, signs, turned }) {
   return scene.views.filter((view) => shapes.has(view.of)).map((view) => {
     const { lit: sets = [], parts = [] } = asked[view.id] ?? {};
     const avoid = parts.filter((id) => id !== view.of && shapes.has(id)).map((id) => [id, shapes.get(id)]);
     const node = nodes.get(view.of);
     const shape = node.shape === 'proc' ? corners(labels.get(view.of)) : shapes.get(view.of); // a bar's ends may be cut
     return drawView(view, node, {
-      sets, avoid, faults, flat, signs, marks: scene.marks, shape, at: scene.layout?.[view.id]?.at, ...(projectFor && { project: projectFor(node) }),
+      sets, avoid, faults, flat, signs, turned, marks: scene.marks, shape, at: scene.layout?.[view.id]?.at,
+      gap: scene.layout?.[view.id]?.gap, ...(projectFor && { project: projectFor(node) }),
     });
   });
 }

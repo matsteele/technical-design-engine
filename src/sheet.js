@@ -66,7 +66,9 @@ function frameOf(stop, drawing) {
 const openedParts = (stop, { views }) => stop.open.map((view) => views.get(view)?.part ?? view);
 
 /** The parts a hand-drawn view stands over: they are not drawn. A made view rises from its part, which stays. */
-const coveredParts = (stop, drawing) => openedParts({ open: stop.open.filter((id) => !drawing.views.get(id)?.made) }, drawing);
+const coveredParts = (stop, drawing) => openedParts({
+  open: stop.open.filter((id) => !drawing.views.get(id)?.made || drawing.views.get(id).apart),
+}, drawing);
 
 /** Lit or open, and inside the frame. */
 function shown(stop, id, drawing) {

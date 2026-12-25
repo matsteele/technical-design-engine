@@ -307,6 +307,15 @@ started. A theme that sets `--state` colours the outline instead, and the sheets
 the subject of a stop fades: far where a view is open (names further), less where the stop lights a line or one part,
 not at all where the stop shows the whole building.
 
+**A stack** (turning view). `layers` and `steps` come apart as a stack of sheets, painted from the lowest up. A
+box comes apart where it stands and is hidden while open. Of a process or a base, the stretch about its name comes
+apart and the rest stays. `"part": "shut"` on the view, on a process too, keeps the part whole and lifts thin sheets
+over it on ties. Names stand in one column right of the part, each on a short leader with a dot: a lit one larger,
+an unlit one small and grey. `keeps` narrows a sheet in length and depth, in `layers` as in `steps`, and two
+sheets `beside` each other may each give their own (from 0.2). `"layout": {"jobs": {"gap": 72, "why": "..."}}`
+sets the space between every two sheets; `"at"` still puts a view `right` or `left` of its part. A lit sheet
+shows hairlines past its corners, left out under 768 px. Such a view may be 460 units wide and high.
+
 **Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
 
 | `shape` | Drawn |

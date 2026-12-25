@@ -28,7 +28,7 @@ export function renderTurned(scene, options, warnings) {
     return (x, y, z = 0) => camera.at(x, y, z, 0).map((value, i) => value + there[i] - settled[i]);
   };
   const views = drawViews(scene, context.nodes, picture, {
-    asked, faults, flat: false, projectFor, signs: !colouredState(options.theme),
+    asked, faults, flat: false, projectFor, signs: !colouredState(options.theme), turned: true,
   });
   const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((s) => s.mark)));
   const shaped = shown.some((node) => node.form || node.file);

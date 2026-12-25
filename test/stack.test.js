@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PARALLEL, TURNED } from '../src/kit.js';
+import { stackPictures } from '../src/drawn-stack.js';
+import { allMarks } from '../src/marks.js';
+import { loadScene } from '../src/load.js';
+import { TURNING } from '../src/look.js';
+import { renderScene } from '../src/scene.js';
+import { readDrawing } from '../src/svg.js';
+import { SHOP_MARKS, opened } from './shop.js';
+
+const marks = allMarks(SHOP_MARKS);
+const load = (change) => {
+  const scene = opened();
+  change?.(scene);
+  return loadScene(scene, [], marks);
+};
+const draw = (change, asked) => renderScene(load(change), { look: TURNING, asked });
+const groupOf = (svg, id) => svg.slice(svg.indexOf(`<g id="${id}"`), svg.indexOf('<g id=', svg.indexOf(`<g id="${id}"`) + 1) >>> 0);
+const view = (svg, id) => groupOf(svg, `open-${id}`);
+const sheets = (body) => [...body.matchAll(/<g class="item[^"]*" data-item="([^"]+)" data-key="([^"]+)"/g)].map((m) => m[2]);
+const skeleton = (body) => body.replace(/="[^"]*"/g, (value) => (value.startsWith('="M') ? '="path"' : '=""'));
+const BOX = { x0: 0, x1: 120, y0: 0, y1: 90, z0: 32, z1: 82, shape: 'box' };
+const pictures = (id, lit, change, part = BOX) => stackPictures(load(change).views.find((v) => v.id === id), part, lit,
+  { marks: load().marks, project: TURNED.project });
+
+test('a stack shut and open holds the same elements, found by the same keys', () => {
+  for (const lit of [[], ['today'], ['strip']]) {
+    for (const id of ['jobs', 'repair']) {
+      const { shut, open } = pictures(id, lit);
+      assert.equal(skeleton(shut.svg), skeleton(open.svg), `${id} ${lit}`);
+      assert.deepEqual(sheets(shut.svg), sheets(open.svg));
+    }
+  }
+});
+
+test('shut, the sheets are the strata of the part; open, they stand apart, painted from the lowest', () => {
+  const heights = (svg) => [...svg.matchAll(/<polygon class="front[^"]*" points="([^"]+)"/g)]
+    .map((m) => Math.max(...m[1].split(' ').map((p) => Number(p.split(',')[1]))));
+  const { shut, open } = pictures('jobs', []);
+  const [shutAt, openAt] = [heights(shut.svg), heights(open.svg)];
+  assert.ok(shutAt.every((y, i) => !i || y < shutAt[i - 1]), 'each painted higher than the one before');
+  assert.ok(openAt[0] - openAt[1] > shutAt[0] - shutAt[1] + 30, 'open, they are apart');
+  assert.match(shut.svg, /<g class="label" opacity="0">/);
+  assert.match(open.svg, /<g class="label" opacity="1">/);
+});
+
+test('a box comes apart where it stands and is hidden; a part that stays shut keeps it', () => {
+  const svg = draw();
+  assert.match(view(svg, 'jobs'), /^<g id="open-jobs"[^>]* data-apart=""/);
+  assert.equal(readDrawing(svg).views.get('jobs').apart, true);
+  const shut = draw((s) => { s.views[0].part = 'shut'; });
+  assert.doesNotMatch(view(shut, 'jobs'), /data-apart/);
+  assert.match(view(shut, 'jobs'), /data-key="jobs:part:tie"/);
+});
+
+test('a plate comes apart about its name, and a part that stays whole may be a process', () => {
+  const svg = draw();
+  assert.doesNotMatch(view(svg, 'visit'), /data-apart/);
+  assert.match(view(svg, 'visit'), /data-key="visit:part:tie"/);
+  const shut = draw((s) => { s.views.find((v) => v.id === 'visit').part = 'shut'; });
+  assert.match(view(shut, 'visit'), /data-key="visit:part:tie"/);
+});
+
+test('keeps narrows both ways, in layers too, and two sheets beside each other take their own shares', () => {
+  const widths = (svg) => [...svg.matchAll(/<polygon class="front[^"]*" points="([^"]+)"/g)].map((m) => {
+    const x = m[1].split(' ').map((p) => Number(p.split(',')[0]));
+    return Math.max(...x) - Math.min(...x);
+  });
+  const long = { ...BOX, x1: 260 };
+  const layers = pictures('jobs', [], (s) => { s.views[0].items[1].keeps = 0.5; }, long);
+  const [bottom, , top] = widths(layers.open.svg);
+  assert.ok(top > bottom);
+  const pair = pictures('jobs', [], (s) => {
+    s.views[0].items.splice(1, 1);
+    s.views[0].items[0].keeps = 0.66;
+    s.views[0].items[1] = { id: 'held', name: '', keeps: 0.24, beside: true };
+  });
+  const [wide, narrow] = widths(pair.open.svg);
+  assert.ok(Math.abs(wide / narrow - 2.75) < 0.05, `${wide} to ${narrow}`);
+});
+
+test('names stand right of the part, lit ones 14.5 with a leader and dot, unlit ones smaller and grey', () => {
+  const svg = view(draw(null, { jobs: { lit: [['today']] } }), 'jobs');
+  const lit = svg.split('<g class="set" data-lit="today">')[1];
+  assert.match(lit, /class="leader"[^>]*\/><circle class="dot"[^>]* r="1.5"\/>/);
+  assert.match(lit, /<text class="dim"/);
+  assert.match(draw(), /g\.view text\{font-size:14\.5px;font-weight:500[^}]*stroke-width:5px/);
+  assert.match(draw(), /g\.view text\.dim\{font-size:11\.5px/);
+});
+
+test('a gap typed in the layout holds between every two sheets', () => {
+  const tall = (gap) => {
+    const drawn = stackPictures(load().views[0], BOX, ['today'], { marks: load().marks, project: PARALLEL.project, gap });
+    return drawn.box[3] - drawn.box[1];
+  };
+  assert.ok(tall(72) > tall(undefined) + 60);
+  assert.throws(() => load((s) => { s.layout = { jobs: { gap: -1, why: 'x' } }; }), /gap is a number/);
+});
+
+test('the sheets of a lit set stand over hairlines, past their corners', () => {
+  const { open } = pictures('jobs', ['today']);
+  assert.match(open.svg, /<polygon class="outline"[^>]*\/><path class="over" d="M/);
+});
+
+test('the words of a stack: part is shut or left out, keeps in layers, a pair may be narrow', () => {
+  assert.throws(() => load((s) => { s.views[0].part = 'open'; }), /part is shut/);
+  assert.doesNotThrow(() => load((s) => { s.views[0].items[0].keeps = 0.8; }));
+  assert.throws(() => load((s) => { s.views[0].items[1].keeps = 0.2; }), /from 0\.5 to 1/);
+});

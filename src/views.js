@@ -5,8 +5,9 @@ import {
   PARALLEL, drawMark, escape, frontFace, pointList, topFace,
 } from './kit.js';
 import { bounds, corners, hits, width } from './lines.js';
-import { LIMITS, VIEWS } from './viewcheck.js';
+import { LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
+import { stackPictures } from './drawn-stack.js';
 
 const NAME_GAP = 16; // from the widest sheet to the column of names
 const BACK_OUT = 14; // the return arrow, outside the left edge
@@ -241,11 +242,52 @@ function findPlace(view, part, options) {
   return tried[0];
 }
 
+/** Where the name of a plate or a base is, along the row: what comes apart stands over it. */
+function nameAtOf(node) {
+  if (node.shape === 'proc') return { ...node, nameAt: node.nameX ?? (node.x0 + node.x1) / 2 };
+  if (node.shape !== 'slab') return node;
+  return { ...node, nameAt: node.x0 + (node.nameShift ?? 12) + width(node.name) / 2 };
+}
+
+/** The open stack at one place, one set for each lit set. */
+function stackAt(view, part, side, options, names) {
+  const sets = new Map([[], ...options.sets].map((lit) => [[...lit].sort().join(' '), lit]));
+  const at = (shift) => [...sets].map(([key, lit]) => ({
+    key, ...stackPictures(view, part, lit, { ...options, side, shift, names }).open,
+  }));
+  let drawn = at(0);
+  if (side !== 'above') {
+    const [left, , right] = bounds(drawn.flatMap((set) => set.points));
+    const [from, , to] = bounds(options.shape);
+    drawn = at(side === 'right' ? to + BESIDE - left : from - BESIDE - right);
+  }
+  return { drawn, box: bounds(drawn.flatMap((set) => set.points)) };
+}
+
+/** As findPlace, for a stack: in place or over the part with names right, then left, then beside the part. */
+function findStack(view, part, options) {
+  const beside = part.shape === 'proc' ? [] : [['right'], ['left', 'left']];
+  const places = options.at ? [[options.at, options.at === 'left' ? 'left' : undefined]]
+    : [['above'], ['above', 'left'], ...beside];
+  const tried = [];
+  for (const [side, names] of places) {
+    const found = stackAt(view, part, side === 'above' ? 'above' : side, options, names);
+    const covered = options.avoid.find(([, shape]) => hits(found.box, shape));
+    if (!covered) return found;
+    tried.push({ ...found, covered: covered[0] });
+  }
+  const names = [...new Set(tried.map((t) => `'${t.covered}'`))].join(', ');
+  const sides = [...new Set(places.map(([side]) => side))].join(' and ');
+  options.faults.push(`view '${view.id}' ${VIEWS.noPlace}: ${sides} of '${view.of}' it would cover ${names}`);
+  return tried[0];
+}
+
 /** Height over the sheets and names; width over what a narrow window frames, the part among them. */
-function sizeFaults(view, drawn, [left, , right], faults) {
+function sizeFaults(view, drawn, [left, , right], faults, turned) {
+  const most = { ...LIMITS, ...(turned && TURNED_LIMITS) };
   const boxes = drawn.map((set) => bounds(set.points));
-  if (boxes.some(([, y0, , y1]) => y1 - y0 > LIMITS.high)) faults.push(`view '${view.id}' ${VIEWS.high}`);
-  if (right - left > LIMITS.wide) faults.push(`view '${view.id}' ${VIEWS.wide}`);
+  if (boxes.some(([, y0, , y1]) => y1 - y0 > most.high)) faults.push(`view '${view.id}' ${VIEWS.high}`);
+  if (right - left > most.wide) faults.push(`view '${view.id}' ${VIEWS.wide}`);
 }
 
 /** The stretch of a process bar its sheets stand over: a set length, about the middle, where its name is. */
@@ -260,13 +302,15 @@ function overName(bar) {
  */
 export function drawView(view, node, given) {
   const options = { project: PARALLEL.project, ...given };
-  const part = node.shape === 'proc' ? overName(node) : node;
-  const { drawn, box } = findPlace(view, part, options);
+  const part = node.shape === 'proc' && !options.turned ? overName(node) : node;
+  const { drawn, box } = options.turned ? findStack(view, nameAtOf(node), options) : findPlace(view, part, options);
   const framed = bounds([...corners(box), ...options.shape]);
-  if (!options.flat) sizeFaults(view, drawn, framed, options.faults);
+  if (!options.flat) sizeFaults(view, drawn, framed, options.faults, options.turned);
   const [x0, y0, x1, y1] = framed;
   const ids = view.items.flatMap((item) => [item, ...(item.inside ?? [])].map((entry) => entry.id));
+  const apart = options.turned && view.part !== 'shut' && node.shape === 'box' && !options.at;
   return `<g id="open-${view.id}" class="view" style="display:none" data-part="${view.of}" data-made="${view.form}" `
+    + `${apart ? 'data-apart="" ' : ''}`
     + `data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
     + `${drawn.map((set) => `<g class="set" data-lit="${set.key}">${set.svg}</g>`).join('')}</g>`;
 }

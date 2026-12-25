@@ -146,7 +146,7 @@ function light(svg, stop) {
     const on = open.includes(g.dataset.open);
     g.style.display = on ? "" : "none";
     if (on && g.dataset.made) showSet(g, stop);
-    else if (on) covered.push(g.dataset.part);
+    if (on && (!g.dataset.made || "apart" in g.dataset)) covered.push(g.dataset.part);
   });
   $$('g[id*="part-"]', svg).forEach(g => {
     g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.part));

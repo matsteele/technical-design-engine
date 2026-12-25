@@ -48,6 +48,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
 - Opened views of the turning view take a teal look of their own (`--sheet-top`, `--sheet-side`, `--sheet-quiet`,
   `--mark`, `--mark-soft`, `--mark-wash`), a theme that sets `--state` colours state on the sheets instead of the
   ring, and what stands round the subject of a stop fades.
+- In the turning view `layers` and `steps` are a stack: a box comes apart in place, a process or a base about its
+  name. New words: `"part": "shut"` on a view, `gap` in `layout.VIEW`, `keeps` and `beside` in `layers` too.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.

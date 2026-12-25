@@ -4,11 +4,12 @@ import { joinMarks, wrongMark } from './marks.js';
 
 const FORMS = ['steps', 'layers'];
 const STATES = ['exists', 'in-progress', 'not-started'];
-const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back'];
+const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back', 'part'];
 const SHEET_KEYS = ['id', 'name', 'state', 'mark'];
 const ITEM_KEYS = [...SHEET_KEYS, 'inside', 'keeps', 'beside'];
 const ID = /^[A-Za-z0-9_-]+$/; // no dot: `view.item` is how a text names an item
 const LEAST_KEPT = 0.5;
+const LEAST_PAIR = 0.2; // one of two sheets beside each other may be much the narrower
 
 const die = (message) => { throw new DesignError(`scene: ${message}`); };
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -34,9 +35,10 @@ function item(value, view, where, context) {
   sheet(value, ITEM_KEYS, where, context);
   const at = `'${value.id}' of ${where}`;
   const { keeps, beside, inside } = value;
-  if (view.form !== 'steps' && (keeps !== undefined || beside !== undefined)) die(`${at}: keeps and beside are for steps`);
-  if (keeps !== undefined && !(typeof keeps === 'number' && keeps >= LEAST_KEPT && keeps <= 1)) {
-    die(`${at}: keeps is a share from ${LEAST_KEPT} to 1`);
+  const next = view.items[view.items.indexOf(value) + 1];
+  const least = beside || next?.beside ? LEAST_PAIR : LEAST_KEPT;
+  if (keeps !== undefined && !(typeof keeps === 'number' && keeps >= least && keeps <= 1)) {
+    die(`${at}: keeps is a share from ${least} to 1`);
   }
   if (beside !== undefined && typeof beside !== 'boolean') die(`${at}: beside is true or false`);
   if (inside !== undefined && !Array.isArray(inside)) die(`${at}: inside is a list of sheets`);
@@ -73,19 +75,22 @@ function checkView(view, { parts, processes, marks, seen, layout }) {
   if (!Array.isArray(view.items) || !view.items.length) die(`${where} needs items`);
   const context = { marks, taken: new Set() };
   view.items.forEach((entry) => item(entry, view, where, context));
+  if (view.part !== undefined && view.part !== 'shut') die(`${where}: part is shut, or is left out`);
   if (view.items[0].beside) die(`${where}: the first item has none before it to stand beside`);
   checkBack(view, where);
 }
 
 const PLACES = ['above', 'right', 'left'];
 
-/** `layout.VIEW.at` with `why`: the one place a design may say where something stands. */
+/** `layout.VIEW.at` or `.gap`, with `why`: where a view may say where it stands, or how far apart its sheets. */
 function checkLayout(layout, views) {
   keys(layout, views.map((view) => view.id), 'layout');
   for (const [id, entry] of Object.entries(layout)) {
     const where = `layout of '${id}'`;
-    keys(entry, ['at', 'why'], where);
-    if (!PLACES.includes(entry.at)) die(`${where}: at is ${PLACES.join(', ')}`);
+    keys(entry, ['at', 'gap', 'why'], where);
+    if (entry.at === undefined && entry.gap === undefined) die(`${where}: at or gap is needed`);
+    if (entry.at !== undefined && !PLACES.includes(entry.at)) die(`${where}: at is ${PLACES.join(', ')}`);
+    if (entry.gap !== undefined && !(entry.gap >= 0 && entry.gap <= 200)) die(`${where}: gap is a number from 0 to 200`);
     if (typeof entry.why !== 'string' || !entry.why.trim()) die(`${where} needs why`);
   }
 }

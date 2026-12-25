@@ -5,6 +5,8 @@ import { splitLit } from './asked.js';
 export const LIMITS = {
   items: 8, pairs: 1, lit: 3, insides: 2, sheets: 4, name: 28, high: 420, wide: 390, // wide: what a 390 px window frames at 9.5 px or more
 };
+// A stack of the turning view has its names further out and its sheets further apart.
+export const TURNED_LIMITS = { high: 460, wide: 460 };
 export const VIEWS = {
   items: `has more than ${LIMITS.items} items`,
   pairs: `has more than ${LIMITS.pairs} pair of items beside each other`,
