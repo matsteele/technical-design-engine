@@ -456,6 +456,10 @@ a new lift. `check` warns where the part and its base have the same `state`.
 hidden, unless it is about something the stop shows (in `view`, `lit` or `open`; for a line's word, either
 end). That one fails `cut`: widen the frame with `picture.box`, or add the part to `view`.
 
+`lit` also takes a line by its name, `from>to`, and a view of gates by its id; `view` takes those too. Under an
+opened view `picture.keep` lists parts that stay, pale, where they would be left out, and `picture.narrow` lists
+the parts and opened views a phone's frame (under 768 px) holds in place of the wide one.
+
 **`states.json`**: the saved state behind each `[[...]]`: `exists`, `in-progress` or `not-started`.
 
     {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1", "title": "Write the export", "read": "24 Dec 2026"}}

@@ -97,8 +97,8 @@ function renderSection(context, section, file, trail) {
 
 /** A section's picture as the sheet and the checks read it. */
 function stopOf(section, names) {
-  const { view = 'all', lit = [], open = [], lift = [], box } = section.picture;
-  return { id: section.id, title: section.title, view, lit, open, lift, box, names };
+  const { view = 'all', lit = [], open = [], lift = [], keep, narrow, box } = section.picture;
+  return { id: section.id, title: section.title, view, lit, open, lift, keep, narrow, box, names };
 }
 
 /** Neighbouring points and questions share one list. */

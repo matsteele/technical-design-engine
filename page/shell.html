@@ -162,10 +162,12 @@ function light(svg, stop) {
     g.classList.toggle("lifted", (stop.lift || []).includes(g.dataset.part));
     g.style.visibility = covered.includes(g.dataset.part) ? "hidden" : "";
   });
+  $$("[data-gates]", svg).forEach(g => g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.gates)));
   $$("[data-file]", svg).forEach(g => g.style.display = (stop.lit || []).includes(g.dataset.file) ? "" : "none");
   $$("[data-from] > path.way", svg).forEach(way => {           // a path surface, where both ends are lit
     const {from, to} = way.parentElement.dataset;
-    way.classList.toggle("on", [from, ...to.split(" ")].every(id => (stop.lit || []).includes(id)));
+    const lit = stop.lit || [], ends = to.split(" ");             // lit by its own name, or both its ends
+    way.classList.toggle("on", ends.some(end => lit.includes(`${from}>${end}`)) || [from, ...ends].every(id => lit.includes(id)));
   });
   rest(svg, stop);
 }

@@ -109,7 +109,8 @@ function marks(stop, before, drawing) {
   const found = [];
   if (before && state(stop) === state(before)) found.push('repeats the stop before');
   const used = [...stop.names, ...stop.lit, ...stop.open, ...(stop.lift ?? []), ...(stop.view === 'all' ? [] : stop.view)];
-  const unknown = [...new Set(used)].filter((id) => !drawing.parts.has(id) && !drawing.views.has(id) && !itemOf(drawing, id)?.item);
+  const unknown = [...new Set(used)].filter((id) => !drawing.parts.has(id) && !drawing.views.has(id) && !drawing.flows.has(id)
+    && !itemOf(drawing, id)?.item);
   found.push(...unknown.map((id) => `unknown part: ${id}`));
   found.push(...stop.names.filter((id) => drawing.parts.has(id) && !shown(stop, id, drawing))
     .map((id) => `not shown: ${id}`));
@@ -125,8 +126,8 @@ function picture(stop, drawing) {
   if (levels) root.attrs.set('data-levels', '');
   root.attrs.delete('width');
   root.attrs.delete('height');
-  const { view, lit, open, lift } = stop;
-  root.attrs.set('data-stop', JSON.stringify({ view, lit, open, lift }));
+  const { view, lit, open, lift, keep } = stop;
+  root.attrs.set('data-stop', JSON.stringify({ view, lit, open, lift, keep }));
   root.attrs.set('data-whole', JSON.stringify(drawing.whole));
   const covered = coveredParts(stop, drawing);
   const ended = opensMade(stop, drawing);
@@ -173,7 +174,8 @@ function showSet(view, name, stop) {
 function showWay(line, stop) {
   const way = line.children.find((child) => typeof child !== 'string' && child.attrs.get('class') === 'way');
   const ends = [line.attrs.get('data-from'), ...(line.attrs.get('data-to') ?? '').split(' ')];
-  if (way && ends.every((id) => stop.lit.includes(id))) way.attrs.set('class', 'way on');
+  const named = ends.slice(1).some((to) => stop.lit.includes(`${ends[0]}>${to}`));
+  if (way && (named || ends.every((id) => stop.lit.includes(id)))) way.attrs.set('class', 'way on');
 }
 
 function applyStop(node, stop, covered) {
@@ -182,6 +184,7 @@ function applyStop(node, stop, covered) {
   if (href) node.attrs.set('href', `#${stop.id}-${href.slice(1)}`);
   if (node.attrs.has('data-from')) showWay(node, stop);
   if (stop.lit.includes(node.attrs.get('data-file'))) node.attrs.delete('style');
+  if (stop.lit.includes(node.attrs.get('data-gates'))) node.attrs.set('class', 'gates lit');
   const id = node.attrs.get('id');
   if (id === undefined) return;
   const [kind, name] = [id.slice(0, 5), id.slice(5)];

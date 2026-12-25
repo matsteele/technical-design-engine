@@ -1,0 +1,56 @@
+// The words a stop's picture may use beyond view and lit, a flow lit by its own name, and a mark on a process.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadScene } from '../src/load.js';
+import { allMarks } from '../src/marks.js';
+import { renderScene } from '../src/scene.js';
+import { edit, read, run, sampleDesign } from './support.js';
+
+const crop = new Function(`${readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8')}\nreturn { restFrame };`)();
+
+test('a mark on a process is drawn on its plate', () => {
+  const part = (id, place) => ({ id, name: id, place, order: 1 });
+  const scene = (mark) => ({
+    parts: [part('desk', 'built'), part('stand', 'bench')],
+    processes: [{ id: 'mend', name: 'Mend', uses: ['stand'], to: 'desk', ...mark }],
+  });
+  const draw = (mark) => renderScene(loadScene(scene(mark), [], allMarks({})), { look: 'perspective' }, []);
+  const marked = (svg) => svg.split('id="part-mend"')[1].split('</g></g>')[0];
+  assert.ok(marked(draw({ mark: 'tool' })).includes('class="art'));
+  assert.ok(!marked(draw({})).includes('class="art'));
+  assert.throws(() => loadScene(scene({ mark: 'nothing-such' }), [], allMarks({})), /neither built in/);
+});
+
+test('a stop may name what stays, what a phone holds, a flow and a flow among its view', () => {
+  const folder = sampleDesign();
+  const [{ from, to }] = JSON.parse(read(folder, 'scene.json')).flows;
+  edit(folder, 'design.json', (config) => { config.look = 'perspective'; });
+  edit(folder, 'text.json', (data) => {
+    data.sections[0].picture = {
+      view: ['export-job', `${from}>${to}`], lit: [`${from}>${to}`], keep: ['worker'], narrow: ['export-job'],
+    };
+  });
+  const built = run(['build', folder]);
+  assert.equal(built.status, 0, built.stderr);
+  const page = read(folder, 'page.html');
+  assert.match(page, /&#34;keep&#34;:\[&#34;worker&#34;\]/);
+  assert.equal(run(['sheet', folder]).status, 0);
+  assert.match(read(folder, 'made/sheet.html'), /class="way on"/);
+
+  edit(folder, 'text.json', (data) => { data.sections[0].picture.narrow = ['no-such']; });
+  assert.match(run(['build', folder]).stderr, /'narrow': 'no-such' is no part or view/);
+});
+
+test('on a phone the frame holds what narrow lists, the opened view over its part', () => {
+  const boxes = { 'open-a': '0 0 100 50', 'part-a': '500 500 10 10', 'part-b': '200 0 40 40' };
+  const drawing = {
+    querySelector: (selector) => {
+      const box = boxes[/id="([^"]+)"/.exec(selector)[1]];
+      return box ? { dataset: { box } } : null;
+    },
+  };
+  const stop = { view: 'all', narrow: ['a', 'b'] };
+  assert.deepEqual(crop.restFrame(drawing, stop, [stop], [0, 0, 900, 900], [390, 400], true).frame, [-16, -16, 272, 82]);
+  assert.deepEqual(crop.restFrame(drawing, stop, [stop], [0, 0, 900, 900], [1400, 900], false).frame, [0, 0, 900, 900]);
+});

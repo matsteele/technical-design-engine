@@ -13,7 +13,8 @@ export function itemOf(drawing, name) {
 
 /** What is wrong with a name a text gives: a part, or an item of a view. Null when nothing is. */
 function unknown(drawing, name) {
-  if (drawing.parts.has(name) || drawing.files?.has(name)) return null;
+  if (drawing.parts.has(name) || drawing.files?.has(name) || drawing.flows?.has(name)) return null;
+  if (drawing.views.get(name)?.with) return null; // gates, shut on their flow
   const found = itemOf(drawing, name);
   if (!found) return `'${name}' is not in the drawing`;
   return found.item ? null : `'${name.slice(found.view.length + 1)}' is not an item of view '${found.view}'`;
@@ -23,7 +24,7 @@ function litFaults(drawing, stop, where) {
   return stop.lit.flatMap((name) => {
     const wrong = unknown(drawing, name);
     if (wrong) return [`${where}: ${wrong}`];
-    const found = itemOf(drawing, name);
+    const found = drawing.views.get(name)?.with ? null : itemOf(drawing, name);
     return found && !stop.open.includes(found.view) ? [`${where}: lights '${name}' but does not open '${found.view}'`] : [];
   });
 }
@@ -41,7 +42,15 @@ export function missingParts({ drawing, requirements }, refs) {
   for (const stop of refs.stops) {
     const where = `section '${stop.id}', picture`;
     for (const part of stop.view === 'all' ? [] : stop.view) {
-      if (!drawing.parts.has(part)) missing.push(`${where}: '${part}' is not in the drawing`);
+      if (![drawing.parts, drawing.views, drawing.flows].some((known) => known?.has(part))) {
+        missing.push(`${where}: '${part}' is not in the drawing`);
+      }
+    }
+    for (const id of stop.keep ?? []) {
+      if (!drawing.parts.has(id)) missing.push(`${where}, 'keep': '${id}' is not in the drawing`);
+    }
+    for (const id of stop.narrow ?? []) {
+      if (!drawing.parts.has(id) && !drawing.views.has(id)) missing.push(`${where}, 'narrow': '${id}' is no part or view`);
     }
     missing.push(...litFaults(drawing, stop, where));
     for (const view of stop.open) {

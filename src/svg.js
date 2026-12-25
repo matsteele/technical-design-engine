@@ -134,6 +134,7 @@ export function readDrawing(source) {
   const facts = new Map(); // and what a lift needs to know of it
   const texts = [];
   const files = new Set(); // the small files a stop may light, as `part.file`
+  const flows = new Set(); // every line's name, `from>to`
   let count = 0;
   let levels; // where the names of the layers start, in a drawing that has them
   for (const node of elements(root)) {
@@ -142,6 +143,7 @@ export function readDrawing(source) {
       texts.push(...node.children.filter((child) => typeof child === 'string' && child.trim()));
     }
     if (node.attrs.get('class') === 'levels') levels = Number(node.attrs.get('data-left'));
+    for (const to of (node.attrs.get('data-to') ?? '').split(' ').filter(Boolean)) flows.add(`${node.attrs.get('data-from')}>${to}`);
     if (node.attrs.has('data-file')) files.add(node.attrs.get('data-file'));
     const id = node.attrs.get('id');
     if (id === undefined) continue;
@@ -161,7 +163,7 @@ export function readDrawing(source) {
   }
   if (!parts.size) fail('it has no part- group');
   const turned = classes.includes(TURNING);
-  return { svg: serialize(completeViews(root, parts, views)), look: turned, turned, levels, parts, ends, files, places, facts, views: viewFacts(views), texts, count };
+  return { svg: serialize(completeViews(root, parts, views)), look: turned, turned, levels, parts, ends, files, flows, places, facts, views: viewFacts(views), texts, count };
 }
 
 /** A part's state; a plate's legs; a liftable part's rise and base. */

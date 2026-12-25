@@ -4,6 +4,9 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- A stop's picture may say `keep` (parts that stay beside an opened view) and `narrow` (what a phone's frame
+  holds). `lit` and `view` take a line's name, `from>to`. A process may carry its own `mark`.
+
 - Under 768 px an opened view leaves out the names of what a stop does not light, and no name of it is drawn under
   9 px.
 
