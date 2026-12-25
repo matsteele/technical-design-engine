@@ -168,7 +168,7 @@ gets its own explorable estimate early.
 `init` writes a sample, and the engine's README shows every file.
 
 - **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
-  not use), `names` (capitals that need no glossary entry), `moved` and `font` (a WOFF2 file of the
+  not use; give a pattern an example it `catches`), `names` (capitals that need no glossary entry, and none that has one), `moved` and `font` (a WOFF2 file of the
   design's own, 400 KB in all).
 - **`must_keep`** in `design.json` names sections and questions that must go on existing unless `moved` names them,
   and **`require`** the fields that may not be empty, with exceptions and their reasons. The engine's README shows both.

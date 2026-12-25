@@ -178,8 +178,11 @@ function checkPoints({ refs }) {
 
 function checkAcronyms(context) {
   const strings = visibleStrings(context).filter((entry) => !entry.code).map((entry) => entry.text);
-  const known = [...(context.design.glossary?.keys() ?? []), ...(context.design.config.names ?? [])];
-  return result(strings.length, 'strings', [], unknownShortForms(strings, known));
+  const terms = [...(context.design.glossary?.keys() ?? [])];
+  const names = context.design.config.names ?? [];
+  const twice = names.filter((name) => terms.includes(name))
+    .map((name) => `'${name}' is in 'names' and in glossary.json: it is a name or a term to explain, not both`);
+  return result(strings.length, 'strings', twice, unknownShortForms(strings, [...terms, ...names]));
 }
 
 // name, what it needs, whether looking at nothing fails, the check

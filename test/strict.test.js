@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edit, read, run, sampleDesign } from './support.js';
+import { edit, read, run, sampleDesign, write } from './support.js';
 
 /** The sample checked with `config` added to design.json and `points` to its third section. */
 function checked(config, points = []) {
@@ -77,4 +77,19 @@ test('an excused warning stays a warning, and an exception that excuses none fai
 test('an unknown name under `fail` lists the known ones', () => {
   assert.match(checked({ fail: ['words'] }).stderr, /no warning is named 'words'; the names are schema, parts, [a-z, ]*acronyms/);
   assert.match(checked({ fail: [{ check: 'points', except: [{ text: 'a' }] }] }).stderr, /'fail' takes names/);
+});
+
+test('a pattern that misses its own example fails, and a term is not both a name and a glossary entry', () => {
+  const folder = sampleDesign();
+  edit(folder, 'design.json', (config) => ({ ...config, ban: [{ pattern: '\\bv\\d+\\b', catches: 'the v2 format' }] }));
+  run(['build', folder]);
+  assert.match(run(['check', folder]).stdout, /pass {4}words/);
+  edit(folder, 'design.json', (config) => ({
+    ...config, names: ['API'], ban: [{ pattern: 'v\\d+', case: true, catches: 'V2' }],
+  }));
+  write(folder, 'glossary.json', JSON.stringify({ API: 'application programming interface' }));
+  const { stdout, status } = run(['check', folder]);
+  assert.equal(status, 1);
+  assert.match(stdout, /does not catch its example "V2"/);
+  assert.match(stdout, /'API' is in 'names' and in glossary\.json/);
 });

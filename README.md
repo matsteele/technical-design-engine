@@ -32,7 +32,7 @@ In Scroll the address follows the reader: once the page rests, it holds the stop
 where it is the page's own, so a copied address shares that stop. It adds nothing to the history.
 Also optional: `moved` (below), `font` (below), `look` (below), `levels` (below), `flat` (draw the scene flat), `ban` (more words the page may
 not use, below), `fail` (below), `names` (words with two capitals in a row that need no glossary entry, such as
-`"names": ["API"]`), `live` (below) and `x`.
+`"names": ["API"]`; a term may not also be in `glossary.json`), `live` (below) and `x`.
 
 **Strict checks, with no code.** `ban` takes plain words and phrases, and patterns:
 
@@ -40,7 +40,8 @@ not use, below), `fail` (below), `names` (words with two capitals in a row that 
                         "except": [{"at": "data/p-format", "text": "the v2 format", "why": "the format's own name"}]}]
 
 A pattern is a JavaScript regular expression with the `u` flag, read over each whole string; `"case": true` makes it
-tell capitals apart. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
+tell capitals apart. `"catches"` holds an example the pattern must catch, so that a
+pattern that stopped matching fails. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
 `at` (or `design.json`, `glossary.json`, `requirements.json` or `drawing`).
 
 `"fail"` names warnings of the engine that fail the check in this design: `schema`, `parts`, `requirements`, `frames`,
