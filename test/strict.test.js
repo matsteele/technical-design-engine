@@ -95,3 +95,10 @@ test('the title of a state in use is read, and an exception can name states.json
   assert.match(found, /states\.json, '[^']+': 'v14' in/);
   assert.ok(!titled([excused('states.json', 'v14')]).some((line) => line.includes("'v14'")));
 });
+
+test('a pattern that does not finish fails the check, naming the string it stuck on', () => {
+  const found = words([{ pattern: '(a+)+$' }], [{ text: `${'a'.repeat(38)}!` }]);
+  assert.equal(found.status, 'fail');
+  assert.equal(found.failures.length, 1);
+  assert.match(found.failures[0], /the pattern '\(a\+\)\+\$' did not finish in 2 s at .*"a{38}!"/);
+});

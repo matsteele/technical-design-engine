@@ -39,7 +39,7 @@ not use, below), `fail` (below), `names` (words with two capitals in a row that 
     "ban": ["analyst", {"pattern": "\\bv\\d+\\b", "why": "no version numbers",
                         "except": [{"at": "data/p-format", "text": "the v2 format", "why": "the format's own name"}]}]
 
-A pattern is a JavaScript regular expression with the `u` flag, read over each whole string; `"case": true` makes it
+A pattern is a JavaScript regular expression with the `u` flag, read over each whole string, in 2 s at most; `"case": true` makes it
 tell capitals apart. The title of a state in `states.json` is read too; a title that `live` fetches cannot be. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
 `at` (or `design.json`, `glossary.json`, `requirements.json` or `drawing`).
 
