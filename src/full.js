@@ -18,6 +18,7 @@ export const MESSAGES = {
   hover: 'hover stresses a part the picture does not show',
   console: 'console error',
   names: 'name of an opened view under 11 px at 1440 or 9 px at 390',
+  wider: 'name wider than its part in the design\'s font (shorten the name, or use a narrower font)',
   unfinished: 'the page script did not finish',
 };
 export const BROWSER_CHECKS = ['cut', 'overlap', 'sideways', 'stops', 'hover', 'console', 'names'];
@@ -29,8 +30,8 @@ const NOUNS = {
 /** Failures found, each with the windows it was found in. */
 function collector() {
   const checks = Object.fromEntries(BROWSER_CHECKS.map((name) => [name, { looked: 0, found: new Map() }]));
-  const fail = (name, detail, where) => {
-    const key = `${MESSAGES[name]}: ${detail}`;
+  const fail = (name, detail, where, message = name) => {
+    const key = `${MESSAGES[message]}: ${detail}`;
     checks[name].found.set(key, (checks[name].found.get(key) ?? new Set()).add(where));
   };
   const results = () => BROWSER_CHECKS.map((name) => {
@@ -43,7 +44,7 @@ function collector() {
 
 function takeReading(into, reading, size, width) {
   const { checks, fail } = into;
-  for (const { where, looked, cut, overlap, stops, names } of reading.pictures) {
+  for (const { where, looked, cut, overlap, stops, names, wider } of reading.pictures) {
     if (NAMES_AT.includes(width)) {
       checks.names.looked += names.looked;
       names.small.forEach((name) => fail('names', `${name} at ${where}`, size));
@@ -52,6 +53,7 @@ function takeReading(into, reading, size, width) {
     checks.overlap.looked += looked;
     checks.stops.looked += 1;
     cut.forEach((name) => fail('cut', `${name} at ${where}`, size));
+    wider.forEach((name) => fail('names', `${name} at ${where}`, size, 'wider'));
     overlap.forEach((pair) => fail('overlap', `${pair} at ${where}`, size));
     stops.forEach((id) => fail('stops', `${id} at ${where}`, size));
   }
@@ -68,6 +70,7 @@ async function lookAt(newPage, path, [width, height], reducedMotion, into) {
   const size = `${width}x${height}${reducedMotion ? ' reduced motion' : ''}`;
   const page = await newPage({ width, height, reducedMotion });
   await page.goto(path);
+  await page.evaluate('document.fonts.ready.then(() => true)');
   await page.evaluate(`new Promise((done) => setTimeout(done, ${LOADED_WAIT}))`);
   await page.evaluate(`(${installProbe})(${JSON.stringify(MESSAGES)})`);
   let found;

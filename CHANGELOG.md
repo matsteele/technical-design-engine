@@ -15,6 +15,8 @@ Nothing to change in a design. `page.html` differs, so build again.
 - A divider between text and drawing that the reader can drag, kept in their browser.
 - A click on a part of the drawing goes to the nearest point about it.
 - `"moved"` in `design.json`: an old address leads to the new one.
+- `"font"` in `design.json`: the design's own WOFF2 font, embedded in the page and the drawing on it. `check --full`
+  fails a name that such a font makes wider than its part.
 
 ## 0.5.0
 

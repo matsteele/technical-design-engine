@@ -162,7 +162,8 @@ gets its own explorable estimate early.
 `init` writes a sample, and the engine's README shows every file.
 
 - **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
-  not use) and `names` (capitals that need no glossary entry).
+  not use), `names` (capitals that need no glossary entry), `moved` and `font` (a WOFF2 file of the
+  design's own, 400 KB in all).
 - **A text file** is `{"sections": [...]}`. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what

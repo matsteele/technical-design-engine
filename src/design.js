@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { loadLive } from './addons.js';
 import { askedOfViews, liftedParts } from './asked.js';
 import { DesignError, loadConfig, parseJson, readSource } from './config.js';
+import { loadFont } from './fonts.js';
 import { readFrames } from './frames.js';
 import { allMarks } from './marks.js';
 import { loadScene } from './load.js';
@@ -16,7 +17,7 @@ import { readDrawing } from './svg.js';
 export function loadDesign(folder) {
   const design = {
     folder, config: loadConfig(folder), files: [], theme: '', views: [], viewFaults: [],
-    states: new Map(), requirements: null, glossary: null, live: null, frames: new Map(),
+    states: new Map(), requirements: null, glossary: null, live: null, frames: new Map(), font: [],
     errors: { schema: [], svg: [] }, warnings: [], sources: 1,
   };
   const attempt = (kind, work) => {
@@ -34,6 +35,7 @@ export function loadDesign(folder) {
   attempt('schema', () => loadTheme(design));
   attempt('schema', () => { design.live = loadLive(folder, design.config); });
   attempt('schema', () => { design.frames = readFrames(folder); });
+  attempt('schema', () => { design.font = loadFont(folder, design.config); });
   loadDrawing(design, attempt);
   return design;
 }

@@ -203,6 +203,15 @@
     $$("#filter button").forEach(b => b.addEventListener("click", mark));
   }
 
+  /* A font of the design's own arrives after the pictures were measured, so they are measured again */
+  if (source && $('meta[name="design-font"]')) {
+    document.fonts.ready.then(() => {
+      stills.forEach(([svg, stop]) => fit(svg.parentElement, stop));
+      if (!current || !stage.firstChild) return;
+      cropNames($("svg", stage), current, viewBox(current, $("svg", stage)), home);
+    });
+  }
+
   addEventListener("scroll", update, {passive: true});
   new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
   update();

@@ -30,6 +30,13 @@ capitals in a row that need no glossary entry, such as `"names": ["API"]`), `liv
 `moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
 `#old-address`, or `#scroll-old-address`, goes to the new one. A target that does not exist fails the build.
 
+`font` is the design's own font, embedded in the page: `"font": {"file": "fonts/x.woff2", "name": "Inter",
+"weight": "400 700"}`, or a list of these for more weights; the first name is the page's font. The files are WOFF2,
+inside the design folder, 400 KB in all. The drawing places and sizes its boxes from a table of Helvetica's letter
+widths, which the font does not change: in a wider font a name can run past its part, meet another name or be cut.
+`check --full` measures the names as the font draws them: `cut` and `overlap` as always, and `names` also fails a
+name that runs past its part in this font and would not in Helvetica. Shorten the name or take a narrower font.
+
 **`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.
 
     {"sections": [{"id": "overview", "title": "Overview", "picture": {"lit": ["export-job"]},
