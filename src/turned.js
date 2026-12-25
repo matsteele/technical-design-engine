@@ -1,4 +1,5 @@
 // The turning view: a design with "look": "perspective", as a building seen in perspective from one place.
+import { f1 } from './fmt.js';
 import { escape } from './kit.js';
 import { levelNames } from './levels.js';
 import { colouredState } from './opened.js';
@@ -8,33 +9,66 @@ import { artStyle } from './kit.js';
 import {
   FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame, keyArt, keyed,
 } from './scene.js';
+import { carry } from './settled.js';
 import { settle } from './turned-clear.js';
 import { paint } from './turned-paint.js';
 import { LOOK_STYLE, VIEW_STYLE } from './views.js';
 import { SHAPE_STYLE } from './shapes.js';
 
-/** The SVG text of a loaded scene under the turning view, at `strength` 1 (closed) or 0 (settled). */
+/**
+ * The SVG text of a loaded scene under the turning view: closed, with its settled numbers on the elements. A
+ * `strength` asked for, from 1 (closed) to 0 (settled), gives the one drawing at it instead.
+ */
 export function renderTurned(scene, options, warnings) {
-  const { asked = {}, lifts = [], faults = [], strength = 1, levels = false } = options;
+  const { asked = {}, lifts = [], faults = [], strength, levels = false } = options;
   const found = settle(scene, lifts);
   const { words } = found;
   warnings.push(...found.warnings, ...words.warnings);
-  const picture = paint(found, strength, words.at(paint(found, strength).model));
-  const { context, shown, floor, camera } = found;
-  // An opened view is drawn settled, at today's size, on the place its part has in this picture.
-  const projectFor = (node) => {
-    const middle = [(node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1];
-    const [there, settled] = [strength, 0].map((s) => camera.at(...middle, s));
-    return (x, y, z = 0) => camera.at(x, y, z, 0).map((value, i) => value + there[i] - settled[i]);
+  const pictureAt = (s) => paint(found, s, words.at(paint(found, s).model));
+  // An opened view is drawn settled, at today's size, on the place its part has in the picture at strength `s`.
+  const viewsAt = (s, state) => {
+    const { context } = found;
+    const projectFor = (node) => {
+      const [x, y] = offsetOf(found.camera, node, s);
+      return (px, py, pz = 0) => found.camera.at(px, py, pz, 0).map((value, i) => value + [x, y][i]);
+    };
+    return drawViews(scene, context.nodes, pictureAt(s), {
+      asked, faults: state === 'shut' ? [] : faults, flat: false, projectFor, state, signs: !colouredState(options.theme), turned: true,
+    });
   };
-  const views = drawViews(scene, context.nodes, picture, {
-    asked, faults, flat: false, projectFor, signs: !colouredState(options.theme), turned: true,
+  if (strength !== undefined) {
+    return turnedSvg(scene, found, { s: strength, picture: pictureAt(strength), views: viewsAt(strength), levels });
+  }
+  // A view stands where its part ends up, in both drawings: shut in the closed one, carried there as the part moves.
+  const [closed, settled] = [1, 0].map((s) => turnedSvg(scene, found, {
+    s, picture: pictureAt(s), views: carried(found, viewsAt(0, s ? 'shut' : 'open'), s), levels,
+  }));
+  return carry(closed, settled);
+}
+
+/** How far a part stands from where it settles, on the screen, at strength `s`. */
+function offsetOf(camera, node, s) {
+  const middle = [(node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1];
+  const [there, settled] = [s, 0].map((value) => camera.at(...middle, value));
+  return there.map((value, i) => value - settled[i]);
+}
+
+/** The views, each moved as far as its part stands from where it settles at strength `s`. */
+function carried({ camera, context }, views, s) {
+  return views.map((view) => {
+    const [x, y] = offsetOf(camera, context.nodes.get(/data-part="([^"]*)"/.exec(view)[1]), s);
+    return view.replace(' class="view"', ` class="view" transform="translate(${f1(x)} ${f1(y)})"`);
   });
-  const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((s) => s.mark)));
+}
+
+/** One drawing of the stage `found`: its picture at one strength, under its opened views. */
+function turnedSvg(scene, found, { s, picture, views, levels }) {
+  const { shown, floor, camera } = found;
+  const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((sheet) => sheet.mark)));
   const shaped = shown.some((node) => node.form || node.file);
   const art = shaped || shown.some((node) => node.mark) || (views.length && sheetMarks);
   const lid = shown.some((node) => node.place === 'process');
-  const project = (x, y, z = 0) => camera.at(x, y, z, strength);
+  const project = (x, y, z = 0) => camera.at(x, y, z, s);
   const { states, marks } = keyed(scene, shown, picture.shapes, false);
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
     views.length && VIEW_STYLE, art && artStyle([...picture.out, ...views].join('') + keyArt(marks)), turnedStyle(),

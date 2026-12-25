@@ -252,9 +252,11 @@ function nameAtOf(node) {
 /** The open stack at one place, one set for each lit set. */
 function stackAt(view, part, side, options, names) {
   const sets = new Map([[], ...options.sets].map((lit) => [[...lit].sort().join(' '), lit]));
-  const at = (shift) => [...sets].map(([key, lit]) => ({
-    key, ...stackPictures(view, part, lit, { ...options, side, shift, names }).open,
-  }));
+  // Where it stands is settled by the open picture, whichever of the two is drawn.
+  const at = (shift) => [...sets].map(([key, lit]) => {
+    const pictures = stackPictures(view, part, lit, { ...options, side, shift, names });
+    return { key, points: pictures.open.points, svg: pictures[options.state ?? 'open'].svg };
+  });
   let drawn = at(0);
   if (side !== 'above') {
     const [left, , right] = bounds(drawn.flatMap((set) => set.points));

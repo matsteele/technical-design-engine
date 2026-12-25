@@ -16,7 +16,7 @@ function shop() {
     sections[2].picture = { view: ['till', 'cards'] };
     sections[3].picture = { lit: ['job-sheet'], lift: ['job-sheet'] };
   });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective', levels: true }));
   for (const command of ['build', 'sheet']) {
     const result = run([command, folder]);
     assert.equal(result.status, 0, result.stderr);
@@ -26,12 +26,12 @@ function shop() {
 
 test('one name for each layer, top to bottom, apart and left of every part', () => {
   const drawing = read(shop(), 'made/drawing.svg');
-  const group = /<g class="levels" data-left="([^"]*)">([\s\S]*?)<\/g>/.exec(drawing);
-  const names = [...group[2].matchAll(/<text x="([^"]*)" y="([^"]*)">([^<]*)<\/text>/g)];
-  assert.deepEqual(names.map((m) => m[3]), ['Outside', 'Process', 'The design', 'What it stands on', 'People']);
+  const group = /<g class="levels" data-left="([^"]*)"[^>]*>([\s\S]*?)<\/g>/.exec(drawing);
+  const names = [...group[2].matchAll(/<text x="([^"]*)" y="([^"]*)"[^>]*>([^<]*)<\/text>/g)];
+  assert.deepEqual(names.map((m) => m[3]), ['Process', 'Outside', 'The design', 'What it stands on', 'People']);
   names.slice(1).forEach((name, i) => assert.ok(name[2] - names[i][2] >= 19));
   const leftmost = Math.min(...[...drawing.matchAll(/data-box="(-?\d+) /g)].map((m) => Number(m[1])));
-  const ends = [...group[2].matchAll(/x2="([^"]*)"/g)].map((m) => Number(m[1]));
+  const ends = [...group[2].matchAll(/ x2="([^"]*)"/g)].map((m) => Number(m[1]));
   assert.ok(ends.every((end, i) => end > Number(names[i][1])) && Number(group[1]) < leftmost);
 });
 

@@ -1,23 +1,12 @@
-// The layers look: what a drawing gets when design.json says "look": "layers". White is context, grey is ground,
-// one pale fill is the design at rest, its routes and what a stop touches that is not new, the strong fill is the
-// stop's subject, the accent is what passes between levels. The style is written into the drawing; a design file never names a colour.
+// The look of the turning view, "look": "perspective". The style is written into the drawing; a design file
+// never names a colour.
 import { LEVEL_SIZE } from './levels.js';
 import { SHEET_FILLS, openedStyle, restStyle } from './opened.js';
 
-export const LOOK = 'layers';
 /** The turning view: a building in perspective. */
 export const TURNING = 'perspective';
-export const LOOKS = [LOOK, TURNING];
+export const LOOKS = [TURNING];
 
-/** The properties the look adds: [light, dark]. A theme.css may set them again. */
-export const FILLS = {
-  '--path': ['#cfe6ea', '#24444a'],
-  '--subject-top': ['#a9d3da', '#2a6570'],
-  '--subject-front': ['#8fc6cf', '#255a64'],
-  '--subject-side': ['#6fb0bb', '#1f4c55'],
-};
-
-const fill = (name) => `var(${name},${FILLS[name][0]})`;
 const INK = 'var(--ink,#23272b)';
 const PAPER = 'var(--paper,#fff)';
 const ACCENT = 'var(--lit,#c25a00)';
@@ -31,44 +20,6 @@ const each = (places, make) => places.map(make).join(',');
 
 const WORK = ['[data-place=built]', '[data-place=own]'];
 const SUBJECT = [...WORK, '[data-place=process]'];
-
-function parts(P) {
-  const [own, faces] = [ownOf(P), facesOf(P)];
-  return [
-  `${own('[data-place]')}{stroke:${INK};stroke-width:.9}`,
-  `${faces('[data-place]', ['top', 'front', 'side', 'figure'])}{fill:${PAPER}}`,
-  `${P} .slab .top{fill:var(--slab-top,#e6e3dc)} ${P} .slab .front{fill:var(--slab-front,#d6d2c8)}`,
-  `${P} .slab .side{fill:var(--slab-side,#c3bfb4)}`,
-  `${each(SUBJECT, (part) => faces(part, ['top']))}{fill:${fill('--path')}}`,
-  `${P} .proc .top{fill-opacity:1}`,
-  `${each(WORK, (part) => own(part, ['polygon']))}{stroke-width:1.3}`,
-  `${own('.main', ['polygon'])},${own('.lit')}{stroke-width:1.8}`,
-  // What a stop lights. The work and a plate are its subject, strong on every face. Ground and context are there
-  // already: they take the pale fill, on the top only.
-  `${faces('[data-place].lit', ['top'])}{fill:${fill('--path')}}`,
-  `${each(SUBJECT, (part) => faces(`${part}.lit`, ['top']))}{fill:${fill('--subject-top')}}`,
-  `${each(SUBJECT, (part) => faces(`${part}.lit`, ['front']))}{fill:${fill('--subject-front')}}`,
-  `${each(SUBJECT, (part) => faces(`${part}.lit`, ['side']))}{fill:${fill('--subject-side')}}`,
-  // The path surface: the stretch of a line a stop talks about.
-  `${P} .way{display:none;fill:none;stroke:${fill('--path')};stroke-width:16;stroke-linejoin:round}`,
-  `${P} .way.on{display:inline}`,
-  `${P} .floor{stroke:${INK};stroke-width:.9}`,
-  `${P} .leg line{stroke:${INK};stroke-width:.9}`,
-  `${P} .leg.headed line{stroke:${ACCENT};stroke-width:1.6} ${P} .headed .head{fill:${ACCENT}}`,
-  ];
-}
-
-function views(P) {
-  const LIT_ITEM = `${P} g.view .lit-item`;
-  return [
-  `${P} g.view .item>polygon{fill:${PAPER};stroke:${INK};stroke-width:.9}`,
-  `${LIT_ITEM}>polygon{stroke:${INK};stroke-width:1.8}`,
-  `${LIT_ITEM}>.top{fill:${fill('--subject-top')}} ${LIT_ITEM}>.front{fill:${fill('--subject-front')}}`,
-  `${LIT_ITEM}>.side{fill:${fill('--subject-side')}}`,
-  `${LIT_ITEM} g.art *{stroke:${INK}} ${LIT_ITEM} g.art .paper{fill:${PAPER}}`,
-  `${LIT_ITEM} g.art .soft{fill:${fill('--subject-side')}} ${LIT_ITEM} g.art .ink{fill:${INK}}`,
-  ];
-}
 
 // A lift: the body moves by a class on its part; the footprint and ties are there only then.
 const lift = (P) => [
@@ -90,8 +41,7 @@ const levels = (P) => [
 // Last, so that it wins: hovering the text outlines a part as it does without the look.
 const hover = (P) => `${ownOf(P)('.lit-hover')},${P} g.view .lit-hover>polygon{stroke:${ACCENT};stroke-width:3}`;
 
-const style = (P, own, opened = views(P)) => [...own, ...opened, ...lift(P), ...levels(P), hover(P)].join('\n');
-export const layersStyle = () => style('.drawing.layers', parts('.drawing.layers'));
+const style = (P, own, opened) => [...own, ...opened, ...lift(P), ...levels(P), hover(P)].join('\n');
 
 // The turning view. Light comes from the upper left front: a top is the lightest face, a front is paper, the side
 // that runs back is the shade. What a stop lights takes a stronger tint on every face, and a heavier outline.
@@ -147,7 +97,10 @@ export const turnedStyle = () => {
 const root = (fills, mode) => `:root{${Object.entries(fills).map(([name, values]) => `${name}:${values[mode]}`).join(';')}}`;
 
 /** What a page with the look adds to its own style, ahead of the design's theme. */
-export function pageStyle(look = LOOK) {
-  const fills = look === TURNING ? { ...TURNED_FILLS, '--mark': SHEET_FILLS['--mark'] } : FILLS;
-  return `${root(fills, 0)}\n@media (prefers-color-scheme:dark){${root(fills, 1)}}\n`;
+export function pageStyle() {
+  const fills = { ...TURNED_FILLS, '--mark': SHEET_FILLS['--mark'] };
+  // Beside the text, the page's clock times an opened view: no fade of the style's own.
+  const view = '#stage .drawing.perspective g[data-made]';
+  return `${root(fills, 0)}\n@media (prefers-color-scheme:dark){${root(fills, 1)}}\n`
+    + `${view},${view} text{transition:none;animation:none}\n`;
 }

@@ -29,7 +29,6 @@ export function covered({ solids, names, strokes }) {
 export function stage(scene, lifts, push) {
   const warnings = [];
   const context = layout(scene, false, warnings, true, push);
-  context.look = true;
   raiseLifted(context, lifts);
   context.between = [];
   const shown = shownIn(context);

@@ -134,7 +134,7 @@ export function installProbe(messages) {
       const by = mark.dataset.turnBy.split(' ');
       const subjects = (stop.lit || []).filter((id) => svg.querySelector(`[data-part="${id}"][data-place="process"]`));
       const due = Boolean(moving && subjects.length && subjects.every((id) => by.includes(id)));
-      const plays = mark.getAnimations().length > 0;
+      const plays = mark.hasAttribute('data-turning');
       if (plays === due) return [];
       return [`'${mark.dataset.turn}' ${plays ? 'turns' : 'stands still'}`];
     });
@@ -199,12 +199,13 @@ export function installProbe(messages) {
   const readings = () => !document.querySelector('#modes').hidden;
   const frameNow = (svg) => svg.getAttribute('viewBox').split(' ').map(Number);
   const frameIs = (svg, stop) => frameNow(svg).every((v, i) => Math.abs(v - viewBox(stop, svg)[i]) < 0.01);
-  const stageShows = (stage, stop) => stage.dataset.stop === stop.id && frameIs(stage.querySelector('svg'), stop);
+  // `data-rest` is on the stage while its clock is still.
+  const stageShows = (stage, stop) => stage.dataset.stop === stop.id && stage.hasAttribute('data-rest')
+    && frameIs(stage.querySelector('svg'), stop);
 
   /** Names fade in and out as the camera moves: what is on show is read once that is over. */
   function faded(stage) {
     const running = stage.getAnimations({ subtree: true })
-      .filter((animation) => animation.effect.getTiming().iterations !== Infinity) // a turning mark never ends
       .map((animation) => animation.finished.catch(() => {}));
     return Promise.race([Promise.all(running), new Promise((done) => setTimeout(done, SETTLE_WITHIN))]);
   }

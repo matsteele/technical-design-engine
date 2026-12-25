@@ -170,7 +170,7 @@ is about does nothing. In Scan, a still too small to read opens larger instead.
 | `parts` | Required: a list with at least one part |
 | `flows`, `processes` | Optional lists |
 | `views`, `layout` | Optional: opened views, and where one stands (below) |
-| `focus` | The id of the one part drawn darker (with the layers look, with a heavier line) |
+| `focus` | The id of the one part drawn darker (under the look, with a heavier line) |
 
 A part:
 
@@ -313,12 +313,12 @@ the sheet and in the drawing on its own. The `motion` check of `check --full` ho
 **Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
 part stays a box, or you draw the view by hand.
 
-**The layers look.** `"look": "layers"` in `design.json` draws the same scene with one fill for each meaning.
-`init` writes it; take the key out for the plain look. Without it the drawing is byte for byte as before; any other value is an error. No coordinate moves. With
-`flat` it is ignored, with a warning, and so is `lift`. A hand-made `drawing.svg` has the look it was drawn with (the class
-`layers` on its `<svg>`), and only the lifts it was drawn with.
+**The look.** `"look": "perspective"` in `design.json` draws the scene as a building seen from one place. It is the
+one look: take the key out for the plain drawing, which `init` writes. Any other value is an error, and so is
+`"layers"`, which was removed in 0.6. With `flat` the look is ignored, with a warning, and so is `lift`. A hand-made
+`drawing.svg` has the look it was drawn with (the class `perspective` on its `<svg>`), and only the lifts it was
+drawn with; one drawn with the removed look builds plain, with a warning to draw it again.
 
-**The turning view (being built).** `"look": "perspective"` draws the scene as a building seen from one place.
 The layout is its own: names are painted on the fronts of their boxes, a box grows taller for a longer name, a plate
 is a beam, and boxes are moved apart until no name is covered, both as the drawing stands closed and as it settles
 when a part opens. The `ground` check reads it settled.
@@ -329,6 +329,14 @@ closed `steps` view a chain of nodes along its top. A `contrast` check holds the
 neighbours runs from the side of one front to the next, and a routed line is solved as the drawing settles.
 Every floating word is tied to a place on its own line or plate and is clear in both views. The names of the levels
 are drawn only with `"levels": true`.
+Its drawing is the closed building. Each element that changes where a stop opens something also carries the number
+it ends at, as `data-s-` and the attribute's name (and `data-box0` for a box). A still of such a stop, in the page and
+in the sheet of stops, shows that end.
+
+In Scroll one clock moves it. A stop that opens something turns the building flat while its view comes on, and names
+come last. Leaving runs the same way back, faster. A new stop on the way turns the movement round from where it is. A
+link, a jump of more than one stop, reduced motion and `?motion=off` show the end at once. The stage carries
+`data-rest` while nothing moves, and the times are one table, `MOVE`, in the page's script.
 
 **An opened view** in the turning view is drawn in its own teal: `theme.css` may set `--sheet-top`, `--sheet-side`,
 `--sheet-quiet`, `--mark`, `--mark-soft` and `--mark-wash`. State is ink, a ring for in progress and a dash for not
@@ -380,20 +388,6 @@ foot of a round shape, and the people are one size on the screen, that of the mi
 
 A part may also hold a small file in versions, `"file": {"versions": 3, "mark": "list"}` (2 to 5). It is drawn over
 the part, the newest on top with the mark, only at a stop that lights it, as `"lit": ["part-id.file"]`.
-
-| Drawn | Read from |
-|---|---|
-| Fill at rest | `place`: `base` grey, `built` and `own` and a plate a pale top, `behind` and `front` white |
-| Strong fill | the stop's subject: every face of a lit part of the row and of a lit plate |
-| Pale top | a lit base or context part (there already), with a heavier line; its other faces stay |
-| Outline | `state`, as before: dashed is `not-started`. `focus` is a heavier line |
-| Surface under a line | a line whose two ends are both lit; not a line from plate to plate |
-| Accent | a leg that carries a head |
-| Layer names, left of the drawing | the places present, at a stop that frames the whole drawing with nothing open or lifted, where they are 9 px or more |
-| What may lift | a `built` part with `extends` |
-
-A lift's footprint takes the base's own top colour. The colours are `--path` (pale), `--subject-top`, `--subject-front` and `--subject-side` (strong), which a
-`theme.css` may set; white, grey and the accent are `--paper`, the `--slab-*` three and `--lit`.
 
 **A lift.** `"picture": {"lit": ["export-job", "worker"], "lift": ["export-job"]}` raises the part off its base,
 by its height up to 0.6 of its drawn depth and at least 24, over its footprint and three dotted ties. The row's

@@ -8,10 +8,9 @@ import { drawScene, loadDesign, readMarks, textsOf } from './design.js';
 import { fontStyle } from './fonts.js';
 import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
-import { LOOK, TURNING, pageStyle } from './look.js';
+import { pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
 import { houseGuards } from './house.js';
-import { turnStyle } from './motion.js';
 import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
@@ -75,13 +74,13 @@ export function renderPage(design) {
   const head = { states, requirements, refs, section: '', where: 'design.json', at: 'design.json', seen: null };
   for (const list of [refs.visible, refs.read]) list.push({ text: title, where: 'design.json', at: 'design.json' });
   const opening = inline(head, lede);
-  const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
+  const shipped = (name) => readFileSync(join(ENGINE_ROOT, 'page', name), 'utf8').replaceAll('\r\n', '\n');
+  // The stage's one clock, in the script before anything moves it.
+  const source = shipped('shell.html').replace('/* CLOCK */', () => shipped('move.js').trimEnd());
   const uses = { framesUsed: used.length > 0, stated: refs.states.length > 0, trailed: refs.trails.length > 0 };
   const added = extended(source, extras(design.live, uses));
-  const looked = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
-  const turning = turnStyle(design.drawing.svg, refs.stops);
-  const turned = turning ? extended(looked, { style: turning }) : looked;
-  const shell = design.font.length ? extended(turned, { style: fontStyle(design.font) }) : turned;
+  const looked = design.drawing.turned ? extended(added, { style: pageStyle() }) : added;
+  const shell = design.font.length ? extended(looked, { style: fontStyle(design.font) }) : looked;
   const html = fill(shell, {
     policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live,
       design.font.length > 0),

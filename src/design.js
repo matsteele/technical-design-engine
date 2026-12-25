@@ -91,6 +91,9 @@ function loadDrawing(design, attempt) {
   });
   if (design.drawingSource === undefined) return;
   attempt('svg', () => { design.drawing = readDrawing(design.drawingSource); });
+  if (!name.endsWith('.json') && /<svg[^>]*\sclass="[^"]*\blayers\b/.test(design.drawingSource)) {
+    design.warnings.push(`${name}: drawn with the "layers" look, which was removed: draw it again`);
+  }
 }
 
 function loadStates(design) {

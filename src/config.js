@@ -135,7 +135,8 @@ function checkKeys(config) {
   if (config.live !== undefined && !isLive(config.live)) fail(`'live' must be a file name, {"addon": "...", "server": "..."} or `
     + `{"file": "...", "host": "https://tracker.example/path"}`);
   if (config.look !== undefined && !LOOKS.includes(config.look)) {
-    fail(`'look' must be ${LOOKS.map((look) => `"${look}"`).join(' or ')}`);
+    const gone = config.look === 'layers' ? ': the "layers" look was removed, so use "perspective" or take the key out' : '';
+    fail(`'look' must be ${LOOKS.map((look) => `"${look}"`).join(' or ')}${gone}`);
   }
   if (config.opens !== undefined && !READINGS.includes(config.opens)) fail("'opens' must be \"scan\" or \"scroll\"");
 }

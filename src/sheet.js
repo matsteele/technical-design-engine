@@ -45,13 +45,18 @@ ${cells.join('\n')}
 // The page's own framing rule, read from the file the page embeds.
 const { stopFrame } = new Function(`${cropSource()}\nreturn { stopFrame };`)();
 
+const opensMade = (stop, { views }) => stop.open.some((name) => views.get(name)?.made);
+
+/** The box of a part as the stop ends: the settled one where the stop opens something. */
+const partBox = (stop, id, drawing) => (opensMade(stop, drawing) && drawing.ends?.get(id)) || drawing.parts.get(id);
+
 /** The drawing as the rule reads it: the box of each part and opened view, as `querySelector` would find them. */
-const boxesOf = ({ parts, views, facts, levels }) => ({
+const boxesOf = (stop, drawing, { parts, views, facts, levels } = drawing) => ({
   querySelector(selector) {
     if (selector === 'g.levels') return levels === undefined ? null : { dataset: { left: levels } };
     const [, kind, name] = /id="(part|open)-([^"]+)"/.exec(selector);
     const view = kind === 'open' ? views.get(name) : undefined;
-    const box = kind === 'open' ? view?.box : parts.get(name);
+    const box = kind === 'open' ? view?.box : parts.has(name) && partBox(stop, name, drawing);
     if (!box || (selector.includes('[data-made]') && !view?.made)) return null;
     return { dataset: { box: box.join(' '), part: view?.part, lift: kind === 'part' ? facts.get(name).up : undefined } };
   },
@@ -60,7 +65,7 @@ const boxesOf = ({ parts, views, facts, levels }) => ({
 /** The frame of a stop, as the page frames its still on a desktop window. */
 function frameOf(stop, drawing) {
   const view = stop.view === 'all' ? 'all' : stop.view.length ? stop.view : undefined;
-  return stopFrame(boxesOf(drawing), { ...stop, view }, drawing.stops, drawing.whole, STILL_ROOM, false);
+  return stopFrame(boxesOf(stop, drawing), { ...stop, view }, drawing.stops, drawing.whole, STILL_ROOM, false);
 }
 
 const openedParts = (stop, { views }) => stop.open.map((view) => views.get(view)?.part ?? view);
@@ -75,7 +80,7 @@ function shown(stop, id, drawing) {
   if (!stop.lit.includes(id) && !openedParts(stop, drawing).includes(id)) return false;
   if (stop.view === 'all' && !stop.box) return true;
   const [x, y, w, h] = frameOf(stop, drawing).frame;
-  const [px, py, pw, ph] = drawing.parts.get(id);
+  const [px, py, pw, ph] = partBox(stop, id, drawing);
   return x <= px + pw / 2 && px + pw / 2 <= x + w && y <= py + ph / 2 && py + ph / 2 <= y + h;
 }
 
@@ -124,7 +129,11 @@ function picture(stop, drawing) {
   root.attrs.set('data-stop', JSON.stringify({ view, lit, open, lift }));
   root.attrs.set('data-whole', JSON.stringify(drawing.whole));
   const covered = coveredParts(stop, drawing);
-  for (const node of elements(root)) applyStop(node, stop, covered);
+  const ended = opensMade(stop, drawing);
+  for (const node of elements(root)) {
+    if (ended) settleElement(node);
+    applyStop(node, stop, covered);
+  }
   applyRest(root, stop, drawing);
   return serialize(root);
 }
@@ -138,6 +147,14 @@ function applyRest(root, stop, drawing) {
   if (rest) root.attrs.set('data-rest', rest);
   for (const node of elements(root)) {
     if (made.includes(node.attrs.get('data-part'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());
+  }
+}
+
+/** The settled numbers of an element, put on it: see src/settled.js. */
+function settleElement({ attrs }) {
+  for (const [name, value] of [...attrs]) {
+    if (name.startsWith('data-s-')) attrs.set(name.slice(7), value);
+    if (name === 'data-box0') attrs.set('data-box', value);
   }
 }
 
