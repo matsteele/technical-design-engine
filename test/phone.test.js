@@ -63,3 +63,18 @@ test('at 390 a drawing too small to read opens larger on a tap, and its names ar
     assert.equal(await wide.evaluate("document.querySelector('#stage').classList.contains('zoom')"), false);
   },
 ));
+
+test('at 390 the names of a view on its way out keep their size', { skip }, () => withChrome(async (newPage) => {
+  const page = await newPage({ width: 390, height: 844 });
+  await page.goto(join(shop(), 'page.html'), '#scroll/billed');
+  const sizes = "[...document.querySelectorAll('#stage g[id=stage-open-bill] text')].map((t) => getComputedStyle(t).fontSize).join()";
+  await until(page, "document.querySelector('#stage').hasAttribute('data-rest')");
+  const before = await page.evaluate(sizes);
+  assert.equal(await page.evaluate("document.querySelector('#stage').dataset.stop"), 'billed');
+  // Read in the frame after the stage has turned to the next stop, while the boards are still leaving.
+  const after = await page.evaluate(`document.getElementById('money').scrollIntoView({ behavior: 'instant' });
+    new Promise((done) => { const look = () => document.querySelector('#stage').dataset.stop === 'money'
+      ? done(${sizes}) : requestAnimationFrame(look); look(); })`);
+  assert.ok(before);
+  assert.equal(after, before);
+}));
