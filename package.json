@@ -1,6 +1,8 @@
 {
   "name": "technical-design-engine",
-  "version": "0.4.1",
+  "version": "0.5.0",
+  "license": "MIT",
+  "repository": "github:matsteele/technical-design-engine",
   "private": true,
   "type": "module",
   "bin": "./technical-design-engine.js",

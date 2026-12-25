@@ -19,7 +19,7 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 
 **`design.json`**: what to read.
 
-    {"engine": "0.4.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
+    {"engine": "0.5.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
 `opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
@@ -177,7 +177,7 @@ A colour, a screen coordinate, text, or the name of a built-in mark is an error.
 part stays a box, or you draw the view by hand.
 
 **The layers look.** `"look": "layers"` in `design.json` draws the same scene with one fill for each meaning.
-Without it the drawing is byte for byte as before; any other value is an error. No coordinate moves. With
+`init` writes it; take the key out for the plain look. Without it the drawing is byte for byte as before; any other value is an error. No coordinate moves. With
 `flat` it is ignored, with a warning, and so is `lift`. A hand-made `drawing.svg` has the look it was drawn with (the class
 `layers` on its `<svg>`), and only the lifts it was drawn with.
 
@@ -313,3 +313,7 @@ Then ask Claude to design something, or type `/technical-design`.
 
 An organization's own rules go in `.designs/house.md` in its repository, or in your own
 `~/.claude/technical-design/house.md`. Nothing in this package names one.
+
+## Licence
+
+MIT. See `LICENSE`.

@@ -161,7 +161,7 @@ decider approved after seeing it is kept unless they say otherwise.
 
 For `full`. A stop often carries more than one idea: what is there, what is new, what crosses
 it, what is handed on. The layers look gives each its own form: `"look": "layers"` in
-`design.json`.
+`design.json`. `init` turns it on; add it by hand to a design made before 0.5.0.
 
 **First name the ideas in the stop**, as a short list, before drawing. Most stops have two or
 three. A stop with five is two stops.

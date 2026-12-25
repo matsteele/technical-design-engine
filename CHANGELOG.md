@@ -2,7 +2,7 @@
 
 Each version says what a design must change to move up to it.
 
-## Unreleased
+## 0.5.0
 
 Nothing to change in a design: without the new keys the drawing is byte for byte as before. `page.html` and
 `made/sheet.html` differ, because their script changed, so build again. `check` prints one more line, `lift`.
@@ -10,7 +10,9 @@ Nothing to change in a design: without the new keys the drawing is byte for byte
 - `"look": "layers"` in `design.json`: one fill for each meaning, a surface under a line whose ends a stop
   lights, the accent on legs that carry a head, and the names of the layers at the left margin.
 - `"lift": ["part"]` on a stop's picture, with the look: the part rises off the base it extends.
+- `init` writes `"look": "layers"`, so a new design starts with it. A design you have keeps its look.
 - A new check, `lift`.
+- The licence is MIT.
 - Fixed: a page opened straight at a Scroll stop that opens a view threw and never finished loading.
 
 ## 0.4.1
