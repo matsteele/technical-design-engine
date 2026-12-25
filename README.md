@@ -32,7 +32,7 @@ In Scroll the address follows the reader: once the page rests, it holds the stop
 where it is the page's own, so a copied address shares that stop. It adds nothing to the history.
 Also optional: `moved` (below), `font` (below), `look` (below), `levels` (below), `flat` (draw the scene flat), `ban` (more words the page may
 not use, below), `fail` (below), `names` (words with two capitals in a row that need no glossary entry, such as
-`"names": ["API"]`), `checks` (below), `live` (below) and `x`.
+`"names": ["API"]`), `live` (below) and `x`.
 
 **Strict checks, with no code.** `ban` takes plain words and phrases, and patterns:
 
@@ -49,22 +49,6 @@ as `{"check": "points", "except": [{"text": "'p-format'", "why": "a list of thre
 warning's line.
 
 Every exception needs its `why`, and one that no longer excuses anything fails, so the list cannot go stale.
-
-**A design's own checks.** `"checks": ["checks/owners.js"]` names ES modules inside the design folder. `check`
-runs them after its own, in the order named; `build` and the other commands never do. **They are programs, with all
-the rights of whoever runs `check`: run `check` only on a design you trust.** Each exports one function:
-
-    export default async ({ folder, design, page }) => ({
-      looked: 4,
-      findings: [{ where: 'text.json, owners', says: 'no owner is named' }],
-    });
-
-`folder` is the design folder's full path. `design` is what was loaded: `config`, `files` (each `{name, data}`),
-`drawing`, `states`, `requirements` and `glossary`. `page` is `{html, refs}`, the build of the current sources.
-`looked` is how many things the check read, and `findings` what is wrong with them, each a `where` and a `says`
-string. A finding fails. So does a `looked` of zero or none, since a check that looked at nothing has not passed, and
-a module that is missing, throws, or returns anything else. `build` says that they were not run. Without a page to look at, they are not run. A module that wants another program calls it
-itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it says so), name it `.mjs`.
 
 **Guards: the repository's own commands.** `.designs/house.md`, the file of the house's rules, names them in a
 block named `guards`, a list in JSON:

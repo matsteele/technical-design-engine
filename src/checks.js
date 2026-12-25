@@ -9,7 +9,6 @@ import { groundFaults } from './ground.js';
 import { publish as certify, withdraw } from './guards.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { houseGuards } from './house.js';
-import { ownChecks } from './own.js';
 import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
@@ -236,12 +235,11 @@ function checkDesign(folder) {
   });
   const x = {};
   for (const { key } of context.refs?.x ?? []) x[key] = (x[key] ?? 0) + 1;
-  const given = { folder, design, page };
-  return { results: strictly(results, design.config.fail), x, given, html: page && !design.errors.svg.length ? page.html : null };
+  return { results: strictly(results, design.config.fail), x, html: page && !design.errors.svg.length ? page.html : null };
 }
 
 function format({ name, status, looked, noun, failures, warnings }) {
-  const count = status === 'not run' || looked === undefined ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
+  const count = status === 'not run' ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
   return [
     `${status.padEnd(8)}${name.padEnd(12)} ${count}`.trimEnd(),
     ...[...failures, ...warnings].map((message) => `          ${message}`),
@@ -264,12 +262,11 @@ export async function runCheck(folder, { full: asked, publish } = {}, find = fin
   const full = asked || publish;
   const chrome = full ? find() : null;
   if (full && !chrome) throw new CallError(`${publish ? '--publish' : '--full'} needs Chrome: set CHROME_PATH to its program`);
-  const { results, x, given, html } = checkDesign(folder);
+  const { results, x, html } = checkDesign(folder);
   // Nothing to build: the browser checks are not run.
   const inBrowser = full && html ? await checkPage(html, { chrome }) : null;
   const notRun = inBrowser ? [] : BROWSER_CHECKS;
-  const own = await ownChecks(given.design.config.checks ?? [], given);
-  const all = [...results, ...(inBrowser ?? []), ...own];
+  const all = [...results, ...(inBrowser ?? [])];
   const found = Object.entries(x).map(([key, count]) => `${key} ${count}`).join(', ');
   const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`,
     ...(publish ? [] : guardsNotRun(folder))];

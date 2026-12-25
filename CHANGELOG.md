@@ -35,9 +35,6 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
 - `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
   that scans for numbers cannot match one by chance.
-- `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
-  They are programs, so run `check` only on a design you trust. `build` never runs them, and
-  says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
 - Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
   full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
 - `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.

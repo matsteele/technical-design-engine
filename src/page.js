@@ -132,8 +132,6 @@ export function runBuild(folder) {
   const { design, html } = buildDesign(folder);
   const notice = versionNotice(design.config);
   if (notice) report([notice]);
-  const own = design.config.checks?.length;
-  if (own) report([`not run by build: the design's own checks (${own}); 'check' runs them`]);
   reportGuards(folder);
   // A drawing the design keeps itself is not copied over what `draw` wrote.
   if (design.config.drawing.endsWith('.json')) writeInside(folder, 'made/drawing.svg', design.drawingSource);
