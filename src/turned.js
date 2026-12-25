@@ -1,6 +1,7 @@
 // The turning view: a design with "look": "perspective", as a building seen in perspective from one place.
 import { escape } from './kit.js';
 import { levelNames } from './levels.js';
+import { colouredState } from './opened.js';
 import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
 import { ART_STYLE } from './kit.js';
@@ -26,7 +27,9 @@ export function renderTurned(scene, options, warnings) {
     const [there, settled] = [strength, 0].map((s) => camera.at(...middle, s));
     return (x, y, z = 0) => camera.at(x, y, z, 0).map((value, i) => value + there[i] - settled[i]);
   };
-  const views = drawViews(scene, context.nodes, picture, { asked, faults, flat: false, projectFor });
+  const views = drawViews(scene, context.nodes, picture, {
+    asked, faults, flat: false, projectFor, signs: !colouredState(options.theme),
+  });
   const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((s) => s.mark)));
   const shaped = shown.some((node) => node.form || node.file);
   const art = shaped || shown.some((node) => node.mark) || (views.length && sheetMarks);

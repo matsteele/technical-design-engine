@@ -2,6 +2,7 @@
 // one pale fill is the design at rest, its routes and what a stop touches that is not new, the strong fill is the
 // stop's subject, the accent is what passes between levels. The style is written into the drawing; a design file never names a colour.
 import { LEVEL_SIZE } from './levels.js';
+import { SHEET_FILLS, openedStyle, restStyle } from './opened.js';
 
 export const LOOK = 'layers';
 /** The turning view: a building in perspective. */
@@ -89,7 +90,7 @@ const levels = (P) => [
 // Last, so that it wins: hovering the text outlines a part as it does without the look.
 const hover = (P) => `${ownOf(P)('.lit-hover')},${P} g.view .lit-hover>polygon{stroke:${ACCENT};stroke-width:3}`;
 
-const style = (P, own) => [...own, ...views(P), ...lift(P), ...levels(P), hover(P)].join('\n');
+const style = (P, own, opened = views(P)) => [...own, ...opened, ...lift(P), ...levels(P), hover(P)].join('\n');
 export const layersStyle = () => style('.drawing.layers', parts('.drawing.layers'));
 
 // The turning view. Light comes from the upper left front: a top is the lightest face, a front is paper, the side
@@ -100,6 +101,7 @@ export const TURNED_FILLS = {
   '--rest-top': ['#e4f0f2', '#213a3f'], '--rest-front': ['#fff', '#1b1e21'], '--rest-side': ['#cfe3e7', '#15292d'],
   '--subject-top': ['#b4d8df', '#37707b'], '--subject-front': ['#d3e8ec', '#2b5963'], '--subject-side': ['#8abcc7', '#1f4851'],
   '--path': ['#b4d8df', '#37707b'], '--floor': ['#f8f8f5', '#1f2326'], '--floor-edge': ['#3b4140', '#8a9290'],
+  ...Object.fromEntries(Object.entries(SHEET_FILLS).filter(([name]) => name !== '--mark')), // a line, not a surface
 };
 /** Outlines: context and ground, the design, the focus, and what a stop lights. */
 export const WEIGHTS = { context: 0.9, work: 1.3, focus: 1.6, subject: 2.2 };
@@ -134,12 +136,15 @@ function turnedParts(P) {
     `${P} .leg.headed line{stroke:${ACCENT};stroke-width:1.6} ${P} .headed .head{fill:${ACCENT}}`,
   ];
 }
-export const turnedStyle = () => style('.drawing.perspective', turnedParts('.drawing.perspective'));
+export const turnedStyle = () => {
+  const P = '.drawing.perspective';
+  return style(P, turnedParts(P), [openedStyle(P), restStyle(P)]);
+};
 
 const root = (fills, mode) => `:root{${Object.entries(fills).map(([name, values]) => `${name}:${values[mode]}`).join(';')}}`;
 
 /** What a page with the look adds to its own style, ahead of the design's theme. */
 export function pageStyle(look = LOOK) {
-  const fills = look === TURNING ? TURNED_FILLS : FILLS;
+  const fills = look === TURNING ? { ...TURNED_FILLS, '--mark': SHEET_FILLS['--mark'] } : FILLS;
   return `${root(fills, 0)}\n@media (prefers-color-scheme:dark){${root(fills, 1)}}\n`;
 }

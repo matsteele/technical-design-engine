@@ -55,16 +55,16 @@ function sheetShape({ x0, x1, y0, y1, z }, project) {
 const nameSize = (sheet, any) => (any && !sheet.lit ? DIM_SIZE : LIT_SIZE);
 
 /** The name of a sheet, in the column on its side, level with the middle of the sheet. */
-function sheetName(sheet, any, columns, project) {
+function sheetName(sheet, any, columns, project, signs) {
   if (!sheet.item.name) return { svg: '', points: [] };
   const size = nameSize(sheet, any);
   const y = project(0, (sheet.y0 + sheet.y1) / 2, sheet.z + THICK / 2)[1];
   const left = sheet.side === 'left';
   const x = left ? columns.left : columns.right;
-  const wide = width(sheet.item.name, size, size === LIT_SIZE) + (sheet.item.state === 'in-progress' ? 14 : 0);
+  const wide = width(sheet.item.name, size, size === LIT_SIZE) + (signs && sheet.item.state === 'in-progress' ? 14 : 0);
   const from = left ? x - wide : x;
   const classes = [left ? 'left' : '', size === DIM_SIZE ? FAINT : ''].filter(Boolean).join(' ');
-  const circle = sheet.item.state === 'in-progress'
+  const circle = signs && sheet.item.state === 'in-progress'
     ? `<circle class="mark" cx="${f1(left ? from + 5 : x + 5)}" cy="${f1(y)}" r="4.5"/>` : '';
   const textX = !left && circle ? x + 14 : x;
   return {
@@ -152,13 +152,13 @@ function tiesToPart(part, lowest, side, project) {
 }
 
 /** One lit set: its sheets with their marks and names, the arrows and the ties. */
-function tiltedSet(view, anchor, lit, marks, { part, side, project }) {
+function tiltedSet(view, anchor, lit, marks, { part, side, project, signs = true }) {
   const sheets = stackSheets(view, anchor, lit);
   const columns = columnsOf(view, sheets, project);
   const points = [];
   const items = sheets.map((sheet) => {
     const shape = sheetShape(sheet, project);
-    const name = sheetName(sheet, lit.length > 0, columns, project);
+    const name = sheetName(sheet, lit.length > 0, columns, project, signs);
     const top = topFace({ ...sheet, z: sheet.z + THICK }, project);
     const mark = sheet.open && sheet.item.mark ? drawMark(top, marks[sheet.item.mark]) : '';
     points.push(...shape.points, ...name.points);
@@ -203,10 +203,10 @@ function flatSet(view, anchor, lit) {
 }
 
 /** The sets of a view from one anchor, and the box of their sheets and names on the screen. */
-function drawSets(view, anchor, { sets, marks, flat, part, side, project }) {
+function drawSets(view, anchor, { sets, marks, flat, part, side, project, signs }) {
   const distinct = new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]));
   const drawn = [...distinct].map(([key, lit]) => ({
-    key, ...(flat ? flatSet(view, anchor, lit) : tiltedSet(view, anchor, lit, marks, { part, side, project })),
+    key, ...(flat ? flatSet(view, anchor, lit) : tiltedSet(view, anchor, lit, marks, { part, side, project, signs })),
   }));
   return { drawn, box: bounds(drawn.flatMap((set) => set.points)) };
 }

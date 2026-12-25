@@ -286,6 +286,12 @@ neighbours runs from the side of one front to the next, and a routed line is sol
 Every floating word is tied to a place on its own line or plate and is clear in both views. The names of the levels
 are drawn only with `"levels": true`.
 
+**An opened view** in the turning view is drawn in its own teal: `theme.css` may set `--sheet-top`, `--sheet-side`,
+`--sheet-quiet`, `--mark`, `--mark-soft` and `--mark-wash`. State is ink, a ring for in progress and a dash for not
+started. A theme that sets `--state` colours the outline instead, and the sheets carry no ring. What stands round
+the subject of a stop fades: far where a view is open (names further), less where the stop lights a line or one part,
+not at all where the stop shows the whole building.
+
 **Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
 
 | `shape` | Drawn |

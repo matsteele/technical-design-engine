@@ -7,6 +7,7 @@ import { DesignError, ENGINE_ROOT } from './config.js';
 import { loadDesign } from './design.js';
 import { f0 } from './fmt.js';
 import { escapeHtml, tokenize } from './inline.js';
+import { restOf } from './opened.js';
 import { itemOf } from './refs.js';
 import { report, stopsOnErrors, writeInside } from './page.js';
 import { elements, parse, serialize } from './svg.js';
@@ -122,7 +123,20 @@ function picture(stop, drawing) {
   root.attrs.set('data-whole', JSON.stringify(drawing.whole));
   const covered = coveredParts(stop, drawing);
   for (const node of elements(root)) applyStop(node, stop, covered);
+  applyRest(root, stop, drawing);
   return serialize(root);
+}
+
+/** The surroundings fade as the page fades them: see restOf. */
+function applyRest(root, stop, drawing) {
+  if (!drawing.turned) return;
+  const made = stop.open.filter((id) => drawing.views.get(id)?.made).map((id) => drawing.views.get(id).part);
+  const lines = [...elements(root)].some((node) => node.attrs.get('class') === 'way on');
+  const rest = restOf(stop, { opened: made.length > 0, lines });
+  if (rest) root.attrs.set('data-rest', rest);
+  for (const node of elements(root)) {
+    if (made.includes(node.attrs.get('data-part'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());
+  }
 }
 
 /** A made view shows the set of the items the stop lights, or the one where none is lit. */

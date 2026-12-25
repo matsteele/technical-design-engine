@@ -1,0 +1,91 @@
+// The look of an opened view and of what stands round it, in one place. Lengths and type are units of the drawing.
+
+/** Opacity of the surroundings, by what the stop shows, and of their names on top of that. */
+export const REST = { open: 0.13, path: 0.4, subject: 0.5 };
+export const REST_NAME = 0.5; // open: names at half of the surroundings' own opacity
+export const PATH_NAME = '#3b4140';
+export const REST_MS = 800;
+
+export const SHEET_LINE = 1.44;
+export const SHEET_INNER = 0.75;
+export const SHEET_QUIET_LINE = 0.92;
+export const MARK_LINE = 0.8;
+export const LINK_LINE = 1.5;
+export const NAME_SIZE = 14.5;
+export const INNER_SIZE = 13;
+export const QUIET_SIZE = 11.5;
+export const HALO = 5;
+export const NAME_OFF = 34; // right of the part's right edge
+export const LEADER = 0.6;
+export const DOT = 1.5;
+export const TIE = { wide: 0.7, dash: '1 3.5' };
+export const OVERSHOOT = 5; // hairlines past a lit sheet's corners
+export const PHONE = 767; // px: below it a frame is narrow, and hairlines are left out
+
+/** The colours of the sheets, light and dark. A theme.css may set them again. */
+export const SHEET_FILLS = {
+  '--sheet-top': ['#f1f8f9', '#1f3a40'], '--sheet-side': ['#dcecef', '#182e33'], '--sheet-quiet': ['#f4f6f6', '#202427'],
+  '--mark': ['#008096', '#6cc3d2'], '--mark-soft': ['#cfe6ea', '#2b5963'], '--mark-wash': ['#e3f1f4', '#21383d'],
+};
+
+/** Whether a theme gives state a colour of its own: the sheets then carry no sign of their own. */
+export const colouredState = (theme = '') => /--state\s*:/.test(theme);
+
+/**
+ * How the surroundings stand at a stop: 'open' while a made view is open, else for a part of the building
+ * 'path' where the stop lights a line and 'subject' where it lights a part, else '' (nothing fades).
+ */
+export function restOf({ view, lit = [] }, { opened, lines }) {
+  if (opened) return 'open';
+  if (!view || view === 'all' || !view.length) return '';
+  if (lines) return 'path';
+  return lit.length ? 'subject' : '';
+}
+
+const fill = (name) => `var(${name},${SHEET_FILLS[name][0]})`;
+const INK = 'var(--ink,#23272b)';
+const PAPER = 'var(--paper,#fff)';
+const STATE = 'var(--state,var(--ink,#23272b))';
+
+/** The opened view in the drawing under `P`. */
+export function openedStyle(P) {
+  const view = `${P} g.view`;
+  const item = `${view} .item`;
+  const lit = `${view} .lit-item`;
+  return [
+    `${item}>polygon{fill:${PAPER};stroke:${INK};stroke-width:${SHEET_QUIET_LINE}}`,
+    `${item}>.side{fill:${fill('--sheet-quiet')}}`,
+    `${lit}>polygon{stroke:${INK};stroke-width:${SHEET_LINE}}`,
+    `${lit}>.top,${lit}>.front{fill:${fill('--sheet-top')}} ${lit}>.side{fill:${fill('--sheet-side')}}`,
+    `${view} .item.in-progress>polygon,${view} .item.not-started>polygon{stroke:${STATE}}`,
+    `${view} .item.not-started>polygon{stroke-dasharray:5 4}`,
+    `${view} .item>.inner{fill:none;stroke-width:${SHEET_INNER}}`,
+    `${view} g.art *{stroke:var(--mark,${SHEET_FILLS['--mark'][0]});stroke-width:${MARK_LINE};fill:none}`,
+    `${view} g.art .paper{fill:${PAPER}} ${view} g.art .soft{fill:${fill('--mark-soft')}}`,
+    `${view} g.art .wash{fill:${fill('--mark-wash')}} ${view} g.art .ink{fill:var(--mark,${SHEET_FILLS['--mark'][0]})}`,
+    `${view} text{font-size:${NAME_SIZE}px;font-weight:500;stroke:${PAPER};stroke-width:${HALO}px}`,
+    `${view} text.inner-name{font-size:${INNER_SIZE}px}`,
+    `${view} text.dim{font-size:${QUIET_SIZE}px;font-weight:400;fill:var(--quiet,#6a706e)}`,
+    `${view} .leader{stroke:${INK};stroke-width:${LEADER};fill:none} ${view} .dot{fill:${INK};stroke:none}`,
+    `${view} .tie{stroke:var(--mark,${SHEET_FILLS['--mark'][0]});stroke-width:${TIE.wide};stroke-dasharray:${TIE.dash};`
+      + 'stroke-linecap:round;fill:none}',
+    `${view} .over{stroke:${INK};stroke-width:.55;fill:none}`,
+    `${view} .item.in-progress>.over,${view} .item.not-started>.over{stroke:${STATE}}`,
+    `@media (max-width:${PHONE}px){${view} .over{display:none}}`,
+    `${view} .step,${view} .link{stroke:var(--mark,${SHEET_FILLS['--mark'][0]});stroke-width:${LINK_LINE};fill:none}`,
+    `${view} polygon.head{fill:var(--mark,${SHEET_FILLS['--mark'][0]});stroke:none}`,
+  ].join('\n');
+}
+
+/** What stands round the subject of a stop, faded by the drawing's `data-rest`. */
+export function restStyle(P) {
+  const others = ':is(g,polygon,line,path,polyline):not([data-open]):not(.lit):not(.stays):not(.key):not(:has(>.way.on))';
+  const faded = (kind) => `${P}[data-rest=${kind}]>${others}`;
+  return [
+    ...Object.entries(REST).map(([kind, opacity]) => `${faded(kind)}{opacity:${opacity}}`),
+    `${faded('open')} text{opacity:${REST_NAME}}`,
+    `${faded('path')} text{fill:${PATH_NAME}}`,
+    `@media (prefers-color-scheme:dark){${faded('path')} text{fill:var(--ink,#e6e8ea)}}`,
+    `@media (prefers-reduced-motion:no-preference){${P}>*{transition:opacity ${REST_MS}ms}}`,
+  ].join('\n');
+}

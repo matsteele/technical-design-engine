@@ -36,6 +36,9 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   In the turning view a line ends on the foot of a round shape, and the people are one size on the screen.
 - `"file": {"versions": 3}` on a part of the turning view: a small file over it, shown at a stop that lights
   `part-id.file`.
+- Opened views of the turning view take a teal look of their own (`--sheet-top`, `--sheet-side`, `--sheet-quiet`,
+  `--mark`, `--mark-soft`, `--mark-wash`), a theme that sets `--state` colours state on the sheets instead of the
+  ring, and what stands round the subject of a stop fades.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
