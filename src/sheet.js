@@ -147,7 +147,8 @@ function applyRest(root, stop, drawing) {
   const rest = restOf(stop, { opened: made.length > 0, lines });
   if (rest) root.attrs.set('data-rest', rest);
   const gated = stop.open.map((id) => drawing.views.get(id)).filter((view) => view?.with);
-  const stays = [...made, ...gated.map((view) => view.with)];
+  const filed = stop.lit.filter((id) => id.endsWith('.file')).map((id) => id.slice(0, -5));
+  const stays = [...made, ...gated.map((view) => view.with), ...filed];
   for (const node of elements(root)) {
     const flow = gated.some((view) => node.attrs.get('data-from') === view.part && node.attrs.get('data-to') === view.with);
     if (flow || stays.includes(node.attrs.get('data-part'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());

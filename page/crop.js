@@ -45,6 +45,11 @@ function ownFrame(stop) {
   return stop.narrow?.length && matchMedia("(max-width:767px)").matches;
 }
 
+/* The parts a stop lights: by their own id, as the ends of a lit line `from>to`, or as the part of a lit file */
+function litParts(stop) {
+  return (stop.lit || []).flatMap(id => id.includes(">") ? id.split(">") : [id.replace(/\.file$/, "")]);
+}
+
 /* The parts a name is about: the groups it stands in, or for a line's word the ends of its line */
 function aboutIds(text) {
   const line = text.closest("[data-from], [data-ends]");         // data-ends: a hand drawing's way, as before
@@ -135,7 +140,7 @@ function clearAround(svg, stop, seen) {
   const sheets = open.flatMap(view => [...view.querySelectorAll("g.item")])
     .filter(g => g.getBoundingClientRect().width).map(g => areaOf(svg, g));
   const crossed = area => sheets.some(sheet => crossing(sheet, area));
-  const views = new Set(open.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean))), kept = new Set(stop.lit || []);
+  const views = new Set(open.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean))), kept = new Set([...(stop.lit || []), ...litParts(stop)]);
   const gone = partsAway(svg, kept, new Set(stop.keep || []), views, crossed, seen);
   const names = open.flatMap(view => [...view.querySelectorAll("text")])
     .filter(t => t.getBoundingClientRect().width).map(t => areaOf(svg, t));
@@ -239,7 +244,7 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
     .concat([...others, ...(others.length ? own : [])].map(id => box(`g[id="part-${id}"]`)).filter(Boolean));
   const partOf = name => drawing.querySelector(`g[id="open-${name}"][data-made]`)?.dataset.part;
   const sharing = stops.filter(s => (s.open || []).some(name => own.includes(partOf(name))));
-  const lit = sharing.flatMap(s => s.lit || []).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);
+  const lit = sharing.flatMap(litParts).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);
   const scale = ([, , w, h]) => Math.min(wide / w, tall / h);
   const all = frameRound(views.concat(lit), margin);
   const alone = lit.length > 0 && scale(all) * smallest < least;

@@ -85,6 +85,11 @@ export function installProbe(messages) {
     const alone = svg.hasAttribute('data-alone'); // the frame keeps to the view and its part
     const held = innerWidth < NARROW_BELOW && stop.narrow; // a phone's own frame holds only what it lists
     for (const id of stop.lit || []) {
+      const file = svg.querySelector(`[data-file="${id}"]`);
+      if (file) {
+        if (!held && !onShow(file)) missing.push(id);
+        continue;
+      }
       const gates = svg.querySelector(`g[data-gates="${id}"]`);
       if (id.includes('>') || gates) { // a line, or gates shut on one: on show wherever the frame holds its building
         const [from, to] = id.split('>');

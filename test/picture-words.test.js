@@ -9,7 +9,7 @@ import { renderScene } from '../src/scene.js';
 import { TURNED_LIMITS, viewFaults } from '../src/viewcheck.js';
 import { edit, read, run, sampleDesign } from './support.js';
 
-const crop = new Function(`${readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8')}\nreturn { restFrame };`)();
+const crop = new Function(`${readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8')}\nreturn { litParts, restFrame };`)();
 
 test('a mark on a process is drawn on its plate', () => {
   const part = (id, place) => ({ id, name: id, place, order: 1 });
@@ -70,4 +70,8 @@ test('gates lift less where they would stand on a part', () => {
   const context = { project: (x, y, z) => [x, y - z], marks: {}, lit: [] };
   const top = (lift) => Math.min(...gatesPicture(view, [[0, 0, 0], [200, 0, 0]], 'open', { ...context, lift }).points.map((p) => p[1]));
   assert.equal(top(GATE.lower.at(-1)) - top(), GATE.open.lift - GATE.lower.at(-1));
+});
+
+test('the ends of a lit line and the part of a lit file are lit for what stays', () => {
+  assert.deepEqual(crop.litParts({ lit: ['a>b', 'c.file', 'd'] }), ['a', 'b', 'c', 'd']);
 });
