@@ -181,6 +181,11 @@ function renderSubs(context, subs) {
   return `\n<ul>${items.join('\n')}</ul>`;
 }
 
+// The page writes "(suggested)" after the class "suggested"; a suggestion with a source says it in its own words.
+const suggestion = ({ suggested, source }) => (suggested ? ` class="suggested${source ? '-by' : ''}"` : '');
+const suggester = (context, { suggested, source }) => (suggested && source
+  ? ` <span style="color:var(--quiet)">(suggested by ${inline(context, source)})</span>` : '');
+
 function renderQuestion(context, question) {
   context.refs.questions.push({ options: question.options, where: context.where, text: question.question });
   const attributes = itemAttributes(context, question, question.mark ? ['input', question.mark] : ['input']);
@@ -189,11 +194,10 @@ function renderQuestion(context, question) {
   if (question.context) inside.push(`<p>${inline(context, question.context)}</p>`);
   if (question.affects) inside.push(`<p>Affects: ${inline(context, question.affects)}</p>`);
   const options = question.options.map((option) => {
-    const suggested = option.suggested ? ' class="suggested"' : '';
     const label = inline(context, option.label);
     const leads = option.leads_to ? ` ${inline(context, option.leads_to)}` : '';
     const stop = leads && !/[.?!:;]$/.test(option.label) ? '.' : '';    // the label does not run into what follows
-    return `<li${suggested}><strong>${label}${stop}</strong>${leads}</li>`;
+    return `<li${suggestion(option)}><strong>${label}${stop}</strong>${leads}${suggester(context, option)}</li>`;
   });
   inside.push(`<ol type="a">${options.join('\n')}</ol>`);
   for (const [key, name] of LABELS) {

@@ -172,7 +172,7 @@ gets its own explorable estimate early.
 | Item | Form |
 |---|---|
 | Point | `{"text", "lead"?, "id"?, "about"?, "mark"?, "source"?, "sub"?, "detail"?, "more"?}` |
-| Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "about"?, "more"?}` |
+| Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?, "source"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "about"?, "more"?}` |
 | Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}` (section 9), `{"table": {"head", "rows", "caption"?}}` |
 
 - **A point.** With no `lead`, its first sentence is the bold lead. `about` lists only parts its
@@ -181,7 +181,9 @@ gets its own explorable estimate early.
 - **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
   stops of a group: `check` fails a gap or a repeat (`steps`).
 - **A question** puts the suggested option first. `until` is the default until it is settled,
-  `settled_by` a role.
+  `settled_by` a role. The suggested option may carry
+  `source`, who or what suggested it (a role or a document, never a person). Options show closed until opened, so the
+  question's own words say what is at stake.
 - **A drawer** is one entry of `more`: `{"label", "blocks": [...]}`. A block is a string,
   `{"list": [...]}`, `{"table": {...}}` or section 7's `frame`; `detail` takes all but `frame`.
 - **Inline forms**, in any string: `((phrase|part))` names a part, `[[phrase|KEY]]` carries a

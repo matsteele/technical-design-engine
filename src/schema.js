@@ -22,7 +22,7 @@ const SHAPES = {
     question: 'string!', options: 'options!', context: 'string', affects: 'string', mark: 'mark', read: 'string',
     until: 'string', settled_by: 'string', id: 'id', about: 'names', more: 'more', x: 'object',
   },
-  option: { label: 'string!', leads_to: 'string', suggested: 'boolean' },
+  option: { label: 'string!', leads_to: 'string', suggested: 'boolean', source: 'string' },
   heading: { heading: 'string!' },
   steps: { steps: 'steps!' },
   stepPoint: {

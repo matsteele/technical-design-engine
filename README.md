@@ -50,6 +50,10 @@ that follow, up to another heading.
 A body item is a point (`text`), a `question`, a `heading`, `steps`, a `table` or a `para`. `sample/text.json`
 shows each. `more` on a point, question or para makes a button that opens a drawer.
 
+A question's options start closed, under a button that says how many there are. Print shows them open, and so does a
+page with scripts off. The suggested option may say who or what suggested it: `{"label": "Keep 7 days",
+"suggested": true, "source": "the planning note"}` reads "(suggested by the planning note)".
+
 A step is a string, or a point with its own body (`text`, `sub`, `more` and the rest). Where a sequence goes on
 across stops, a point says its number with `"step": 4`, and the steps after it in that list count on:
 

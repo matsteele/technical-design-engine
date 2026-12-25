@@ -74,6 +74,7 @@ function checkQuestions({ refs }) {
     if (options.length < 2) found.push('fewer than two options');
     if (suggested > 1) found.push('more than one option is suggested');
     else if (suggested === 1 && !options[0].suggested) found.push('the suggested option is not first');
+    if (options.some((option) => option.source && !option.suggested)) found.push('an option that is not suggested has a source');
     return found.map((message) => `${where}: ${message}`);
   });
   return result(refs.questions.length, 'questions', failures);

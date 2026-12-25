@@ -333,6 +333,31 @@ $$("#text li[data-mark]").forEach(li => {
     return span;
   }));
 });
+/* A question's options start closed, with how many there are. Print shows them all, and without scripts they are open. */
+const folds = $$("#text .question > ol").map(list => {
+  const button = document.createElement("button"), glyph = document.createElement("span"), count = list.children.length;
+  const set = open => {
+    list.hidden = !open;
+    glyph.textContent = open ? "\u25BE " : "\u25B8 ";
+    button.setAttribute("aria-expanded", open);
+  };
+  button.type = "button";
+  glyph.setAttribute("aria-hidden", "true");
+  button.append(glyph, count === 1 ? "1 option" : `${count} options`);
+  button.onclick = () => set(list.hidden);
+  list.before(button);
+  set(false);
+  return {button, set};
+});
+const printing = on => folds.forEach(({button, set}) => {
+  button.hidden = on;                                           // the list opens for print and then is as it was
+  set(on || button.dataset.open === "true");
+});
+addEventListener("beforeprint", () => {
+  folds.forEach(({button}) => button.dataset.open = button.getAttribute("aria-expanded"));
+  printing(true);
+});
+addEventListener("afterprint", () => printing(false));
 $$("#filter button").forEach(button => button.onclick = () => {
   const here = inView(), mode = button.dataset.filter, mark = `[data-mark~="${mode}"]`;
   $$("#filter button").forEach(b => b.setAttribute("aria-pressed", b === button));
