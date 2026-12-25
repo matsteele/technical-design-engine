@@ -7,6 +7,17 @@ import { hull, meets, width } from './lines.js';
 
 export const placed = (scene) => Boolean(scene.layout?.level) || scene.parts.some((p) => ['entry', 'bench'].includes(p.place));
 
+/** What a scene says that only this layout draws, each as [word, item]. */
+export function placedWords({ parts, processes, flows }) {
+  return [
+    ...flows.flatMap((f) => ['tie', 'both', 'quiet'].filter((key) => f[key]).map((key) => [`'${key}'`, `the flow '${f.from}>${f.to}'`])),
+    ...processes.flatMap((q) => [
+      [q.also?.length, "a list in 'to'"], [q.token, "'mark' in 'hands_on'"], [q.usesName, "'name' in 'uses'"],
+    ].filter(([used]) => used).map(([, word]) => [word, `the process '${q.id}'`])),
+    ...parts.filter((p) => p.front_of).map((p) => ["'front_of'", `the part '${p.id}'`]),
+  ];
+}
+
 const SLAB = 32;
 const DEEP = { base: [-70, 90], row: [-45, 45], behind: [-35, 35], entry: [-30, 30], front: [-23, 23], deck: [-30, 30] };
 const HIGH = { entry: 30, front: 30, deck: 36, behind: 44 };

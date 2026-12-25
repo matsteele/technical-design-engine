@@ -71,3 +71,32 @@ test('the places given are used, all of a level or none, with a why', () => {
   assert.throws(() => draw(given({ mechanic: [0, -400], owner: [200, -400] }, '')), /needs a why/);
   assert.throws(() => draw(given({ nobody: [0, 0] })), /unknown id 'nobody'/);
 });
+
+test('a word that only this layout draws is a fault anywhere else, naming the word, the item and what it needs', () => {
+  const row = {
+    focus: 'desk',
+    parts: ['desk', 'till'].map((id, i) => ({ id, place: 'own', order: i })),
+    flows: [{ from: 'desk', to: 'till' }],
+    processes: [{ id: 'sell', name: 'Sell', uses: ['desk'], to: 'till' }],
+  };
+  const cases = [
+    [(s) => { s.flows[0].tie = true; }, /'tie' on the flow 'desk>till'/],
+    [(s) => { s.flows[0].both = true; }, /'both' on the flow 'desk>till'/],
+    [(s) => { s.flows[0].quiet = true; }, /'quiet' on the flow 'desk>till'/],
+    [(s) => { s.processes[0].to = ['till', 'desk']; }, /a list in 'to' on the process 'sell'/],
+    [(s) => { s.processes[0].hands_on = { name: 'a receipt', mark: 'card' }; }, /'mark' in 'hands_on' on the process 'sell'/],
+    [(s) => { s.processes[0].uses = [{ id: 'desk', name: 'Runs' }]; }, /'name' in 'uses' on the process 'sell'/],
+    [(s) => { s.parts[1].front_of = 'desk'; }, /'front_of' on the part 'till'/],
+  ];
+  for (const [change, said] of cases) {
+    const scene = structuredClone(row);
+    change(scene);
+    const loaded = loadScene(scene, [], allMarks({}));
+    for (const options of [{ look: 'perspective' }, {}, { look: 'perspective', flat: true }]) {
+      assert.throws(() => renderScene(loaded, options, []), (error) => said.test(error.message)
+        && /needs "look": "perspective".*'entry' or 'bench', or 'layout\.level'/.test(error.message));
+    }
+    const level = { at: {}, why: 'approved' };
+    assert.ok(renderScene({ ...loaded, layout: { level } }, { look: 'perspective' }, []));
+  }
+});

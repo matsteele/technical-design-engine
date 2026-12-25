@@ -319,15 +319,19 @@ one look: take the key out for the plain drawing, which `init` writes. Any other
 `drawing.svg` has the look it was drawn with (the class `perspective` on its `<svg>`), and only the lifts it was
 drawn with; one drawn with the removed look builds plain, with a warning to draw it again.
 
-**Ways in, a bench and given places (the turning view).** A part with `"place": "entry"` is a way in: it stands on
+**Ways in, a bench and given places.** A part with `"place": "entry"` is a way in: it stands on
 the floor between the people and the row, in front of what `front_of` names. A part with `"place": "bench"` is used
-only by processes: it and the processes then stand on a floor of their own over the row. Both need the turning view. Every line is named
+only by processes: it and the processes then stand on a floor of their own over the row. Both need the perspective. Every line is named
 `from>to`, a process's own too: `bench-part>process` for what it uses and `process>part` for what it hands on. `to`
 may be a list, `"hands_on": {"name": "...", "mark": "..."}` lays a tablet on the line, and
 `"uses": [{"id": "...", "name": "..."}]` names the shared line. A flow may carry `"tie": true` (a thin dotted line),
 `"both": true` (two arrow heads) or `"quiet": true` (drawn only where a stop lights both ends). For an arrangement a
 decider has approved, `"layout": {"level": {"at": {"part-id": [x, y]}, "why": "..."}}` gives the middle of each
 part's foot, x along the row and y back: every part of one level or none of it.
+
+A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
+under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build
+stops and names the word and the item.
 
 The layout is its own: names are painted on the fronts of their boxes, a box grows taller for a longer name, a plate
 is a beam, and boxes are moved apart until no name is covered, both as the drawing stands closed and as it settles

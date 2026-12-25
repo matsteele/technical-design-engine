@@ -10,3 +10,9 @@ const doc = (path) => readFileSync(join(ENGINE_ROOT, path), 'utf8');
 test("the README's glossary example is a term of its own report export", () => {
   assert.match(doc('README.md'), /\*\*`glossary\.json`\*\*[^\n]*\n\n {4}\{"CSV": "comma-separated values"\}\n/);
 });
+
+test('where the words of the placed layout work is said in the README, the skill and the changelog', () => {
+  for (const path of ['README.md', 'skills/technical-design/references/drawing.md', 'CHANGELOG.md']) {
+    assert.match(doc(path).replace(/\s+/g, ' '), /entry` or `(place: )?bench` part or a `layout\.level`/, path);
+  }
+});

@@ -20,9 +20,10 @@ The golden drawings with a state key or work in progress changed for the state s
 - The `"layers"` look is removed; `"look": "perspective"` is the one look. A design with `"look": "layers"` stops
   the build: write `perspective` or take the key out, and draw a hand-made `drawing.svg` again. `init` writes no
   look.
-- In the turning view: a part may be `entry` (with `front_of`) or `bench`; a flow may carry `tie`, `both` and
-  `quiet`; a process's `to` may be a list, its `hands_on` may carry a mark and its `uses` a name; and
-  `layout.level` gives the places a decider approved.
+- Under the perspective: a part may be `entry` (with `front_of`) or `bench`, and `layout.level` gives the places a
+  decider approved. A flow may carry `tie`, `both` and `quiet`; a process's `to` may be a list, its `hands_on` may
+  carry a mark and its `uses` a name. These last words and `front_of` are drawn only in a scene with an `entry` or
+  `bench` part or a `layout.level`; elsewhere the build stops and names the word and the item.
 - With the look, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each part and an
   arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
   line, and is dashed where an end is not started. A leg that carries a result or a start is a pipe too, and no longer

@@ -10,7 +10,7 @@ import {
 } from './kit.js';
 import { levelNames } from './levels.js';
 import { PIPE, pipe } from './pipe.js';
-import { layPlaced, placed } from './placed.js';
+import { layPlaced, placed, placedWords } from './placed.js';
 import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
 } from './lines.js';
@@ -821,14 +821,25 @@ export function drawViews(scene, nodes, { shapes, labels, flows }, { asked, faul
 
 const sheetMarks = (view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((sheet) => sheet.mark));
 
+/** A word that only the layout of placed parts draws stops the drawing anywhere else, so no line is lost unsaid. */
+function refuseUndrawn(scene, turned) {
+  if (turned && placed(scene)) return;
+  const faults = placedWords(scene).map(([word, item]) => `scene: ${word} on ${item} is not drawn here. It needs `
+    + `"look": "perspective" in design.json (without "flat") and, in scene.json, a part placed 'entry' or 'bench', `
+    + `or 'layout.level'. Add what is missing, or take it out`);
+  if (faults.length) throw new DesignError(faults.join('\n'));
+}
+
 /** The SVG text of a loaded scene. */
 export function renderScene(scene, options = {}, warnings = []) {
   const { flat = false, step = 'processes', asked = {}, lifts = [], faults = [] } = options;
   if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
-  if (options.look === TURNING && !flat) return renderTurned(scene, options, warnings);
-  if (scene.parts.some((p) => ['entry', 'bench'].includes(p.place))) { // only the turning view lays these out
+  const turned = options.look === TURNING && !flat;
+  if (!turned && scene.parts.some((p) => ['entry', 'bench'].includes(p.place))) { // only the turning view lays these out
     throw new DesignError(`scene: a part placed 'entry' or 'bench' needs "look": "perspective" in design.json`);
   }
+  refuseUndrawn(scene, turned);
+  if (turned) return renderTurned(scene, options, warnings);
   warnings.push(...scene.views.filter((view) => view.form === 'gates')
     .map((view) => `view '${view.id}': gates need "look": "perspective", and are not drawn`));
   const context = layout(scene, flat, warnings);
