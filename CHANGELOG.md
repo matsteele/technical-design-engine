@@ -4,6 +4,8 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- A `steps` view may take `"lay": "board"`: small piles on one lifted board, with a fork for `beside`.
+
 - A view may take `"form": "boards"`: upright boards on a shelf that turns to face the reader, for states that are
   compared, with `out` and `gap` on an item.
 

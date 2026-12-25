@@ -384,6 +384,11 @@ level at which its run leaves it: an arrow goes to the next board at that height
 "Charged", "name": "extra"}` draws two compared lines from one start on the board, the space between them filled pale,
 with the gap in a bracket and its name beside it.
 
+**Steps on a board** (`"lay": "board"` on a `steps` view, on a part): the part stays whole, and over it one lifted board
+carries a small pile of sheets for each step, left to right, its name beside it and an arrow to the next. A step
+`beside` the one before forks: the two stand to each side of the board. It takes no `back`, `links`, `keeps`, `inside`
+or `lit_mark`.
+
 A link with an `id` is drawn only where a stop lights it, as `view.id`; one without shows with its sheets. A link to a
 sheet that is not on show is left out.
 

@@ -8,6 +8,7 @@ import { bounds, corners, hits, width } from './lines.js';
 import { BOARDS_LIMITS, LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
 import { boardsPicture } from './drawn-boards.js';
+import { layPicture } from './drawn-lay.js';
 import { stackPictures } from './drawn-stack.js';
 
 const NAME_GAP = 16; // from the widest sheet to the column of names
@@ -305,7 +306,14 @@ function overName(bar) {
  */
 export function drawView(view, node, given) {
   const options = { project: PARALLEL.project, ...given };
-  if (options.turned && view.form === 'boards') return boardsView(view, node, options);
+  if (options.turned && view.form === 'boards') {
+    return posedView(view, node, options, BOARDS_LIMITS,
+      (pose, lit, set) => boardsPicture(view, node, pose, { camera: options.camera, marks: options.marks, lit, set }));
+  }
+  if (options.turned && view.lay === 'board') {
+    return posedView(view, node, options, BOARDS_LIMITS,
+      (pose, lit) => layPicture(view, node, pose, { project: options.project, marks: options.marks, lit }));
+  }
   const part = node.shape === 'proc' && !options.turned ? overName(node) : node;
   const { drawn, box } = options.turned ? findStack(view, nameAtOf(node), options) : findPlace(view, part, options);
   const framed = bounds([...corners(box), ...options.shape]);
@@ -329,17 +337,18 @@ function viewGroup(view, sets, ids, [x0, y0, x1, y1], more = '') {
 /** One set of pictures for each lit set asked for and one for none lit. */
 const litSets = (sets) => [...new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]))];
 
-/** Upright boards over their part, at the pose asked for. Where they stand is settled by the last pose. */
-function boardsView(view, part, options) {
-  const sets = litSets(options.sets).map(([key, lit], set) => {
-    const at = (pose) => boardsPicture(view, part, pose, { camera: options.camera, marks: options.marks, lit, set });
-    return { key, points: at('open').points, svg: at(options.state ?? 'open').svg };
-  });
+/**
+ * A view that stands over its part, which stays: `draw(pose, lit, set)` gives {svg, points}. Where it stands is
+ * settled by the last pose, `open`.
+ */
+function posedView(view, part, options, limits, draw) {
+  const sets = litSets(options.sets).map(([key, lit], set) => (
+    { key, points: draw('open', lit, set).points, svg: draw(options.state ?? 'open', lit, set).svg }));
   const box = bounds(sets.flatMap((set) => set.points));
   const covered = options.avoid.find(([, shape]) => hits(box, shape));
   if (covered) options.faults.push(`view '${view.id}' ${VIEWS.noPlace}: over '${view.of}' it would cover '${covered[0]}'`);
   const framed = bounds([...corners(box), ...options.shape]);
-  sizeFaults(view, sets, framed, options.faults, BOARDS_LIMITS);
+  sizeFaults(view, sets, framed, options.faults, limits);
   return viewGroup(view, sets, view.items.map((item) => item.id), framed);
 }
 

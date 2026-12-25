@@ -4,7 +4,7 @@ import { joinMarks, wrongMark } from './marks.js';
 
 const FORMS = ['steps', 'layers', 'boards', 'gates'];
 const STATES = ['exists', 'in-progress', 'not-started'];
-const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back', 'part', 'links'];
+const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back', 'part', 'links', 'lay'];
 // Each kind of link is told by one key, and takes only its own.
 const LINK_KINDS = {
   through: ['through', 'at', 'name'],
@@ -125,6 +125,17 @@ function checkBack({ back, items, form }, where) {
   }
 }
 
+/** Steps laid on one lifted board stand on a part, which stays; a pile has a mark and a name, and no more. */
+function checkLay(view, where, onProcess) {
+  if (view.lay !== 'board') die(`${where}: lay is board, or is left out`);
+  if (view.form !== 'steps') die(`${where}: lay is for steps`);
+  if (onProcess) die(`${where}: a board stands on a part`);
+  for (const key of ['back', 'links']) if (view[key] !== undefined) die(`${where}: ${key} is not for steps on a board`);
+  for (const item of view.items) {
+    for (const key of ['keeps', 'inside', 'lit_mark']) if (item[key] !== undefined) die(`'${item.id}' of ${where}: ${key} is not for steps on a board`);
+  }
+}
+
 function checkView(view, { parts, processes, marks, seen, layout }) {
   const at = layout[view.id]?.at;
   keys(view, VIEW_KEYS, 'a view');
@@ -153,6 +164,7 @@ function checkView(view, { parts, processes, marks, seen, layout }) {
   if (view.part !== undefined && view.part !== 'shut') die(`${where}: part is shut, or is left out`);
   if (view.items[0].beside) die(`${where}: the first item has none before it to stand beside`);
   checkBack(view, where);
+  if (view.lay !== undefined) checkLay(view, where, processes.includes(of));
   checkLinks(view, where, context);
 }
 
