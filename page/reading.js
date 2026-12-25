@@ -2,7 +2,10 @@
 {
   const reading = $('nav[aria-label="Reading"]');
   const measureBar = () => document.documentElement.style.setProperty("--bar", `${reading.offsetHeight}px`);
-  new ResizeObserver(measureBar).observe(reading);
+  // Where the bar ends on the screen: lower than its height while the head is still above it.
+  const measureEnd = () => document.documentElement.style.setProperty("--under", `${reading.getBoundingClientRect().bottom}px`);
+  new ResizeObserver(() => { measureBar(); measureEnd(); }).observe(reading);
+  addEventListener("scroll", measureEnd, {passive: true});
 
   /* The sections of each group, in page order. Those before the first group name belong to a group with no name. */
   const groups = [];

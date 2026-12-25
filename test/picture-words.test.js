@@ -86,3 +86,9 @@ test('a part that came apart is shown again where the next view of it stands ove
   dropLeaving({ svg: {}, leaving: [apart] });
   assert.equal(part.style.visibility, '');
 });
+
+test('the stop dots start under wherever the bar ends', () => {
+  const shipped = (name) => readFileSync(new URL(`../page/${name}`, import.meta.url), 'utf8');
+  assert.match(shipped('reading.css'), /#dots\{[^}]*top:calc\(var\(--under,/);
+  assert.match(shipped('reading.js'), /addEventListener\("scroll", measureEnd/);
+});
