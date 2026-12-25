@@ -22,13 +22,16 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
     {"engine": "0.5.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
-`opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window with no
-reading asked for.
+`opens` is `"scan"` (the default) or `"scroll"`. With `"scan"`, a link to a section opens Scan, and so does a narrow window. With `"scroll"`, a link to a section or
+point and a narrow window open in Scroll, at that stop, unless the reader has picked Scan by its button in this visit.
+An address may name the reading, whatever `opens` says: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
+works).
 Also optional: `moved` (below), `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
 capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
 
 `moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
-`#old-address`, or `#scroll-old-address`, goes to the new one. A target that does not exist fails the build.
+`#old-address`, with or without a reading, goes to the new one. A target may name a reading (`"scan/stop"`), which
+holds where the address names none. A target that does not exist fails the build.
 
 `font` is the design's own font, embedded in the page: `"font": {"file": "fonts/x.woff2", "name": "Inter",
 "weight": "400 700"}`, or a list of these for more weights; the first name is the page's font. The files are WOFF2,

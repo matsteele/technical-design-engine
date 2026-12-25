@@ -183,9 +183,8 @@
       }
     }
     function show(point) {
-      if (!document.body.classList.contains("scroll")) point.scrollIntoView({behavior: "instant", block: "center"});
-      // In Scroll the point comes to rest just above the reading line, so that its section's stop is shown.
-      else scrollBy({top: point.getBoundingClientRect().top - readingLine() + 8, behavior: "instant"});
+      if (document.body.classList.contains("scroll")) bringPoint(point);
+      else point.scrollIntoView({behavior: "instant", block: "center"});
       point.classList.add("reached");
       setTimeout(() => point.classList.remove("reached"), 2000);
     }

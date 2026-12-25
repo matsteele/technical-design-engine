@@ -294,8 +294,13 @@ function setMode(mode, target = inView()) {
   $$("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === (scroll ? "scroll" : "scan")));
   if (scroll && !stage.firstChild) stage.append(copy("stage"));
   target?.scrollIntoView({behavior: "instant", block: "start"});
+  if (scroll && target?.matches("li")) bringPoint(target);
   current = null;
   follow();
+}
+/* In Scroll a point comes to rest just above the reading line, so that its section's stop is shown */
+function bringPoint(point) {
+  scrollBy({top: point.getBoundingClientRect().top - readingLine() + 8, behavior: "instant"});
 }
 /* The stage changes shape with the window, and so does what its frame shows */
 new ResizeObserver(() => {
@@ -305,31 +310,43 @@ new ResizeObserver(() => {
   cropNames(svg, current, box, home);
 }).observe(stage);
 $("#modes").hidden = !readings;
-$$("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+let chosen = null;                                              // the reading the reader picked, in this visit
+$$("#modes button").forEach(b => b.onclick = () => {
+  chosen = b.dataset.mode;
+  setMode(chosen);
+});
 addEventListener("scroll", follow, {passive: true});
 /* A made view may leave a lit part out in a narrow window, so the pictures are framed again when the width crosses over */
 narrow.addEventListener("change", () => {
   stills.forEach(([svg, stop]) => frameStill(svg, stop));
   if (document.body.classList.contains("scroll")) setMode("scroll");
 });
-/* An address that moved is rewritten to the new one, which is then followed */
+/* An address is a section or a point, "section/point", after the reading where it names one: "scan/...",
+   "scroll/..." or, as before, "scroll-..." */
+const opensIn = $('meta[name="design-opens"]') ? "scroll" : "scan";
+const inText = id => $("#text").contains(document.getElementById(id));
+function readAddress(address) {
+  const named = !inText(address) && /^(?:(scan|scroll)\/|(scroll)-)(.*)$/.exec(address);
+  return named ? {mode: named[1] || named[2], at: named[3]} : {mode: null, at: address};
+}
+/* An address that moved is rewritten to the new one, which is then followed. Where the address names no reading,
+   a page that opens in Scroll keeps to the reader's choice or Scroll; any other opens a section in Scan. */
 function fromHash() {
-  let hash = decodeURIComponent(location.hash.slice(1));
+  const hash = decodeURIComponent(location.hash.slice(1));
   if (!hash) return false;
   const moved = JSON.parse($('meta[name="design-moved"]')?.content || "{}");
-  const scrolled = hash.startsWith("scroll-"), old = scrolled ? hash.slice(7) : hash;
-  if (Object.hasOwn(moved, old)) {
-    hash = (scrolled ? "scroll-" : "") + moved[old];
-    history.replaceState(null, "", "#" + hash);
+  let {mode, at} = readAddress(hash);
+  if (Object.hasOwn(moved, at)) {
+    const to = readAddress(moved[at]);
+    mode = mode || to.mode;
+    at = to.at;
+    history.replaceState(null, "", `#${mode ? `${mode}/` : ""}${at}`);
   }
-  if (hash.startsWith("scroll-")) {
-    setMode("scroll", sections.find(s => s.id === hash.slice(7).split("/")[0]));
-    return true;
-  }
-  const target = document.getElementById(hash);    // a section, or a point as section/point
-  const known = Boolean(target && $("#text").contains(target));
-  if (known) setMode("scan", target);
-  return known;
+  const known = inText(at);
+  if (!known && !mode) return false;
+  const reading = mode || (opensIn === "scroll" ? chosen || "scroll" : "scan");
+  setMode(reading, known ? document.getElementById(at) : undefined);
+  return true;
 }
 addEventListener("hashchange", fromHash);
 
@@ -424,8 +441,8 @@ $$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
 const words = {exists: "exists", "in-progress": "in progress", "not-started": "not started"};
 $$("a.state").forEach(a => a.setAttribute("aria-label", `${a.textContent} (${words[a.dataset.state]})`));
 
-/* The reading the design opens in, where the address asks for no other. A narrow window opens in Scan. */
-if (!fromHash() && !narrow.matches && $('meta[name="design-opens"]')) setMode("scroll", null);
+/* The reading the design opens in, where the address asks for no other */
+if (!fromHash() && opensIn === "scroll") setMode("scroll", null);
 document.documentElement.dataset.ready = "";   // the checks read this: the script ran to its end
 </script>
 </body>

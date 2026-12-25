@@ -214,7 +214,7 @@ test('an old address leads to the new stop or point', { skip }, () => withChrome
   const folder = shop({ config: { moved: MOVED }, change: named });
   const top = (id) => `document.getElementById('${id}').getBoundingClientRect().top < innerHeight * .4`;
   for (const [hash, id, now] of [['#the-till', 'money', '#money'], ['#old-list', 'sheet/lists', '#sheet/lists'],
-    ['#scroll-the-till', 'money', '#scroll-money']]) {
+    ['#scroll-the-till', 'money', '#scroll/money']]) {
     const page = await opened(newPage, folder, { hash });
     assert.equal(await page.evaluate(top(id)), true, hash);
     assert.equal(await page.evaluate('location.hash'), now);
@@ -238,3 +238,36 @@ test('an old address with an unknown target, or one still in use, fails the buil
     assert.match(built.stderr, message);
   }
 });
+
+const reading = `document.body.classList.contains('scroll') ? 'scroll' : 'scan'`;
+const goHash = async (page, hash) => {
+  await page.evaluate(`location.hash = '${hash}'`);
+  await wait(page);
+  return page.evaluate(reading);
+};
+
+test('the reader\'s own choice of reading holds for later links on a page that opens in Scroll', { skip },
+  () => withChrome(async (newPage) => {
+    const page = await opened(newPage, shop({ config: { opens: 'scroll' } }));
+    assert.equal(await goHash(page, 'money'), 'scroll');
+    await page.evaluate(`document.querySelector('[data-mode=scan]').click()`);
+    assert.equal(await goHash(page, 'repair'), 'scan');
+    assert.equal(await goHash(page, 'scroll/today'), 'scroll', 'an address that names a reading is followed');
+    assert.deepEqual(page.errors, []);
+  }));
+
+test('an address may name the reading and a point, in a link, in moved and in the text', { skip },
+  () => withChrome(async (newPage) => {
+    const change = (scene, sections) => {
+      sections[5].body[0].id = 'kept';
+      sections[0].body.push({ para: 'See [the parts](#scroll/parts/kept).' });
+    };
+    const folder = shop({ config: { moved: { old: 'scroll/parts/kept' } }, change });
+    for (const hash of ['#scroll/parts/kept', '#old']) {
+      const page = await opened(newPage, folder, { hash });
+      assert.equal(await page.evaluate(reading), 'scroll', hash);
+      assert.equal(await page.evaluate(at), 'parts', hash);
+      assert.equal(await page.evaluate('location.hash'), '#scroll/parts/kept');
+      await page.close();
+    }
+  }));

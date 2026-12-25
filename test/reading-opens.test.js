@@ -15,13 +15,13 @@ test('opens takes "scan" or "scroll" only', () => {
   assert.match(built.stderr, /'opens' must be "scan" or "scroll"/);
 });
 
-test('the page opens in the named reading, in Scan at a section link and on a phone with no address', { skip }, () => withChrome(async (newPage) => {
+test('a page that opens in Scroll does so at a link and on a phone, and an address may name the reading', { skip }, () => withChrome(async (newPage) => {
   const folder = sampleDesign();
   edit(folder, 'design.json', (config) => ({ ...config, opens: 'scroll' }));
   assert.equal(run(['build', folder]).status, 0);
   const cases = [
-    [1440, '', 'scroll'], [1440, '#data', 'scan'], [1440, '#scroll-data', 'scroll'], [1440, '#no-such-thing', 'scroll'],
-    [390, '', 'scan'], [390, '#scroll-data', 'scroll'],
+    [1440, '', 'scroll'], [1440, '#data', 'scroll'], [1440, '#scroll-data', 'scroll'], [1440, '#no-such-thing', 'scroll'],
+    [390, '', 'scroll'], [390, '#data', 'scroll'], [390, '#scan/data', 'scan'], [1440, '#scan/data', 'scan'],
   ];
   for (const [width, hash, expected] of cases) {
     const page = await newPage({ width, height: 844 });
@@ -32,7 +32,11 @@ test('the page opens in the named reading, in Scan at a section link and on a ph
   }
   const plain = sampleDesign();
   run(['build', plain]);
-  const page = await newPage({ width: 1440, height: 900 });
-  await page.goto(join(plain, 'page.html'));
-  assert.equal(await page.evaluate(reading), 'scan');
+  for (const [width, hash, expected] of [[1440, '', 'scan'], [1440, '#data', 'scan'], [390, '', 'scan'],
+    [390, '#data', 'scan'], [390, '#scroll/data', 'scroll'], [1440, '#scroll-data', 'scroll']]) {
+    const page = await newPage({ width, height: 844 });
+    await page.goto(join(plain, 'page.html'), hash);
+    assert.equal(await page.evaluate(reading), expected, `opens in Scan: ${width} ${hash}`);
+    await page.close();
+  }
 }));

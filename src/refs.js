@@ -115,19 +115,22 @@ const addresses = (refs) => new Set([
   ...refs.points.map((point) => `${point.section}/${point.id}`),
 ]);
 
+/** Whether an address leads somewhere. It may name the reading first: scan/... or scroll/.... */
+const leads = (targets, address) => targets.has(address) || targets.has(address.replace(/^(scan|scroll)\//, ''));
+
 /** An old address that leads nowhere, or that is still in use. */
 export function badMoves({ config }, refs) {
   const targets = addresses(refs);
   return Object.entries(config.moved ?? {}).flatMap(([from, to]) => [
     ...(targets.has(from) ? [`design.json, 'moved': '${from}' is still an address of the page, so nothing moved from it`] : []),
-    ...(targets.has(to) ? [] : [`design.json, 'moved': '${from}' leads to '${to}', which is no section or point`]),
+    ...(leads(targets, to) ? [] : [`design.json, 'moved': '${from}' leads to '${to}', which is no section or point`]),
   ]);
 }
 
 export function brokenLinks(refs) {
   const targets = addresses(refs);
   return refs.links
-    .filter(({ target }) => target.startsWith('#') && !targets.has(target.slice(1)))
+    .filter(({ target }) => target.startsWith('#') && !leads(targets, target.slice(1)))
     .map(({ target, where }) => `${where}: no section or point '${target}'`);
 }
 
