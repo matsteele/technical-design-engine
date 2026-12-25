@@ -3,7 +3,7 @@
 // process over the row (`data-composition` on the <svg>): no line joins a person and a process, each process has
 // one upright leg on each part it uses, people stand on the floor, and their lines lie on it or climb a base.
 import { WORD_LIMIT } from './floor.js';
-import { PARALLEL } from './kit.js';
+import { DROP, PARALLEL, TURN } from './kit.js';
 
 const { K, M } = PARALLEL;
 import { width } from './lines.js';
@@ -69,13 +69,14 @@ function within([x, y], polygon) {
   return sides.every((s) => s >= -NEAR) || sides.every((s) => s <= NEAR);
 }
 
-/** On the floor a stretch runs along the row, level on the screen, or along the depth, at the one slant. */
-function flat(path) {
-  return path.slice(1).every(([x, y], i) => {
-    const [dx, dy] = [x - path[i][0], y - path[i][1]];
-    return Math.abs(dy) <= NEAR || Math.abs(dx + (K / M) * dy) <= NEAR;
-  });
-}
+/** The two ways a stretch on the floor can run on the screen, as rise over run: along the row, and back. */
+const SLOPES = { row: 0, back: -M / K };
+// The turning view is checked settled, where the row slopes too.
+const TURNED_SLOPES = { row: DROP * Math.tan(TURN), back: -DROP / Math.tan(TURN) };
+
+const runs = ([dx, dy], { row, back }) => Math.abs(dy - row * dx) <= NEAR || Math.abs(dx - dy / back) <= NEAR;
+const steps = (path) => path.slice(1).map(([x, y], i) => [x - path[i][0], y - path[i][1]]);
+const flat = (path, slopes) => steps(path).every((step) => runs(step, slopes));
 
 /** A line between an outside system and a part of the row, whichever way it points. */
 function outside({ from, to }, parts) {
@@ -83,11 +84,11 @@ function outside({ from, to }, parts) {
   return places.includes('behind') && places.some((place) => ROW.includes(place));
 }
 
-function lineFailures(lines) {
+function lineFailures(lines, slopes) {
   const named = ({ from, to }) => `the line ${from} to ${to}`;
   if (lines.length && !lines.some((line) => line.lying)) return [GROUND.noLine];
   return lines.flatMap((line) => [
-    ...(line.lying && flat(line.path) ? [] : [`${named(line)} ${GROUND.leaves}`]),
+    ...(line.lying && flat(line.path, slopes) ? [] : [`${named(line)} ${GROUND.leaves}`]),
     ...(width(line.word, 13, false) > WORD_LIMIT ? [`the word '${line.word}' on ${named(line)} ${GROUND.wide}`] : []),
   ]);
 }
@@ -135,6 +136,13 @@ function processFailures(all, parts) {
   }));
 }
 
+/** Settled and turned, an upright keeps its true length: a base's top is one edge, or two where it stands on legs. */
+function turnedClimbs(parts) {
+  const uprights = [...parts.values()].filter((part) => part.place === 'base')
+    .flatMap((part) => part.fronts.map(([, a, b]) => Math.abs(a[1] - b[1])));
+  return [...uprights, ...uprights.flatMap((a) => uprights.map((b) => a + b)), ...(uprights.length ? [] : [32])];
+}
+
 /** The heights a line on the floor may climb: each base's top, and the underside of a row part with no base. */
 function climbs(parts) {
   const front = (part) => part.fronts.flat().map(([, y]) => y);
@@ -146,15 +154,15 @@ function climbs(parts) {
 }
 
 /** A person's line runs level, at the one slant, or upright by a base's height. */
-function walkFailures(lines, parts) {
-  const heights = climbs(parts);
+function walkFailures(lines, parts, turned) {
+  const heights = turned ? turnedClimbs(parts) : climbs(parts);
+  const slopes = turned ? TURNED_SLOPES : SLOPES;
   const walks = lines.filter(({ from, to }) => {
     const places = [from, to].map((id) => parts.get(id)?.place);
     return places.includes('front') && places.some((place) => ROW.includes(place));
   });
   return walks.flatMap(({ from, to, path }) => {
-    const bad = path.slice(1).map(([x, y], i) => [x - path[i][0], y - path[i][1]]).filter(([dx, dy]) => (
-      Math.abs(dy) > NEAR && Math.abs(dx + (K / M) * dy) > NEAR && Math.abs(dx) > NEAR));
+    const bad = steps(path).filter((step) => !runs(step, slopes) && Math.abs(step[0]) > NEAR);
     if (bad.length) return [`the line ${from} to ${to} ${GROUND.leaves}`];
     const tall = path.slice(1).map(([x, y], i) => [Math.abs(x - path[i][0]), Math.abs(y - path[i][1])])
       .filter(([dx, dy]) => dx <= NEAR && dy > NEAR);
@@ -163,12 +171,27 @@ function walkFailures(lines, parts) {
   });
 }
 
+/** Is a point in a polygon that may have a bay, or on its edge? */
+function inside([x, y], polygon) {
+  let odd = false;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const [[ax, ay], [bx, by]] = [polygon[i], polygon[(i + 1) % polygon.length]];
+    const long = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t = long ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long)) : 0;
+    if (Math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y) <= NEAR) return true;
+    if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) odd = !odd;
+  }
+  return odd;
+}
+
 /** {looked, failures} of a drawing's SVG. A flat drawing has nothing to look at. */
 export function groundFaults(svg) {
   const root = parse(svg);
   const all = [...elements(root)];
   const parts = readParts(all);
   const lid = root.attrs.has('data-composition');
+  const turned = classes(root).includes('perspective');
+  const holds = turned ? inside : within;
   const standing = (places) => [...parts].filter(([, part]) => places.includes(part.place) && part.tilted);
   const back = standing(['behind']);
   const people = lid ? standing(['front']) : [];
@@ -178,15 +201,15 @@ export function groundFaults(svg) {
   const edge = floor && points(floor.attrs.get('points'));
   const lines = readLines(all);
   const outer = lines.filter((line) => outside(line, parts));
-  const past = (list) => list.filter(([, part]) => edge && !part.corners.every((corner) => within(corner, edge)));
+  const past = (list) => list.filter(([, part]) => edge && !part.corners.every((corner) => holds(corner, edge)));
   return {
     looked: back.length + outer.length + people.length + plates.length,
     failures: [
       ...(edge || !(back.length || people.length) ? [] : [GROUND.noFloor]),
       ...past(back).map(([id]) => `'${id}' ${GROUND.past}`),
-      ...lineFailures(outer),
+      ...lineFailures(outer, turned ? TURNED_SLOPES : SLOPES),
       ...past(people).map(([id]) => `'${id}' ${GROUND.off}`),
-      ...(lid ? [...joinedFailures(all, parts), ...processFailures(all, parts), ...walkFailures(lines, parts)] : []),
+      ...(lid ? [...joinedFailures(all, parts), ...processFailures(all, parts), ...walkFailures(lines, parts, turned)] : []),
     ],
   };
 }

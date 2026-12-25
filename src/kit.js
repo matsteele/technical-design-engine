@@ -19,6 +19,12 @@ export const DROP = 0.361; // the sightline falls this much for one unit forward
 export const SPREAD = 0.24; // the far end of the floor is drawn no smaller than 1 / (1 + SPREAD) of the middle
 const NEAREST = 900; // the eye comes no nearer than this, so that a small drawing is not distorted
 
+/** The least size a world unit along the row is drawn at: a gap for free words is divided by it. */
+export const NARROWEST = Math.cos(TURN) / (1 + SPREAD);
+
+/** A name painted on an upright front needs this much of it, line by line. */
+export const nameHigh = (lines) => 19 * lines.length + 25;
+
 /** The settled view is this one stretched and sheared, so what it hides, the settled view hides. */
 export const TURNED = parallel(Math.tan(TURN), DROP / Math.cos(TURN));
 

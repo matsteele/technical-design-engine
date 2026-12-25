@@ -324,3 +324,13 @@ export function placeLabel(text, path, solid, soft, taken) {
   }
   return null;
 }
+
+/** Separating axes: do two convex polygons share any ground? Touching is not sharing. */
+export function meets(a, b) {
+  return [a, b].every((poly) => edges(poly).every(([[ax, ay], [bx, by]]) => {
+    const along = ([x, y]) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    const range = (points) => [Math.min(...points.map(along)), Math.max(...points.map(along))];
+    const [[low, high], [from, to]] = [range(a), range(b)];
+    return (bx === ax && by === ay) || (low < to - 1e-6 && from < high - 1e-6);
+  }));
+}

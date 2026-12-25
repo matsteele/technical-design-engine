@@ -122,8 +122,11 @@ function checkFrames({ design, refs }) {
 
 /** A hand drawing that marks no line as one was not drawn for a floor, so there is nothing to hold it to. */
 function checkGround({ design }) {
-  const { svg } = design.drawing;
-  const engineDrawn = design.config.drawing.endsWith('.json') || svg.includes('data-from=');
+  const made = design.config.drawing.endsWith('.json');
+  // A turned drawing kept by hand holds only its closed numbers, which this check cannot read.
+  const svg = (made && design.settled?.()) || design.drawing.svg;
+  const turnedByHand = !made && /<svg[^>]* class="[^"]*perspective/.test(svg);
+  const engineDrawn = !turnedByHand && (made || svg.includes('data-from='));
   const { looked, failures } = engineDrawn ? groundFaults(svg) : { looked: 0, failures: [] };
   return result(looked, 'boxes and lines on the floor and over the row', failures);
 }

@@ -182,6 +182,9 @@ part stays a box, or you draw the view by hand.
 `layers` on its `<svg>`), and only the lifts it was drawn with.
 
 **The turning view (being built).** `"look": "perspective"` draws the scene as a building seen from one place.
+The layout is its own: names are painted on the fronts of their boxes, a box grows taller for a longer name, a plate
+is a beam, and boxes are moved apart until no name is covered, both as the drawing stands closed and as it settles
+when a part opens. The `ground` check reads it settled.
 
 | Drawn | Read from |
 |---|---|

@@ -7,6 +7,7 @@ import { DesignError, loadConfig, parseJson, readSource } from './config.js';
 import { readFrames } from './frames.js';
 import { allMarks } from './marks.js';
 import { loadScene } from './load.js';
+import { TURNING } from './look.js';
 import { renderScene } from './scene.js';
 import { validateFile, validateGlossary, validateRequirements } from './schema.js';
 import { readDrawing } from './svg.js';
@@ -64,7 +65,10 @@ export function drawScene(design, name, options) {
   const asked = askedOfViews(design.files);
   const lifts = liftedParts(design.files);
   const { look } = design.config;
-  return renderScene(scene, { flat: design.config.flat, look, asked, lifts, faults: design.viewFaults, ...options }, design.warnings);
+  const given = { flat: design.config.flat, look, asked, lifts, ...options };
+  // The turning view is checked settled: the same drawing at strength 0, made only if a check asks.
+  design.settled = look === TURNING && !given.flat ? () => renderScene(scene, { ...given, strength: 0 }, []) : null;
+  return renderScene(scene, { ...given, faults: design.viewFaults }, design.warnings);
 }
 
 /** For `draw`: the sections of the text files that read, so that the drawing holds the lit sets they ask for. */

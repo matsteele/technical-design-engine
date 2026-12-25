@@ -2,7 +2,7 @@
 // top to the front foot of a part: the back row's rule, turned round. World units: x along, y back, z up.
 import { END_GAP } from './floor.js';
 import { sum } from './fmt.js';
-import { PARALLEL } from './kit.js';
+import { NARROWEST, PARALLEL, nameHigh } from './kit.js';
 import { hits, overlap, width } from './lines.js';
 
 export const NEAR = -48; // the bases' near edge
@@ -19,7 +19,7 @@ const INSET = 12;
 const JOG = 14;
 const SLOTS = { 1: [0.76], 2: [0.62, 0.9], 3: [0.6, 0.75, 0.9] }; // ends along the top back edge, right of the figure
 /** A floor x left of the screen column of a point on the plinth's top. */
-const backShift = ({ K, M }) => (K / M) * HIGH;
+const backShift = ({ K, M }, high) => (K / M) * high;
 const ROW = ['built', 'own', 'base'];
 
 const middle = (node) => (node.x0 + node.x1) / 2;
@@ -69,7 +69,7 @@ function wanted(node, links, partners, x, shift) {
 }
 
 /** Stand the boxes along the row, left to right, each near its own, none on another. */
-function placeAlong(people, links, joins, rowMiddle, { K }, shift) {
+function placeAlong(people, links, joins, rowMiddle, { K }, shift, turned) {
   const partners = new Map(people.map((node) => [node, joins.flatMap(([a, b]) => {
     if (a === node.id) return [b];
     return b === node.id ? [a] : [];
@@ -86,9 +86,10 @@ function placeAlong(people, links, joins, rowMiddle, { K }, shift) {
     const previous = ordered[at - 1];
     if (!previous) return 0;
     const words = joins.filter(([a, b]) => (a === previous.id && b === node.id) || (a === node.id && b === previous.id))
-      .map(([, , verb]) => (verb ? width(verb, 13, false) + K * DEEP + 30 : 0));
+      .map(([, , verb]) => (verb ? (width(verb, 13, false) + 30) / (turned ? NARROWEST : 1) + K * DEEP : 0));
     // Two who meet at one part leave room for the left one's word beside their own lines.
-    const beside = crowd(previous, node) ? mine(previous).map((link) => width(link.verb, 13, false) + 4) : [];
+    const beside = crowd(previous, node)
+      ? mine(previous).map((link) => (width(link.verb, 13, false) + 4) / (turned ? NARROWEST : 1)) : [];
     return Math.max(APART, ...words, ...beside);
   });
   stand(ordered, gaps, ordered.map((node) => x.get(node.id) - (node.x1 - node.x0) / 2), ordered.map(used));
@@ -165,23 +166,25 @@ export function layPeople(context, people, rowNodes) {
   const links = floorLinks(joins, context.nodes);
   const projection = context.projection ?? PARALLEL;
   const { M } = projection;
-  const shift = backShift(projection);
+  // Under the turning view the name stands on the plinth's front, which a long one makes taller.
+  const high = context.turned ? Math.max(HIGH, ...people.map((node) => nameHigh(node.lines) - 15)) : HIGH;
+  const shift = backShift(projection, high);
   const rowMiddle = rowNodes.length
     ? (Math.min(...rowNodes.map((n) => n.x0)) + Math.max(...rowNodes.map((n) => n.x1))) / 2 + shift : 0;
-  const order = placeAlong(people, links, joins, rowMiddle, projection, shift);
+  const order = placeAlong(people, links, joins, rowMiddle, projection, shift, context.turned);
   spreadFeet(links, shift);
-  placeAlong(order, links, joins, rowMiddle, projection, shift);
+  placeAlong(order, links, joins, rowMiddle, projection, shift, context.turned);
   ends(people, links, shift);
   const count = lanes(links);
-  const far = NEAR - WORD - LANE * count - LEAD - HIGH / M;
-  for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, HIGH];
-  for (const link of links) link.path = pathOf(link, far, M);
+  const far = NEAR - WORD - LANE * count - LEAD - high / M - (context.push?.front ?? 0);
+  for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, high];
+  for (const link of links) link.path = pathOf(link, far, M, high);
   return links;
 }
 
 /** A line's corners in the world, from its person to the front foot of a part, or of a base's front. */
-function pathOf({ sx, px, lane, fore }, far, M) {
-  const start = far + HIGH / M;
+function pathOf({ sx, px, lane, fore }, far, M, high) {
+  const start = far + high / M;
   const path = [[sx, start + CLEAR, 0]];
   if (Math.abs(sx - px) >= 0.5) {
     const step = start + LEAD + LANE * lane;

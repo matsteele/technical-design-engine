@@ -17,7 +17,7 @@ const FAR_MARGIN = 24;
 const NEAR = -48; // the bases' near edge
 const BETWEEN = 18; // open floor between two back boxes, past their right faces
 const WORD_GAP = 9; // between a lead and its word
-const BACK_HIGH = 44;
+export const BACK_HIGH = 44;
 export const BACK_LONG = 112;
 export const BACK_DEEP = 70;
 export const WORD_LIMIT = 150; // a word on the floor wider than this can touch its neighbour
@@ -141,13 +141,14 @@ export function layBackRow(back, jobs, rowNodes, places, arrivals = []) {
   placeAlong(back, jobs, places);
   const lanes = routeAlong(jobs, arrivals, projection);
   const hidden = Math.max(0, ...rowNodes.map((node) => node.y1 + node.z1 / M));
-  const front = Math.round(Math.max(hidden + SEEN, places.over ?? 0) + LANE * lanes + LEAD);
+  const front = Math.round(Math.max(hidden + SEEN, places.over ?? 0) + LANE * lanes + LEAD + (places.push ?? 0));
   for (const node of back) {
     [node.y0, node.y1] = [front, front + node.y1 - node.y0];
-    [node.z0, node.z1] = [0, BACK_HIGH];
+    [node.z0, node.z1] = [0, places.high?.(node) ?? BACK_HIGH];
   }
   const above = arrivals.filter((a) => a.at);
-  return { jobs, above, far: Math.max(...back.map((node) => node.y1)) + BACK_HIGH / M + FAR_MARGIN };
+  const high = Math.max(...back.map((node) => node.z1));
+  return { jobs, above, far: Math.max(...back.map((node) => node.y1)) + high / M + FAR_MARGIN };
 }
 
 /** The floor's four corners on the screen. `feet` is every box that stands on it, the back row among them. */

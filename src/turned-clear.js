@@ -1,0 +1,71 @@
+// The layout of the turning view, clear at both strengths. What the parallel layout clears, the settled view
+// clears too; the camera then makes the near things larger, so boxes are moved apart until no name is covered
+// there either.
+import { meets } from './lines.js';
+import { layout } from './scene.js';
+import { paint, shownIn } from './turned-paint.js';
+import { routesOf } from './turned-routes.js';
+import { cameraOf, floorOf } from './turned-world.js';
+import { raiseLifted } from './lift.js';
+
+export const KEYS = [1, 0];
+const ROUNDS = 5;
+const PUSH = { back: 60, front: 24 };
+const SHRINK = 1; // names are boxed a little generously
+
+/** A quad drawn in towards its middle. */
+export function shrunk(points, by = SHRINK) {
+  const middle = [0, 1].map((i) => points.reduce((sum, p) => sum + p[i], 0) / points.length);
+  return points.map((p) => p.map((value, i) => value - Math.sign(value - middle[i]) * by));
+}
+
+/** Each name that a box or a figure painted after it covers: [the name's part, the coverer], and legs over names. */
+export function covered({ solids, names, strokes }) {
+  return names.flatMap((name) => {
+    const quad = shrunk(name.points);
+    const boxes = solids.filter((solid) => solid.order > name.order && meets(quad, solid.points));
+    const legs = strokes.filter((stroke) => stroke.id.startsWith('leg ') && stroke.order > name.order && meets(quad, stroke.points));
+    return [...boxes, ...legs].map((by) => [name, by]);
+  });
+}
+
+/** Everything about one layout that does not depend on the strength. */
+export function stage(scene, lifts, push) {
+  const warnings = [];
+  const context = layout(scene, false, warnings, true, push);
+  context.look = true;
+  raiseLifted(context, lifts);
+  context.between = [];
+  const shown = shownIn(context);
+  const floor = floorOf(context, shown);
+  const camera = cameraOf(floor, shown);
+  const routes = routesOf(context, shown, warnings);
+  const own = shown.filter((node) => node.place === 'own');
+  const ground = own.length ? groundOf(own) : null;
+  return { context, shown, floor, camera, routes, ground, warnings };
+}
+
+/** The open ground under wholly new parts, and its label. */
+function groundOf(own) {
+  const x0 = Math.min(...own.map((n) => n.x0)) - 14;
+  const x1 = Math.max(...own.map((n) => n.x1)) + 14;
+  const [near, far] = [-48, Math.max(...own.map((n) => n.y1)) + 14];
+  return { corners: [[x0, near], [x1, near], [x1, far], [x0, far]], label: 'New, on its own' };
+}
+
+/** The first of at most five rounds in which no name is covered at either strength. */
+export function settle(scene, lifts) {
+  const push = { back: 0, front: 0 };
+  for (let round = 0; ; round += 1) {
+    const found = stage(scene, lifts, push);
+    const clashes = KEYS.flatMap((s) => covered(paint(found, s).model));
+    const back = clashes.some(([name]) => name.place === 'behind');
+    const front = clashes.some(([name, by]) => name.place !== 'behind' && by.place === 'front');
+    if (round === ROUNDS || !(back || front)) {
+      for (const [name, by] of clashes) found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
+      return found;
+    }
+    if (back) push.back += PUSH.back;
+    if (front) push.front += PUSH.front;
+  }
+}

@@ -1,12 +1,15 @@
 // The process layer of the tilted picture: a thin plate over the row for each process, on upright legs that stand
 // on the parts it uses. World units: x along the row, y back, z up.
 import { f1 } from './fmt.js';
-import { PARALLEL, escape, pointList, project } from './kit.js';
+import {
+  NARROWEST, PARALLEL, escape, pointList, project,
+} from './kit.js';
 import { hits, overlap, width } from './lines.js';
 
 export const PLATE = { near: 23, far: 67 }; // a view sheet's depth
 const LIFT = 78; // the lowest plate over the tallest part of the row
 const THICK = 8;
+const BEAM = 24; // under the turning view a plate is a beam, so that its name has a front
 const STEP = 46; // between two levels
 export const NAME_SIZE = 15;
 export const LOOK_ROOM = 110; // the right end of a plate that opens, kept for its closed look
@@ -31,7 +34,7 @@ function stretch(node, q, used) {
  * Levels. A process takes the lowest level where nothing overlaps it; where two of a chain are too close to stand
  * side by side, the later one is lower.
  */
-function level(plates, roles) {
+function level(plates, roles, room) {
   const byId = new Map(plates.map((node) => [node.id, node]));
   const next = (node) => byId.get(roles.processes.get(node.id).next);
   const span = (node) => [node.x0 - (node.note ? wide(node.note) + 16 : 0), node.x1 + (next(node) ? OUT : 0)];
@@ -43,7 +46,7 @@ function level(plates, roles) {
     const after = next(node);
     if (after) place(after, waiting);
     let at = 0;
-    if (after && done.has(after) && after.x0 < node.x1 + wide(node.handsOn) + 40) at = after.level + 1;
+    if (after && done.has(after) && after.x0 < node.x1 + wide(node.handsOn) / room + 40) at = after.level + 1;
     const [a, b] = span(node);
     const taken = (n) => placed.some((other) => {
       const [c, d] = span(other);
@@ -72,10 +75,10 @@ export function layPlates(context, make, high, warnings) {
     stretch(node, q, used);
     return node;
   });
-  level(plates, scene.roles);
+  level(plates, scene.roles, context.turned ? NARROWEST : 1);
   for (const node of plates) {
     node.z0 = high + LIFT + STEP * node.level;
-    node.z1 = node.z0 + THICK;
+    node.z1 = node.z0 + (context.turned ? BEAM : THICK);
   }
   const stacked = plates.some((node) => plates.filter((o) => o.x0 <= node.x0 && node.x0 < o.x1).length > 2);
   if (stacked) warnings.push('three processes overlap on one stretch: the plates stand in a tower');
@@ -98,7 +101,7 @@ const upright = (kind, [x, y], [, top]) => (
   `<line class="${kind}" x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x)}" y2="${f1(top)}"/>`);
 
 /** Where each leg of each plate stands: {plate, part, foot, head, far, up, down, word}. */
-export function legsOf(context, plates) {
+export function legsOf(context, plates, to = project) {
   const { nodes, scene } = context;
   const legs = [];
   for (const plate of plates) { // from the lowest
@@ -110,7 +113,7 @@ export function legsOf(context, plates) {
       const beneath = legs.filter((leg) => leg.part === part);
       const headed = down || up || beneath.some((leg) => leg.down || leg.up);
       const along = beneath.length && headed ? SHARED * beneath.length : 0;
-      const at = (y, z) => project(part.x0 + along, y, z);
+      const at = (y, z) => to(part.x0 + along, y, z);
       const ends = i === 0 || i === used.length - 1;
       legs.push({
         plate, part, down, up,
@@ -151,21 +154,21 @@ export function legSvg({ plate, part, foot, head, far, up, down, rect, word }, l
 }
 
 /** The line along the layer from one process to the next: out of its right end and down onto the next plate. */
-export function handOn(from, to) {
+export function handOn(from, to, { project: at, thick } = { project, thick: THICK }) {
   const y = (PLATE.near + PLATE.far) / 2;
-  const out = project(from.x1, y, from.z1 - THICK / 2);
+  const out = at(from.x1, y, from.z1 - thick / 2);
   if (to.level < from.level) {
     const land = Math.max(from.x1 + OUT, to.x0 + OUT);
     if (land <= to.x1 - 8) {
-      const down = project(land, y, to.z1);
+      const down = at(land, y, to.z1);
       return { path: [out, [down[0], out[1]], down], at: [down[0] + 9, out[1] - 1], side: 1 };
     }
   }
   if (to.level === from.level && to.x0 > from.x1) {
-    const end = project(to.x0, y, to.z1 - THICK / 2);
+    const end = at(to.x0, y, to.z1 - thick / 2);
     return { path: [out, end], at: [(out[0] + end[0]) / 2, out[1] - 11], side: 0 };
   }
-  const end = project(to.x1, y, to.z1 - THICK / 2);
+  const end = at(to.x1, y, to.z1 - thick / 2);
   const x = Math.max(out[0], end[0]) + OUT;
   return { path: [out, [x, out[1]], [x, end[1]], end], at: [x + 9, (out[1] + end[1]) / 2], side: 1 };
 }
