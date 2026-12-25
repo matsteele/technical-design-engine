@@ -6,6 +6,10 @@ Each version says what a design must change to move up to it.
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
 
+- The `"layers"` look is removed; `"look": "perspective"` is the one look. A design with `"look": "layers"` stops
+  the build: write `perspective` or take the key out, and draw a hand-made `drawing.svg` again. `init` writes no
+  look.
+
 - The turning view's still picture: gaps only as wide as a verb needs, the floor 24 past what stands on it,
   a verb within 12 of its line, and outside systems drawn fainter, shut or lit.
 - The turning view's drawing carries, on each element, what it ends at where a stop opens something

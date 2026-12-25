@@ -115,7 +115,7 @@ The technical design engine (version 0.5.0, Node 22, nothing to install) builds 
 
     node "${CLAUDE_PLUGIN_ROOT}/technical-design-engine.js" <command> <design folder>
 
-- `init` writes a sample design to start from, with the layers look on.
+- `init` writes a sample design to start from, with no look.
 - `draw` draws `scene.json` to `made/drawing.svg`.
 - `build` writes `page.html`.
 - `sheet` writes `made/sheet.html`, the sheet of stops.

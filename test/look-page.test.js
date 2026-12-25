@@ -17,7 +17,7 @@ function shop() {
     sections.splice(1, 0, { id: 'new', title: 'A new job sheet', picture: { lit: ['job-sheet', 'shop'], lift: ['job-sheet'] },
       body: [{ text: 'The job sheet is new.', about: ['job-sheet'] }] });
   });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   const result = run(['build', folder]);
   assert.equal(result.status, 0, result.stderr);
   return folder;
@@ -54,6 +54,6 @@ test('only the work a stop lights takes the strong fill: lit ground takes the pa
     const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
     await page.goto(join(shop(), 'page.html'));
     await page.evaluate('new Promise((done) => setTimeout(done, 300))');
-    assert.equal(await page.evaluate(FILL('job-sheet')), 'rgb(169, 211, 218)'); // --subject-top
-    assert.equal(await page.evaluate(FILL('shop')), 'rgb(207, 230, 234)'); // --path
+    assert.equal(await page.evaluate(FILL('job-sheet')), 'rgb(180, 216, 223)'); // --subject-top
+    assert.equal(await page.evaluate(FILL('shop')), 'rgb(228, 240, 242)'); // --rest-top
   }));

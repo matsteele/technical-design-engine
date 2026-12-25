@@ -58,7 +58,7 @@ const AGAIN = 'draw it again with the look and this lift';
 /** What one stop asks of a lift that a drawing cannot give. */
 function stopLiftFaults(drawing, stop, where, byHand) {
   if (!drawing.look) {
-    return [byHand ? `${where}: 'lift' needs a drawing made with the look: ${AGAIN}` : `${where}: 'lift' needs "look": "layers"`];
+    return [byHand ? `${where}: 'lift' needs a drawing made with the look: ${AGAIN}` : `${where}: 'lift' needs "look": "perspective"`];
   }
   if (stop.lift.length > 1) return [`${where}: a stop lifts one part, not ${stop.lift.length}`];
   return stop.lift.flatMap((id) => {

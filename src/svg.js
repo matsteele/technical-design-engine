@@ -1,7 +1,7 @@
 // A small strict SVG reader: the part contract and the allow list. What it returns is written out again
 // from the parsed tree, so the page holds only what was checked.
 import { DesignError } from './config.js';
-import { LOOK, TURNING } from './look.js';
+import { TURNING } from './look.js';
 
 const ELEMENTS = new Set(('svg g defs style title desc path polygon polyline line rect circle ellipse text tspan use '
   + 'clipPath linearGradient radialGradient stop marker').split(' '));
@@ -161,8 +161,7 @@ export function readDrawing(source) {
   }
   if (!parts.size) fail('it has no part- group');
   const turned = classes.includes(TURNING);
-  const look = turned || classes.includes(LOOK); // drawn with the look, or written by hand from such a drawing
-  return { svg: serialize(completeViews(root, parts, views)), look, turned, levels, parts, ends, files, places, facts, views: viewFacts(views), texts, count };
+  return { svg: serialize(completeViews(root, parts, views)), look: turned, turned, levels, parts, ends, files, places, facts, views: viewFacts(views), texts, count };
 }
 
 /** A part's state; a plate's legs; a liftable part's rise and base. */

@@ -13,7 +13,7 @@ on their own ground.
 - A process lies over the parts it uses; its result lands in one.
 - A person uses a part, never a process: the part they start it through shows who starts it.
 - A stop opens a part or shows the process over it, not both.
-- The thing designed is the focus, by tone and size. With the layers look (section 11), by size
+- The thing designed is the focus, by tone and size. With the look (section 11), by size
   and line weight: the fill belongs to what the stop is about.
 - Lines join only things that are used but not extended.
 - Arrows to the people in front follow the order a result is handed on, not one arrow to each.
@@ -155,7 +155,7 @@ decider approved after seeing it is kept unless they say otherwise.
 ## 10. The look
 
 - An architect's drawing: line work and few tones.
-- The outline shows state. The lit outline, or with the layers look the fill, shows what the
+- The outline shows state. The lit outline, or with the look the fill, shows what the
   stop is about. Never use one for both.
 - A dashed outline means only "not started". A dotted hairline is a tie: the same thing in two
   places, such as an opened view over its part. A tie is never an outline.
@@ -163,7 +163,7 @@ decider approved after seeing it is kept unless they say otherwise.
   left out. Parts that look alike differ by a mark, not by colour alone.
 - One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
   text is level.
-- `"look": "perspective"` (being built) draws the same scene as a building in perspective,
+- `"look": "perspective"` draws the same scene as a building in perspective,
   names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
   It names no levels unless `design.json` says `"levels": true`.
 - Its opened views take `--sheet-top`, `--sheet-side`, `--mark` and `--state` from `theme.css`; with `--state` the
@@ -181,8 +181,8 @@ table of Helvetica's letter widths. Run `check --full` after adding one, and sho
 ## 11. Layers of ideas
 
 For `full`. A stop often carries more than one idea: what is there, what is new, what crosses
-it, what is handed on. The layers look gives each its own form: `"look": "layers"` in
-`design.json`. `init` turns it on; add it by hand to a design made before 0.5.0.
+it, what is handed on. The look gives each its own form: `"look": "perspective"` in
+`design.json`. `init` leaves it out; add it by hand.
 
 **First name the ideas in the stop**, as a short list, before drawing. Most stops have two or
 three. A stop with five is two stops.
@@ -200,9 +200,9 @@ three. A stop with five is two stops.
 | What the stop is about | the subject | the strong fill |
 
 You type no colour: the engine takes each form from `place`, `state` and `lit`. A fill means
-one thing in the whole drawing: white is context, grey is ground we have, pale is the design
-at rest, its routes and what the stop touches that is not new, strong is this stop's subject,
-the accent is what passes between levels. A route shows where both ends of a line are lit.
+one thing in the whole drawing: white is context, grey is ground we have, a pale tint on a top is
+the design at rest, a stronger tint on every face is this stop's subject, the accent is what passes
+between levels. A route shows where both ends of a line are lit.
 
 **The lift** is the one thing the scene cannot say. Say it on the stop:
 

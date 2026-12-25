@@ -8,12 +8,11 @@ import {
   artStyle, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
 } from './kit.js';
 import { levelNames } from './levels.js';
-import { liftable, raiseLifted } from './lift.js';
 import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
 } from './lines.js';
 import { PLACES } from './load.js';
-import { TURNING, layersStyle } from './look.js';
+import { TURNING } from './look.js';
 import {
   NEAR, layPeople, peopleWords, screenPath,
 } from './people.js';
@@ -736,7 +735,7 @@ function flatBands(shapes, shown, x0, x1) {
   return bands;
 }
 
-export function partGroup(node, drawn, look, projection) {
+export function partGroup(node, drawn, look) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
   const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');
@@ -744,7 +743,7 @@ export function partGroup(node, drawn, look, projection) {
   const lifts = node.lift ? ` data-lift="${node.lift.up}" data-on="${escape(node.lift.on)}"` : '';
   return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses}${lifts} `
     + `data-state="${node.state}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
-    + `<title>${escape(node.name)}</title>${node.lift && projection ? liftable(node, drawn.svg, projection) : drawn.svg}</g>`;
+    + `<title>${escape(node.name)}</title>${drawn.svg}</g>`;
 }
 
 export const SHOWN = { boxes: ['built', 'own'], layers: PLACES, processes: [...PLACES, 'process'] };
@@ -775,7 +774,7 @@ function drawParts(context, shown, drawing, every) {
     drawing.labels.set(node.id, bounds(drawn.names.flatMap(corners)));
     every.push(...drawn.shape);
     const list = parts[layer[node.place]];
-    list.push(partGroup(node, drawn, context.look, context.projection));
+    list.push(partGroup(node, drawn, false));
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   }
   return parts;
@@ -803,8 +802,6 @@ export function renderScene(scene, options = {}, warnings = []) {
   if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
   if (options.look === TURNING && !flat) return renderTurned(scene, options, warnings);
   const context = layout(scene, flat, warnings);
-  context.look = Boolean(options.look) && !flat;
-  if (context.look) raiseLifted(context, lifts);
   const shown = [...context.nodes.values()]
     .filter((n) => SHOWN[step].includes(n.place))
     .sort((a, b) => ORDER[a.place] - ORDER[b.place] || (a.level ?? 0) - (b.level ?? 0) || a.x0 - b.x0);
@@ -828,12 +825,10 @@ export function renderScene(scene, options = {}, warnings = []) {
   }
   for (const leg of layer.legs) every.push(leg.foot, leg.head, ...(leg.rect ? corners(leg.rect) : []));
   for (const note of notes) every.push(...corners(note.rect));
-  const lying = (all) => all.map((line) => lineSvg(line, context.look, 'line on-floor'));
-  const handOns = new Set(layer.handOns); // from plate to plate: there is no floor to lay a surface on
-  const levels = context.look ? levelNames(shown, every, context.projection) : []; // after the floor, so that parts cover a leader
+  const lying = (all) => all.map((line) => lineSvg(line, false, 'line on-floor'));
   const out = [
-    ...floor, ...levels, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
-    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line, context.look && !handOns.has(line))),
+    ...floor, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
+    ...layer.legs.map((leg) => legSvg(leg, false)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line)),
     ...notes.map((n) => wordSvg(n, ` data-from="${escape(n.from)}"`)),
   ];
   const marked = !flat && shown.some((node) => node.mark);
@@ -845,9 +840,9 @@ export function renderScene(scene, options = {}, warnings = []) {
   const composed = whole && !flat && shown.some((node) => ['process', 'front'].includes(node.place));
   const { states, marks } = keyed(scene, shown, drawing.shapes, flat);
   const style = [STYLE, floor.length && FLOOR_STYLE, lid && PLATE_STYLE, looked && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && artStyle(out.join('') + keyArt(marks)), context.look && layersStyle()].filter(Boolean).join('\n');
+    views.length && VIEW_STYLE, art && artStyle(out.join('') + keyArt(marks))].filter(Boolean).join('\n');
   return frame({
-    flat, step, shown, states, marks, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look,
+    flat, step, shown, states, marks, shapes: drawing.shapes, every, below: faint, out, style, composed,
   });
 }
 
@@ -897,6 +892,6 @@ export function frame({ flat, step, shown, states, marks, shapes, every, below, 
     y1 += 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look === TURNING ? TURNING : 'layers'}` : ''}"${composed ? ' data-composition="lid"' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look}` : ''}"${composed ? ' data-composition="lid"' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
     + `width="${f0(w)}" height="${f0(h)}">\n<style>${style}</style>\n${[...below, ...bands, ...out].join('\n')}\n</svg>\n`;
 }

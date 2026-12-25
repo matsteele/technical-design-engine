@@ -63,9 +63,7 @@ body.scroll section{min-height:75vh}
 body.scroll #stage{display:block;width:57%;margin-right:2%;position:sticky;top:48px;height:calc(100vh - 56px)}
 body.scroll #stage svg{height:100%}
 body.scroll .still{display:none}
-@media (prefers-reduced-motion:no-preference){#stage svg:not(.perspective) [data-open]{animation:appear .6s ease}}
-/* in the turning view the clock times an opened view */
-#stage .drawing.perspective g[data-made],#stage .drawing.perspective g[data-made] text{transition:none}
+@media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
 @keyframes appear{from{opacity:0}}
 </style>
 <!-- FILL: theme -->

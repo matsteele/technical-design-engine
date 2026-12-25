@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { CallError, ENGINE_ROOT, FORMAT, VERSION } from './config.js';
-import { LOOK } from './look.js';
 
 const README = `# Designs
 
@@ -37,9 +36,7 @@ export function runInit(folder) {
   if (basename(designs) !== '.designs') throw new CallError('a design folder sits in .designs/, as .designs/<design>');
   if (existsSync(join(folder, 'design.json'))) throw new CallError(`${folder} already holds a design`);
   const sample = join(ENGINE_ROOT, 'sample');
-  const config = {
-    engine: VERSION, format: FORMAT, ...JSON.parse(readFileSync(join(sample, 'design.json'), 'utf8')), look: LOOK,
-  };
+  const config = { engine: VERSION, format: FORMAT, ...JSON.parse(readFileSync(join(sample, 'design.json'), 'utf8')) };
   const written = [
     [join(folder, 'design.json'), `${JSON.stringify(config, null, 2)}\n`],
     [join(folder, '.gitignore'), 'made/\n'],

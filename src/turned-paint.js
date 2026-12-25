@@ -308,7 +308,7 @@ export function paint(scene, s, words = null) {
     sheet.every.push(...drawn.shape);
     const list = parts[layer[node.place]];
     const raised = node.lift ? { ...node, lift: { ...node.lift, up: drawn.rise } } : node;
-    list.push(partGroup(raised, drawn, true, null));
+    list.push(partGroup(raised, drawn, true));
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   };
   const on = (places) => shown.filter((node) => places.includes(node.place));

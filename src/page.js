@@ -8,7 +8,7 @@ import { drawScene, loadDesign, readMarks, textsOf } from './design.js';
 import { fontStyle } from './fonts.js';
 import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
-import { LOOK, TURNING, pageStyle } from './look.js';
+import { pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
 import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
@@ -72,7 +72,7 @@ export function renderPage(design) {
   const source = shipped('shell.html').replace('/* CLOCK */', () => shipped('move.js').trimEnd());
   const uses = { framesUsed: used.length > 0, summed: refs.sums.length > 0, trailed: refs.trails.length > 0 };
   const added = extended(source, extras(design.live, uses));
-  const looked = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
+  const looked = design.drawing.turned ? extended(added, { style: pageStyle() }) : added;
   const shell = design.font.length ? extended(looked, { style: fontStyle(design.font) }) : looked;
   const { title, lede } = design.config;
   const { states, requirements } = design;

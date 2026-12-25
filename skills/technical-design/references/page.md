@@ -178,7 +178,7 @@ gets its own explorable estimate early.
   each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what
-  is in frame, lit, opened and, with the layers look (`drawing.md`, section 11), lifted. `lit` and
+  is in frame, lit, opened and, with the look (`drawing.md`, section 11), lifted. `lit` and
   `about` also take an item of an opened view, `view.item`.
 - **`body`** lists items in page order:
 

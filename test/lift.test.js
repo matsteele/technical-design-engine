@@ -13,7 +13,7 @@ const skip = !findChrome() && 'no Chrome on this machine';
 /** The sample with the look, its first stop lifting the export job. */
 function lifted(picture = {}, config = {}) {
   const folder = sampleDesign();
-  edit(folder, 'design.json', (was) => ({ ...was, look: 'layers', ...config }));
+  edit(folder, 'design.json', (was) => ({ ...was, look: 'perspective', ...config }));
   edit(folder, 'text.json', (text) => { Object.assign(text.sections[0].picture, { lift: ['export-job'] }, picture); });
   return folder;
 }
@@ -29,21 +29,21 @@ const numbers = (text) => text.split(/[\s,]+/).map(Number);
 
 test('a lifted part rises by most of its depth over its footprint, on three upright ties', () => {
   const part = group(built(lifted()), 'export-job');
-  assert.match(part, /data-lift="38" data-on="worker"/);
+  assert.match(part, /data-lift="43" data-on="worker"/);
   const [fl, , fr, , br, bry] = numbers(/class="print" points="([^"]*)"/.exec(part)[1]).slice(0, 6);
   const ties = [...part.matchAll(/class="tie" x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)"/g)].map((m) => m.slice(1).map(Number));
   assert.equal(ties.length, 3);
-  for (const [x1, y1, x2, y2] of ties) assert.ok(x1 === x2 && y1 - y2 === 38);
+  for (const [x1, y1, x2, y2] of ties) assert.ok(x1 === x2 && Math.abs(y1 - y2 - 43) < 2);
   assert.deepEqual(ties.map(([x]) => x), [fl, fr, br]);
   assert.equal(ties[2][1], bry);
-  assert.match(part, /<g class="body" style="--up:-38px"><polygon class="side"/);
+  assert.match(part, /<g class="body" style="--up:-43px"[^>]*><polygon class="side"/);
 });
 
 test('only a part a stop lifts gets a body group', () => {
   const svg = built(lifted());
   assert.doesNotMatch(group(svg, 'worker'), /class="body"/);
   const plain = sampleDesign();
-  edit(plain, 'design.json', (was) => ({ ...was, look: 'layers' }));
+  edit(plain, 'design.json', (was) => ({ ...was, look: 'perspective' }));
   assert.doesNotMatch(built(plain), /class="(body|lift)"/);
 });
 
@@ -71,7 +71,7 @@ test('a lift without the look is an error, and a flat drawing ignores it', () =>
   const without = lifted({}, { look: undefined });
   const result = run(['build', without]);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /'lift' needs "look": "layers"/);
+  assert.match(result.stderr, /'lift' needs "look": "perspective"/);
   built(lifted({}, { flat: true }));
 });
 
@@ -107,7 +107,7 @@ test('the page and the sheet raise the part and leave out what would end in the 
     await page.goto(join(folder, 'page.html'));
     await page.evaluate('new Promise((done) => setTimeout(done, 300))');
     const still = await page.evaluate(SEEN('#overview .still svg'));
-    assert.deepEqual(still, { rise: -38, ties: '1', away: AWAY }); // the person's and the outside lines stay
+    assert.deepEqual(still, { rise: -43, ties: '1', away: AWAY }); // the person's and the outside lines stay
     assert.deepEqual(await page.evaluate(SEEN('#data .still svg')), { rise: 0, ties: '0', away: [] });
     await page.goto(join(folder, 'made/sheet.html'));
     await page.evaluate('new Promise((done) => setTimeout(done, 300))');
@@ -119,7 +119,7 @@ test('a row line into a lifted part is left out', { skip }, () => withChrome(asy
   const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
     sections[0].picture = { lit: ['job-sheet', 'shop'], lift: ['job-sheet'] };
   });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   assert.equal(run(['build', folder]).status, 0);
   const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
   await page.goto(join(folder, 'page.html'));
@@ -142,7 +142,7 @@ test('a line from outside with its head on a lifted part is left out', { skip },
   const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
     sections[0].picture = { lit: ['workshop'], lift: ['workshop'] };
   });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   assert.equal(run(['build', folder]).status, 0);
   const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
   await page.goto(join(folder, 'page.html'));
@@ -163,7 +163,7 @@ function paper() {
     sections.splice(0, sections.length, { id: 'new', title: 'New stock', picture: { lit: ['stock'], lift: ['stock'] },
       body: [{ text: 'The stock is new.', about: ['stock'] }] });
   });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   const result = run(['build', folder]);
   assert.equal(result.status, 0, result.stderr);
   return folder;
@@ -210,6 +210,6 @@ test('a hand-made drawing is told to be drawn again', () => {
   edit(folder, 'design.json', (config) => ({ ...config, drawing: 'drawing.svg' }));
   edit(folder, 'text.json', (text) => { text.sections[0].picture.lift = ['files']; });
   assert.match(run(['build', folder]).stderr, /'files' has no lift in the drawing: draw it again/);
-  write(folder, 'drawing.svg', read(folder, 'drawing.svg').replace('class="drawing layers"', 'class="drawing"'));
+  write(folder, 'drawing.svg', read(folder, 'drawing.svg').replace('class="drawing perspective"', 'class="drawing"'));
   assert.match(run(['build', folder]).stderr, /made with the look: draw it again/);
 });

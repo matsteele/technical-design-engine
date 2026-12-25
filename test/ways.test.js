@@ -14,7 +14,7 @@ function shop() {
     sections[0].picture = { lit: ['desk', 'job-sheet', 'mechanic', 'workshop'] };
     sections.at(-1).picture = { lit: ['till'] };
   });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   for (const command of ['build', 'sheet']) {
     const result = run([command, folder]);
     assert.equal(result.status, 0, result.stderr);
@@ -29,9 +29,9 @@ test('each line between parts has its surface first, along the same path', () =>
   const drawing = read(shop(), 'made/drawing.svg');
   const found = lines(drawing);
   for (const { from, to, inside } of found) {
-    const way = /^<path class="way" d="([^"]*)"\/>/.exec(inside);
+    const way = /^<path class="way" d="([^"]*)"[^>]*\/>/.exec(inside);
     assert.ok(way, `${from} to ${to}`);
-    assert.ok(inside.includes(`<path class="flow" d="${way[1]}"/>`));
+    assert.ok(inside.includes(`<path class="flow" d="${way[1]}"`));
   }
   assert.ok(found.some(({ from, to }) => from === 'desk' && to === 'job-sheet'));
 });
@@ -67,7 +67,7 @@ test('a hand-on from plate to plate has no surface', () => {
     scene.processes[0].to = 'close';
     scene.processes.push({ id: 'close', name: 'Close the books', uses: ['till'] });
   });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'layers' }));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   assert.equal(run(['build', folder]).status, 0);
   const handOn = lines(read(folder, 'made/drawing.svg')).find(({ from, to }) => from === 'fix' && to === 'close');
   assert.ok(handOn.inside.includes('class="flow"'));

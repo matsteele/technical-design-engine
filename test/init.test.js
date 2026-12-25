@@ -19,7 +19,7 @@ test('init writes the design and the README, no engine, and the design builds', 
   const design = join(root, '.designs', 'report-export');
   assert.equal(run(['init', design]).status, 0);
   const config = JSON.parse(read(design, 'design.json'));
-  assert.deepEqual([config.engine, config.format, config.look], [VERSION, FORMAT, 'layers']);
+  assert.deepEqual([config.engine, config.format, config.look], [VERSION, FORMAT, undefined]);
   assert.match(read(join(root, '.designs'), 'README.md'), /<engine>\/technical-design-engine\.js build/);
   assert.deepEqual(readdirSync(join(root, '.designs')).sort(), ['README.md', 'report-export']);
   const built = run(['build', design]);
