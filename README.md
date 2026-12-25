@@ -23,8 +23,24 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
 `opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
-Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
+Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use, below), `fail` (below), `names` (words with two
 capitals in a row that need no glossary entry, such as `"names": ["API"]`), `checks` (below), `live` (below) and `x`.
+
+**Strict checks, with no code.** `ban` takes plain words and phrases, and patterns:
+
+    "ban": ["analyst", {"pattern": "\\bv\\d+\\b", "why": "no version numbers",
+                        "except": [{"at": "data/p-format", "text": "the v2 format", "why": "the format's own name"}]}]
+
+A pattern is a JavaScript regular expression with the `u` flag, read over each whole string; `"case": true` makes it
+tell capitals apart. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
+`at` (or `design.json`, `glossary.json`, `requirements.json` or `drawing`).
+
+`"fail"` names warnings of the engine that fail the check in this design: `schema`, `parts`, `requirements`, `frames`,
+`pictures`, `lift`, `points` and `acronyms`, the names of the checks that warn. To excuse one warning, give the name
+as `{"check": "points", "except": [{"text": "'p-format'", "why": "a list of three"}]}`, where `text` is a piece of the
+warning's line.
+
+Every exception needs its `why`, and one that no longer excuses anything fails, so the list cannot go stale.
 
 **A design's own checks.** `"checks": ["checks/owners.js"]` names ES modules inside the design folder. `check`
 runs them after its own, in the order named; `build` and the other commands never do. **They are programs, with all

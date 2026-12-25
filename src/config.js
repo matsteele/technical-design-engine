@@ -3,6 +3,7 @@ import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LOOK } from './look.js';
+import { banProblems, failProblems } from './strict.js';
 
 export const ENGINE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json'), 'utf8')).version;
@@ -10,7 +11,7 @@ export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json')
 export const FORMAT = 1;
 
 const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
-const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'checks', 'x'];
+const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'checks', 'fail', 'x'];
 const READINGS = ['scan', 'scroll'];
 
 // The design is wrong: exit 1. The call is wrong: exit 2.
@@ -93,7 +94,11 @@ function checkKeys(config) {
   for (const key of ['engine', 'title', 'lede', 'drawing']) if (typeof config[key] !== 'string') fail(`'${key}' must be a string`);
   const strings = (list) => Array.isArray(list) && list.every((item) => typeof item === 'string');
   if (!strings(config.text) || !config.text.length) fail("'text' must be a list of file names");
-  if (config.ban !== undefined && !strings(config.ban)) fail("'ban' must be a list of words");
+  const [strict] = [
+    ...(config.ban === undefined ? [] : banProblems(config.ban)),
+    ...(config.fail === undefined ? [] : failProblems(config.fail)),
+  ];
+  if (strict) fail(strict);
   if (config.checks !== undefined && !strings(config.checks)) fail("'checks' must be a list of module files");
   if (config.names !== undefined && !strings(config.names)) fail("'names' must be a list of words");
   if (config.x !== undefined && (typeof config.x !== 'object' || config.x === null)) fail("'x' must be an object");

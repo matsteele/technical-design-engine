@@ -11,6 +11,7 @@ import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
+import { patternFailures, strictly } from './strict.js';
 import { renderText } from './text.js';
 import { viewFaults } from './viewcheck.js';
 
@@ -21,7 +22,8 @@ const wordPattern = (word) => new RegExp(`(?<![\\w-])${word.replace(/[.*+?^${}()
 const repeated = (ids) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 const result = (looked, noun, failures = [], warnings = []) => ({ looked, noun, failures, warnings });
 
-const drawnStrings = ({ design }) => (design.drawing?.texts ?? []).map((text) => ({ text, where: 'the drawing' }));
+const drawnStrings = ({ design }) => (design.drawing?.texts ?? [])
+  .map((text) => ({ text, where: 'the drawing', at: 'drawing' }));
 const visibleStrings = (context) => [...context.refs.visible, ...drawnStrings(context)];
 
 function checkParts({ design, refs }) {
@@ -35,18 +37,14 @@ function checkParts({ design, refs }) {
 }
 
 function checkWords(context) {
-  const patterns = [...BANNED, ...(context.design.config.ban ?? [])].map((word) => [word, wordPattern(word)]);
+  const ban = context.design.config.ban ?? [];
+  const patterns = [...BANNED, ...ban.filter((entry) => typeof entry === 'string')].map((word) => [word, wordPattern(word)]);
   const strings = [...context.refs.read, ...drawnStrings(context)];   // whole strings, so that markup hides nothing
-  const sources = context.refs.written.filter((point) => point.source)
-    .map(({ source, section, point }) => ({ text: source, where: `${section}, ${point}, source` }));
-  const asked = context.refs.questions.filter((question) => question.source)
-    .map(({ source, where }) => ({ text: source, where: `${where}, a question's source` }));
-  strings.push(...sources, ...asked);
   const failures = strings.flatMap(({ text, where }) => [
     ...(text.includes(EM_DASH) ? [`${where}: an em-dash in "${text}"`] : []),
     ...patterns.filter(([, pattern]) => pattern.test(text)).map(([word]) => `${where}: '${word}' in "${text}"`),
   ]);
-  return result(strings.length, 'strings', failures);
+  return result(strings.length, 'strings', [...failures, ...patternFailures(ban, strings)]);
 }
 
 function checkKeys(context) {
@@ -219,7 +217,7 @@ function checkDesign(folder) {
   const x = {};
   for (const { key } of context.refs?.x ?? []) x[key] = (x[key] ?? 0) + 1;
   const given = { folder, design, page };
-  return { results, x, given, html: page && !design.errors.svg.length ? page.html : null };
+  return { results: strictly(results, design.config.fail), x, given, html: page && !design.errors.svg.length ? page.html : null };
 }
 
 function format({ name, status, looked, noun, failures, warnings }) {

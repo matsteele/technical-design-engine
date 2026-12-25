@@ -16,20 +16,23 @@ export function renderText(files, states, { requirements = null, glossary = null
     written: [], steps: [], sums: [], trails: [], read: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
-  const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null, group: null };
+  const context = {
+    states, requirements, glossary, refs, templates: [], section: '', where: '', at: '', seen: null, group: null,
+  };
   for (const { id, text } of requirements?.values() ?? []) {
-    const entry = { text, where: `requirements.json, '${id}'` };
+    const entry = { text, where: `requirements.json, '${id}'`, at: 'requirements.json' };
     refs.visible.push(entry);
     refs.read.push(entry);
   }
   for (const [term, text] of glossary ?? []) {
-    const entry = { text, where: `glossary.json, '${term}'` };
+    const entry = { text, where: `glossary.json, '${term}'`, at: 'glossary.json' };
     refs.visible.push(entry);
     refs.read.push(entry);
   }
   const html = files.map(({ name, data }) => {
     countX(context, data, name);
     enterGroup(context, data.group);
+    Object.assign(context, { where: `${name}, group`, at: name });
     const group = data.group ? `<p class="group">${inline(context, data.group)}</p>\n` : '';
     let at;                                                     // a section with none is where the one before it is
     return group + data.sections.map((section) => {
@@ -48,7 +51,7 @@ function enterGroup(context, name) {
 /** The tokens of one whole string, noted as it is read before anything splits it. */
 function whole(context, text) {
   const tokens = tokenize(text);
-  context.refs.read.push({ text: readText(tokens), where: context.where });
+  context.refs.read.push({ text: readText(tokens), where: context.where, at: context.at });
   return tokens;
 }
 
@@ -68,6 +71,7 @@ function renderTrail(context, { names, at }) {
 function renderSection(context, section, file, trail) {
   context.section = section.id;
   context.where = `${file}, section '${section.id}'`;
+  context.at = section.id;
   const above = trail ? renderTrail(context, trail) : '';          // before `seen`: it holds no tip
   context.seen = new Set();
   context.refs.sections.push({ id: section.id, where: context.where });
@@ -207,12 +211,30 @@ function stateSum(context, keys) {
 /** Words that show their source on hover and focus. */
 const sourced = (words, source) => (source ? `<span data-ref="${escapeHtml(source)}">${words}</span>` : words);
 
-function renderPoint(context, point, numbered = '') {
+/** Renders what a point holds under its own address, where it has an id: an exception can then name it. */
+function atPoint(context, id, render) {
+  const outer = context.at;
+  if (id) context.at = `${context.section}/${id}`;
+  const html = render();
+  context.at = outer;
+  return html;
+}
+
+/** A source is shown on hover only, and is read by the words check as any string is. */
+function noteSource(context, source, name) {
+  if (source) context.refs.read.push({ text: source, where: `${context.section}, ${name}, source`, at: context.at });
+}
+
+const renderPoint = (context, point, numbered) => atPoint(context, point.id, () => pointItem(context, point, numbered));
+const renderQuestion = (context, question) => atPoint(context, question.id, () => questionItem(context, question));
+
+function pointItem(context, point, numbered = '') {
   const stated = context.refs.states.length;
   const attributes = numbered + itemAttributes(context, point, point.mark ? [point.mark] : []);
   const tokens = whole(context, point.text);
   const name = point.id ?? tokens.map((token) => token.text).join('').slice(0, 40);
-  context.refs.written.push({ text: point.text, source: point.source, point: name, section: context.section });
+  context.refs.written.push({ text: point.text, point: name, section: context.section });
+  noteSource(context, point.source, name);
   const [head, tail] = point.lead === undefined ? firstSentence(tokens) : [whole(context, point.lead), tokens];
   const lead = sourced(renderTokens(head, context), point.source);
   const gap = point.lead === undefined ? '' : ' ';
@@ -228,7 +250,7 @@ function renderSubs(context, subs) {
   const items = subs.map((sub) => {
     const point = typeof sub === 'string' ? { text: sub } : sub;
     const attributes = itemAttributes(context, point);
-    return `<li${attributes}>${inline(context, point.text)}${renderSubs(context, point.sub)}</li>`;
+    return atPoint(context, point.id, () => `<li${attributes}>${inline(context, point.text)}${renderSubs(context, point.sub)}</li>`);
   });
   return `\n<ul>${items.join('\n')}</ul>`;
 }
@@ -238,10 +260,9 @@ const suggestion = ({ suggested, source }) => (suggested ? ` class="suggested${s
 const suggester = (context, { suggested, source }) => (suggested && source
   ? ` <span style="color:var(--quiet)">(suggested by ${inline(context, source)})</span>` : '');
 
-function renderQuestion(context, question) {
-  context.refs.questions.push({
-    options: question.options, where: context.where, text: question.question, source: question.source,
-  });
+function questionItem(context, question) {
+  context.refs.questions.push({ options: question.options, where: context.where, text: question.question });
+  noteSource(context, question.source, question.id ?? 'a question');
   const attributes = itemAttributes(context, question, question.mark ? ['input', question.mark] : ['input']);
   const title = sourced(inline(context, question.question), question.source);
   const inside = [];

@@ -58,5 +58,5 @@ test('options start closed, open on click and in print, and a filter leaves them
 test('a question shows its source as a point does, and the words check reads it', () => {
   const folder = built((data) => { data.sections[1].body[0].source = 'A very old note'; });
   assert.match(read(folder, 'page.html'), /<strong><span data-ref="A very old note">How long is a file kept\?<\/span><\/strong>/);
-  assert.match(run(['check', folder]).stdout, /fail {4}words[\s\S]*a question's source: 'very'/);
+  assert.match(run(['check', folder]).stdout, /fail {4}words[\s\S]*data, a question, source: 'very'/);
 });

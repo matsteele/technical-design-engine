@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { edit, read, run, sampleDesign } from './support.js';
+
+/** The sample checked with `config` added to design.json and `points` to its third section. */
+function checked(config, points = []) {
+  const folder = sampleDesign();
+  edit(folder, 'design.json', (data) => ({ ...data, ...config }));
+  edit(folder, 'text.json', (text) => { text.sections[2].body.push(...points); });
+  const built = run(['build', folder]);
+  const result = run(['check', folder]);
+  const found = built.status ? {} : Object.fromEntries(JSON.parse(read(folder, 'made/checks.json')).results
+    .map((entry) => [entry.name, entry]));
+  return { ...result, found };
+}
+const words = (ban, points) => checked({ ban }, points).found.words;
+const POINT = { id: 'p-x', text: 'Version v12 of the [job](#data) ran.', sub: ['It ran v13 too.'] };
+const rule = { pattern: '\\bv\\d+\\b', why: 'no version numbers' };
+
+test('a pattern is read over the whole string, in either case unless it says so', () => {
+  const found = words([rule], [POINT]);
+  assert.equal(found.status, 'fail');
+  assert.equal(found.failures.length, 2);
+  assert.match(found.failures[0], /section 'process': 'v12' in "Version v12 of the job ran\." \(no version numbers\)/);
+  assert.equal(words([{ pattern: 'THE JOB RAN' }], [POINT]).status, 'fail');
+  assert.equal(words([{ pattern: 'THE JOB RAN', case: true }], [POINT]).status, 'pass');
+});
+
+const excused = (at, text) => ({ at, text, why: 'the name of the release' });
+
+test('an exception excuses a match inside its text, in its section or point', () => {
+  const except = [excused('process/p-x', 'v12'), excused('process', 'ran v13')];
+  assert.equal(words([{ ...rule, except }], [POINT]).status, 'pass');
+  assert.equal(words([{ ...rule, except: except.slice(0, 1) }], [POINT]).status, 'fail');
+});
+
+test('an exception that excuses nothing fails', () => {
+  for (const stale of [excused('data', 'v12'), excused('process/p-x', 'v99'), excused('process/p-y', 'v12')]) {
+    const found = words([{ ...rule, except: [excused('process', 'v12'), excused('process', 'v13'), stale] }], [POINT]);
+    assert.equal(found.failures.length, 1, JSON.stringify(stale));
+    assert.match(found.failures[0], /excuses nothing/);
+  }
+});
+
+test('a pattern or an entry that cannot be used is an error that names it', () => {
+  const bad = [
+    [{ pattern: '(' }, /the pattern '\(' does not compile/], [{ pattern: 'a*' }, /the pattern 'a\*' matches the empty string/],
+    [{ pattern: 'a', except: [{ at: 'x', text: 'a' }] }, /'ban' takes words/], [{ word: 'a' }, /'ban' takes words/],
+  ];
+  for (const [entry, message] of bad) {
+    const { status, stderr } = checked({ ban: [entry] });
+    assert.equal(status, 1);
+    assert.match(stderr, message);
+  }
+});
+
+const long = { id: 'p-long', text: 'One runs. Two runs. Three runs.' };
+
+test('a warning named under `fail` fails the check', () => {
+  assert.equal(checked({}, [long]).status, 0);
+  const { status, found } = checked({ fail: ['points'] }, [long]);
+  assert.equal(status, 1);
+  assert.deepEqual(found.points.failures, ["point 'p-long' has 3 sentences (two at most)"]);
+  assert.equal(checked({ fail: ['points'] }).status, 0);
+});
+
+test('an excused warning stays a warning, and an exception that excuses none fails', () => {
+  const fail = (text) => [{ check: 'points', except: [{ text, why: 'a list of three' }] }];
+  const kept = checked({ fail: fail("'p-long'") }, [long]);
+  assert.equal(kept.status, 0, kept.stdout);
+  assert.match(kept.found.points.warnings[0], /\(excused: a list of three\)/);
+  const stale = checked({ fail: fail("'p-gone'") });
+  assert.equal(stale.status, 1);
+  assert.match(stale.stdout, /excuses no warning of 'points'/);
+});
+
+test('an unknown name under `fail` lists the known ones', () => {
+  assert.match(checked({ fail: ['words'] }).stderr, /no warning is named 'words'; the names are schema, parts, [a-z, ]*acronyms/);
+  assert.match(checked({ fail: [{ check: 'points', except: [{ text: 'a' }] }] }).stderr, /'fail' takes names/);
+});
