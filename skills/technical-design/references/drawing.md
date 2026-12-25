@@ -42,9 +42,7 @@ on their own ground.
 The closed drawing is built once, on the finished layout, then the opened views side by side on
 it.
 
-**Not drawn by the engine yet:** a view or a mark on a flow, the shape of a cloud, store or
-screen, and a shape of your own. Use a plain box, a gate's box standing in line on its flow.
-Where the decider needs more than a box, copy `made/drawing.svg` to `drawing.svg`, name it in
+**Not drawn by the engine:** a shape of your own. Use a plain box. Where the decider needs more than a box, copy `made/drawing.svg` to `drawing.svg`, name it in
 `design.json` and edit it by the README's contract.
 
 ## 3. Processes
@@ -174,7 +172,7 @@ For a page being adopted, the same list covers the text, the behaviour and the c
   stop is about. Never use one for both.
 - A dashed outline means only "not started", and a half disc before a name "in progress". A dotted hairline is a tie: the same thing in two
   places, such as an opened view over its part. A tie is never an outline.
-- Line weight sets the subject above its ground. Nothing is faded: a part is drawn in full or
+- Line weight sets the subject above its ground. You fade nothing yourself: a part is drawn in full or
   left out. Parts that look alike differ by a mark, not by colour alone.
 - One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
   text is level.
@@ -221,8 +219,7 @@ three. A stop with five is two stops.
 
 You type no colour: the engine takes each form from `place`, `state` and `lit`. A fill means
 one thing in the whole drawing: white is context, grey is ground we have, a pale tint on a top is
-the design at rest, a stronger tint on every face is this stop's subject, the accent is what passes
-between levels. A flow is a pipe, which takes the subject's tint where both its ends are lit.
+the design at rest, a stronger tint on every face is this stop's subject. A flow is a pipe, which takes the subject's tint where both its ends are lit.
 
 **The lift** is the one thing the scene cannot say. Say it on the stop:
 

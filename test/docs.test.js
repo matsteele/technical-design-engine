@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENGINE_ROOT } from '../src/config.js';
+import { PLACES } from '../src/load.js';
+import { LIMITS } from '../src/viewcheck.js';
 
 const doc = (path) => readFileSync(join(ENGINE_ROOT, path), 'utf8');
 
@@ -24,4 +26,34 @@ test('the changelog promises only what the release has, what to do to move up fi
   assert.doesNotMatch(said, /"checks"|still being built|accepted beside/);
   const first = said.slice(0, said.indexOf('\nNew:')).replace(/\s+/g, ' ');
   for (const word of ['"layers"', 'theme.css', 'drawing.svg', '`shut`', 'banned phrase']) assert.ok(first.includes(word), word);
+});
+
+const skill = (name) => doc(`skills/technical-design/references/${name}`);
+
+test('nothing the engine draws is said to be undrawn, and the sheets of an item are counted as the code does', () => {
+  for (const text of [doc('README.md'), skill('drawing.md')]) {
+    assert.doesNotMatch(/\*\*Not drawn[\s\S]*?\n\n/.exec(text)[0], /cloud|store|screen|gate|mark on a flow|leaves a step/);
+  }
+  assert.ok(doc('README.md').includes(`\`inside\` on ${LIMITS.insides} lit items, ${LIMITS.sheets} sheets each`));
+});
+
+test('both blocks of house.md are said to work only in the repository', () => {
+  const bullets = skill('house.md').split('\n- ').filter((part) => /^\*\*(Guards|Decimals)\.\*\*/.test(part));
+  assert.equal(bullets.length, 2);
+  bullets.forEach((bullet) => assert.match(bullet.replace(/\s+/g, ' '), /only (from|in) the repository's `\.designs\/house\.md`/));
+});
+
+test("the library says which of the engine's words draws each of its parts", () => {
+  const library = skill('visual-library.md');
+  const entry = (name) => library.split(`### \`${name}\``)[1].split('\n### ')[0];
+  const words = {
+    store: '"shape": "cylinder"', 'external-system': '"shape": "cloud"', 'team-table': '"shape": "team"',
+    judge: '"shape": "judge"', gate: '"form": "gates"',
+  };
+  for (const [name, word] of Object.entries(words)) assert.ok(entry(name).includes(`**Drawn:**`) && entry(name).includes(word), name);
+  for (const place of PLACES) assert.ok(library.split('\n').find((line) => line.startsWith('| A part with a place |')).includes(`\`${place}\``), place);
+});
+
+test('the rules about the drawing do not contradict what it does', () => {
+  assert.doesNotMatch(skill('drawing.md').replace(/\s+/g, ' '), /Nothing is faded|accent is what passes/);
 });

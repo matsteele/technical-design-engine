@@ -277,7 +277,7 @@ engine draws it, open above the part and shut on its front, the same items in th
 - With `flat`, a view is a column of rows above its part and has no marks.
 
 **Limits of a view**, each failed by `views`: 1 to 8 items; one `beside` pair; one `back`; 3 items lit at once;
-`inside` on 2 lit items, 4 sheets each; names to 28 characters; 420 units high; 390 units wide, counting the
+`inside` on 2 lit items, 5 sheets each; names to 28 characters; 420 units high; 390 units wide, counting the
 part, the sheets and the names (what a phone shows at a readable size); a clear place to stand; every stop that
 opens it framed alike. A view beside its part is wider, so it fits only with short names on a small part.
 A plate's own length does not count: its sheets have a set length over its name.
@@ -310,8 +310,7 @@ where only the top is drawn, its list is used.
 lights a process that uses the part and no process that does not. It is still under reduced motion, in Scan, on
 the sheet and in the drawing on its own. The `motion` check of `check --full` holds that.
 
-**Not drawn yet.** A record that leaves a step sideways with its reason; cloud, store and screen shapes; a shape of a project's own. Such a
-part stays a box, or you draw the view by hand.
+**Not drawn yet.** A shape of a project's own. Such a part stays a box, or you draw the view by hand.
 
 **The perspective.** `"look": "perspective"` in `design.json` draws the scene as a building seen from one place:
 the perspective. It is the one value of `look`; take the key out for the plain drawing, which `init` writes. Any other

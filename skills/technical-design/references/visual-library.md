@@ -13,7 +13,7 @@ every entry uses one:
 
 | Way | In the drawing |
 |---|---|
-| A part with a place | A named group in the SVG, in one of the places of `drawing.md`, section 1: `base`, `built`, `own`, `process`, `behind` or `front` |
+| A part with a place | A named group in the SVG, in one of the places of `drawing.md`, sections 1 and 4: `base`, `built`, `own`, `process`, `behind`, `front`, `entry` or `bench` |
 | A mark on a flow | Drawn on the arrow it belongs to |
 | An attachment to a part | Drawn `beside`, `on` or `around` the part it belongs to, never as a part of its own |
 | A part's next level | Drawn in the part's opened view |
@@ -48,6 +48,7 @@ The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them
 - **Not for:** a faster copy (`cache`), a backlog (`queue`) or a list that only grows
   (`append-only-record`).
 - **Borrows from:** the flowchart direct-access storage cylinder (ISO 5807).
+- **Drawn:** `"shape": "cylinder"` under the perspective. The engine's `store` shape is another thing: shelves with a drawer.
 - **Place:** a part: `built`, `own` or `base`.
 
 ### `external-system`
@@ -61,6 +62,7 @@ The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them
 - **Borrows from:** architectural line-weight hierarchy (what lies beyond the cut is drawn
   lighter); the C4 model's example diagrams, which draw existing and external systems in
   grey (a convention of the examples, not of the notation's rules).
+- **Drawn:** `"shape": "cloud"` under the perspective.
 - **Place:** a part: `behind` the stage it feeds or serves. Never at the start of the line.
 
 ## Flow and control
@@ -98,6 +100,7 @@ The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them
 - **Not for:** a part that transforms data; a person's ruling (`judge`); a failure to finish
   (`retry-loop`).
 - **Borrows from:** ASME process chart inspection square; BPMN gateway; P&ID in-line filter.
+- **Drawn:** a view with `"form": "gates"` on the flow, under the perspective.
 - **Place:** a mark on a flow.
 
 ### `cache`
@@ -263,6 +266,7 @@ The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them
 - **Not for:** one person.
 - **Borrows from:** architectural plan furniture symbol (table ringed by seats); drawing
   keynote tags (a letter on the object matches the schedule).
+- **Drawn:** `"shape": "team"` under the perspective.
 - **Place:** a part: `front`.
 
 ### `judge`
@@ -273,6 +277,7 @@ The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them
   (`human-step`).
 - **Borrows from:** ASME process chart inspection square (on the bench front); BPMN gateway;
   C4 person.
+- **Drawn:** `"shape": "judge"` under the perspective.
 - **Place:** a part: `front`.
 
 ### `hand-off-chain`
