@@ -7,10 +7,12 @@ import { BROWSER_CHECKS, checkPage } from './full.js';
 import { contrastFaults } from './contrast.js';
 import { groundFaults } from './ground.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
+import { ownChecks } from './own.js';
 import { renderPage, writeInside } from './page.js';
 import {
-  badFrames, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
+  badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
+import { patternFailures, strictly } from './strict.js';
 import { renderText } from './text.js';
 import { viewFaults } from './viewcheck.js';
 
@@ -21,10 +23,9 @@ const wordPattern = (word) => new RegExp(`(?<![\\w-])${word.replace(/[.*+?^${}()
 const repeated = (ids) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 const result = (looked, noun, failures = [], warnings = []) => ({ looked, noun, failures, warnings });
 
-function visibleStrings({ design, refs }) {
-  const drawn = (design.drawing?.texts ?? []).map((text) => ({ text, where: 'the drawing' }));
-  return [...refs.visible, ...drawn];
-}
+const drawnStrings = ({ design }) => (design.drawing?.texts ?? [])
+  .map((text) => ({ text, where: 'the drawing', at: 'drawing' }));
+const visibleStrings = (context) => [...context.refs.visible, ...drawnStrings(context)];
 
 function checkParts({ design, refs }) {
   const views = refs.stops.flatMap((stop) => stop.open);
@@ -37,16 +38,14 @@ function checkParts({ design, refs }) {
 }
 
 function checkWords(context) {
-  const patterns = [...BANNED, ...(context.design.config.ban ?? [])].map((word) => [word, wordPattern(word)]);
-  const strings = visibleStrings(context).filter((entry) => !entry.code);
-  const sources = context.refs.written.filter((point) => point.source)
-    .map(({ source, section, point }) => ({ text: source, where: `${section}, ${point}, source` }));
-  strings.push(...sources);
+  const ban = context.design.config.ban ?? [];
+  const patterns = [...BANNED, ...ban.filter((entry) => typeof entry === 'string')].map((word) => [word, wordPattern(word)]);
+  const strings = [...context.refs.read, ...drawnStrings(context)];   // whole strings, so that markup hides nothing
   const failures = strings.flatMap(({ text, where }) => [
     ...(text.includes(EM_DASH) ? [`${where}: an em-dash in "${text}"`] : []),
     ...patterns.filter(([, pattern]) => pattern.test(text)).map(([word]) => `${where}: '${word}' in "${text}"`),
   ]);
-  return result(strings.length, 'strings', failures);
+  return result(strings.length, 'strings', [...failures, ...patternFailures(ban, strings)]);
 }
 
 function checkKeys(context) {
@@ -74,6 +73,7 @@ function checkQuestions({ refs }) {
     if (options.length < 2) found.push('fewer than two options');
     if (suggested > 1) found.push('more than one option is suggested');
     else if (suggested === 1 && !options[0].suggested) found.push('the suggested option is not first');
+    if (options.some((option) => option.source && !option.suggested)) found.push('an option that is not suggested has a source');
     return found.map((message) => `${where}: ${message}`);
   });
   return result(refs.questions.length, 'questions', failures);
@@ -81,6 +81,35 @@ function checkQuestions({ refs }) {
 
 const samePicture = (a, b) => ['view', 'lit', 'open', 'lift', 'box']
   .every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+
+/** A section of two stops or more opens no view at its first: the part is seen shut before it is opened. */
+function checkShut({ refs }) {
+  const groups = [...new Set(refs.stops.map((stop) => stop.group).filter(Boolean))]
+    .map((group) => ({ group, stops: refs.stops.filter((stop) => stop.group === group) }))
+    .filter(({ stops }) => stops.length > 1);
+  const failures = groups.filter(({ stops: [first] }) => first.open.length)
+    .map(({ group, stops: [first] }) => `group '${group.name}', stop '${first.id}': opens '${first.open.join("', '")}' `
+      + 'at the first stop; show the part shut first, and open it at the next stop');
+  return result(groups.length, 'groups', failures);
+}
+
+/** The numbers written on steps run on by one through a group, across its stops; a list from 1 starts again. */
+function checkSteps({ refs }) {
+  const last = new Map();
+  const failures = [];
+  for (const { numbers, group, where } of refs.steps) {
+    if (numbers[0] === 1) last.delete(group);
+    for (const number of numbers) {
+      const before = last.get(group);
+      if (before !== undefined && number !== before + 1) {
+        failures.push(`${where}: step ${number} follows step ${before}${group ? ` in group '${group.name}'` : ''}: `
+          + `write ${before + 1}, or ${number > before ? 'add what is missing' : 'number it once'}`);
+      }
+      last.set(group, number);
+    }
+  }
+  return result(refs.steps.length, 'numbered lists', failures);
+}
 
 function checkLift({ design, refs }) {
   const lifts = refs.stops.reduce((n, stop) => n + stop.lift.length, 0);
@@ -99,6 +128,11 @@ function checkPictures({ design, refs }) {
     return found;
   });
   return result(refs.stops.length, 'stops', [], warnings);
+}
+
+function checkLinks({ design, refs }) {
+  const moved = Object.keys(design.config.moved ?? {}).length;
+  return result(refs.links.length + moved, 'links', [...brokenLinks(refs), ...badMoves(design, refs)]);
 }
 
 function checkFresh({ design, page }) {
@@ -161,13 +195,15 @@ const CHECKS = [
   ['words', ['text'], true, checkWords],
   ['fresh', ['text', 'drawing'], true, checkFresh],
   ['ids', ['text'], false, checkIds],
-  ['links', ['text'], false, ({ refs }) => result(refs.links.length, 'links', brokenLinks(refs))],
+  ['links', ['text'], false, checkLinks],
   ['keys', ['text'], false, checkKeys],
   ['requirements', ['text'], false, checkRequirements],
   ['states', ['text'], false, ({ design, refs }) => result(refs.states.length, 'phrases', badStates(design, refs))],
   ['frames', ['text'], false, checkFrames],
   ['questions', ['text'], false, checkQuestions],
   ['pictures', ['text', 'drawing'], false, checkPictures],
+  ['shut', ['text', 'drawing'], false, checkShut],
+  ['steps', ['text'], false, checkSteps],
   ['lift', ['text', 'drawing'], false, checkLift],
   ['points', ['text'], false, checkPoints],
   ['acronyms', ['text'], false, checkAcronyms],
@@ -198,13 +234,14 @@ function checkDesign(folder) {
   });
   const x = {};
   for (const { key } of context.refs?.x ?? []) x[key] = (x[key] ?? 0) + 1;
-  return { results, x, html: page && !design.errors.svg.length ? page.html : null };
+  const given = { folder, design, page };
+  return { results: strictly(results, design.config.fail), x, given, html: page && !design.errors.svg.length ? page.html : null };
 }
 
 function format({ name, status, looked, noun, failures, warnings }) {
-  const count = status === 'not run' ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
+  const count = status === 'not run' || looked === undefined ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
   return [
-    `${status.padEnd(8)}${name.padEnd(13)}${count}`.trimEnd(),
+    `${status.padEnd(8)}${name.padEnd(12)} ${count}`.trimEnd(),
     ...[...failures, ...warnings].map((message) => `          ${message}`),
   ];
 }
@@ -212,11 +249,12 @@ function format({ name, status, looked, noun, failures, warnings }) {
 export async function runCheck(folder, { full } = {}, find = findChrome) {
   const chrome = full ? find() : null;
   if (full && !chrome) throw new CallError('--full needs Chrome: set CHROME_PATH to its program');
-  const { results, x, html } = checkDesign(folder);
+  const { results, x, given, html } = checkDesign(folder);
   // Nothing to build: the browser checks are not run.
   const inBrowser = full && html ? await checkPage(html, { chrome }) : null;
   const notRun = inBrowser ? [] : BROWSER_CHECKS;
-  const all = [...results, ...(inBrowser ?? [])];
+  const own = await ownChecks(given.design.config.checks ?? [], given);
+  const all = [...results, ...(inBrowser ?? []), ...own];
   const found = Object.entries(x).map(([key, count]) => `${key} ${count}`).join(', ');
   const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`];
   process.stdout.write(`${lines.join('\n')}\n`);

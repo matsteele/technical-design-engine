@@ -85,3 +85,27 @@ test('the keys under x are listed with a count', () => {
   const result = checked(text((data) => { data.x = { owner: 1 }; data.sections[0].x = { owner: 2, tag: 3 }; }));
   assert.match(result.stdout, /keys under x: owner 2, tag 1/);
 });
+
+test('words reads a whole string, so no inline form splits a banned phrase', () => {
+  const split = ['a silver [bullet](#data)', 'a ((silver|worker)) bullet', 'a [[silver|DEMO-1]] bullet', 'a silver {{bullet|R1}}',
+    'Not silver. bullet'];
+  for (const kind of ['para', 'text']) {
+    for (const phrase of split) {
+      const result = checked((folder) => {
+        write(folder, 'states.json', '{"DEMO-1": {"state": "exists"}}');
+        write(folder, 'requirements.json', '[{"id": "R1", "text": "A user can export."}]');
+        edit(folder, 'design.json', (config) => ({ ...config, ban: ['silver bullet', 'silver. bullet'] }));
+        text((data) => { data.sections[2].body.push({ [kind]: `It is ${phrase} here.` }); })(folder);
+      });
+      assert.equal(result.status.words, 'fail', `${kind}: ${phrase}`);
+    }
+  }
+});
+
+test('words does not read across code', () => {
+  const result = checked((folder) => {
+    edit(folder, 'design.json', (config) => ({ ...config, ban: ['silver bullet'] }));
+    paragraph('A silver `x` bullet.')(folder);
+  });
+  assert.equal(result.status.words, 'pass');
+});

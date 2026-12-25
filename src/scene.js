@@ -841,24 +841,50 @@ export function renderScene(scene, options = {}, warnings = []) {
   const composed = whole && !flat && shown.some((node) => ['process', 'front'].includes(node.place));
   const style = [STYLE, floor.length && FLOOR_STYLE, lid && PLATE_STYLE, looked && LOOK_STYLE,
     views.length && VIEW_STYLE, art && ART_STYLE, context.look && layersStyle()].filter(Boolean).join('\n');
-  return frame({ flat, step, shown, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look });
+  const { states, marks } = keyed(scene, shown, drawing.shapes, flat);
+  return frame({
+    flat, step, shown, states, marks, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look,
+  });
 }
 
-export function frame({ flat, step, shown, shapes, every, below, out, style, composed, look }) {
+/** What the key names: the states of the parts and opened items drawn, and the marks in use. */
+export function keyed(scene, shown, shapes, flat) {
+  const drawnViews = scene.views.filter((view) => shapes.has(view.of));
+  const sheets = drawnViews.flatMap((view) => view.items.flatMap((item) => [item, ...(item.inside ?? [])]));
+  const drawnParts = scene.parts.filter((part) => shown.some((node) => node.id === part.id)); // these name their mark
+  const marks = flat ? [] : [...new Set([...drawnParts, ...sheets].map((each) => each.mark).filter(Boolean))]
+    .map((name) => [name, scene.marks[name]]);
+  return { states: new Set([...shown, ...sheets].map((each) => each.state)), marks };
+}
+
+/** The marks in use, after the states on the key's line: each one's picture, then its name. Returns {svg, end}. */
+function markKey(marks, from, y) {
+  let x = from;
+  const svg = marks.map(([name, primitives]) => {
+    const face = frontFace({ x0: x, x1: x + 22, y: 0, z0: -(y + 7), z1: -(y - 7) });
+    const entry = `<g class="key">${drawMark(face, primitives)}<text class="band" x="${f0(x + 27)}" y="${f0(y)}">${escape(name)}</text></g>`;
+    x += 27 + width(name, 12, false) + 16;
+    return entry;
+  });
+  return { svg, end: x - 16 };
+}
+
+export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look }) {
   let [x0, y0, x1, y1] = bounds(every);
   let bands = [];
   if (flat && step !== 'boxes') { // the same places as labelled bands
     x0 -= 124;
     bands = flatBands(shapes, shown, x0, x1);
   }
-  const states = new Set(shown.map((n) => n.state));
   const words = [['in-progress', 'Small circle: in progress.'], ['not-started', 'Dashed: not started.']]
     .filter(([state]) => states.has(state)).map(([, word]) => word);
-  if (words.length) {
-    const key = ['Solid: exists.', ...words].join(' ');
+  if (words.length || marks.length) {
+    const key = words.length ? ['Solid: exists.', ...words].join(' ') : '';
     y1 += 26;
-    bands.push(`<text class="band" x="${f0(x0)}" y="${f0(y1)}">${key}</text>`);
-    x1 = Math.max(x1, x0 + width(key, 12, false));
+    if (key) bands.push(`<text class="band" x="${f0(x0)}" y="${f0(y1)}">${key}</text>`);
+    const pictured = markKey(marks, key ? x0 + width(key, 12, false) + 24 : x0, y1);
+    bands.push(...pictured.svg);
+    x1 = Math.max(x1, x0 + width(key, 12, false), marks.length ? pictured.end : x0);
     y1 += 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];

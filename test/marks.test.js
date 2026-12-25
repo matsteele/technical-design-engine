@@ -29,7 +29,7 @@ test('draw writes every mark on a tilted face, a project\'s own among them', () 
 test('a part carries its mark on its front, and only a drawing with a mark has the style', () => {
   const scene = { parts: [{ id: 'a', place: 'own', mark: 'tick' }] };
   const svg = renderScene(loadScene(scene));
-  assert.equal(count(svg), 1);
+  assert.equal(count(svg), 2, 'on the part, and in the key');
   assert.match(svg, /g\.art/);
   assert.doesNotMatch(renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }] })), /g\.art/);
   assert.equal(count(renderScene(loadScene(scene), { flat: true })), 0);
@@ -61,4 +61,24 @@ test('schema fails the design, and a part that names no mark there is', () => {
   write(folder, 'marks.json', '{}');
   edit(folder, 'scene.json', (scene) => { scene.parts[1].mark = 'nothing'; });
   assert.match(run(['check', folder]).stdout, /mark 'nothing', which is neither built in nor in marks\.json/);
+});
+
+const keyNames = (svg) => [...svg.matchAll(/<g class="key">.*?<text[^>]*>([^<]*)<\/text><\/g>/g)].map((found) => found[1]);
+
+test('the key names each mark in use once, on the line that names the states', () => {
+  const parts = [{ id: 'a', place: 'own', mark: 'tick', state: 'not-started' }, { id: 'b', place: 'own', mark: 'spokes' },
+    { id: 'c', place: 'own', mark: 'tick' }];
+  const svg = renderScene(loadScene({ parts }, [], allMarks({ spokes: SPOKES })));
+  assert.deepEqual(keyNames(svg), ['tick', 'spokes']);
+  const lines = [...svg.matchAll(/<text class="band"[^>]*y="(-?\d+)"/g)].map((found) => found[1]);
+  assert.equal(new Set(lines).size, 1, 'one line');
+  assert.deepEqual(keyNames(renderScene(loadScene({ parts }, [], allMarks({ spokes: SPOKES })), { flat: true })), []);
+});
+
+test('the key takes the marks and states of opened views, and a drawing with neither has no key', () => {
+  const views = [{ id: 'v', of: 'a', form: 'layers', items: [{ id: 'one', mark: 'list', state: 'in-progress' }] }];
+  const svg = renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }], views }));
+  assert.deepEqual(keyNames(svg), ['list']);
+  assert.match(svg, />Solid: exists\. Small circle: in progress\.</);
+  assert.doesNotMatch(renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }] })), /Solid: exists|class="key"/);
 });

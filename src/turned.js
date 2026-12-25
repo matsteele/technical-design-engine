@@ -5,7 +5,7 @@ import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
 import { ART_STYLE } from './kit.js';
 import {
-  FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame,
+  FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame, keyed,
 } from './scene.js';
 import { settle } from './turned-clear.js';
 import { paint } from './turned-paint.js';
@@ -37,8 +37,9 @@ export function renderTurned(scene, options, warnings) {
   // The names of the levels only where the design asks for them.
   const named = levels ? levelNames(shown, picture.every, { project }) : [];
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));
+  const { states, marks } = keyed(scene, shown, picture.shapes, false);
   return frame({
-    flat: false, step: 'processes', shown, shapes: picture.shapes, every: picture.every, below: [],
+    flat: false, step: 'processes', shown, states, marks, shapes: picture.shapes, every: picture.every, below: [],
     out: [...named, ...picture.out, ...views], style, composed, look: 'perspective',
   });
 }

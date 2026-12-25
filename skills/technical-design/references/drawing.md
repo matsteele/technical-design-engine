@@ -83,6 +83,9 @@ does. Open `visual-library.md` now.
 - **Data is drawn as what it is**: map layers for layers, stamps on a record, a cube for an
   array.
 
+The drawing's key names every mark in use, under its own name: give a mark in `marks.json` a name a reader
+understands.
+
 ## 6. Opened views
 
 An opened view rises from its part, which stays in sight and named, so the reader knows where
@@ -159,6 +162,9 @@ decider approved after seeing it is kept unless they say otherwise.
 - `"look": "perspective"` (being built) draws the same scene as a building in perspective,
   names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
   It names no levels unless `design.json` says `"levels": true`.
+
+**A font of the design's own** (`font` in `design.json`) reaches the drawing, but its boxes are still sized from a
+table of Helvetica's letter widths. Run `check --full` after adding one, and shorten the names it fails.
 
 ## 11. Layers of ideas
 

@@ -4,13 +4,50 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
-Nothing to change in a design.
+Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
 
+- A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
+  marked, and Scan lists the groups and their stops at the top.
+- Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text
+  runs below. On a page that opens in Scan, a narrow window still does. `check --full` now looks at Scroll at 390 px as well, so it can
+  fail on a design that passed before.
+- In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
+- A link or an address that leads to a point leaves it in sight: under the bar, and in Scroll just above the reading
+  line.
+- A link followed while reading keeps the reading the reader is in. Only an address that names a reading, or the
+  first load, decides it.
+- An address that cannot be decoded, such as `#100%`, counts as none: it no longer stops the page's script.
+- A divider between text and drawing that the reader can drag, kept in their browser.
+- A click on a part of the drawing goes to the nearest point about it.
+- `"moved"` in `design.json`: an old address leads to the new one.
+- `"font"` in `design.json`: the design's own WOFF2 font, embedded in the page and the drawing on it. `check --full`
+  fails a name that such a font makes wider than its part.
+- With `"opens": "scroll"`, a page opened at a stop or point and a narrow window open in Scroll too. An address may name the reading: `#scan/stop`, `#scroll/stop/point`.
+- In Scroll the address follows the reader, so a copied one shares the stop being read.
+- The key under the drawing names every mark in use beside its picture, and counts the states of an opened view's
+  items. `words` and the other text checks read those names.
 - `"look": "perspective"` is accepted beside `"layers"`: the turning view, still being built. It has its own
   layout: names on the fronts, clear of each other closed and settled, and the `ground` check reads it settled. Its own
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
+  They are programs, so run `check` only on a design you trust. `build` never runs them, and
+  says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
+- Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
+  full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
+- `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
+- A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
+  first stop that shows the part shut, and open it at the next.
+- A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`.
+- A question's options start closed, with how many there are. They are open in print and with scripts off.
+- The suggested option may carry `source`, shown beside it. A question may carry one too, shown as a point's is.
+- A point whose phrases have states has their sum as its bullet: a check, a half disc or a ring. With `live` it
+  follows the tracker and leaves canceled issues out. A `live` file of your own may answer `"canceled"`.
+- A state phrase gives the item's title and the date read on hover and focus: `title` and `read` in `states.json`,
+  optional, or what `live` answers. The Linear add-on now reads titles.
+- A drawer's button over one table or one list says so, with how many rows or items.
+- `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.
 
 ## 0.5.0
 

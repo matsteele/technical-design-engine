@@ -1,0 +1,44 @@
+/* Where the target of an address comes to rest, so that the browser's own jump to it and the page's agree: under
+   the bar, and a point in Scroll just above the reading line, --read-at down what --above leaves of the window. */
+:root{--read-at:.4;--above:0px}
+section,#text li{scroll-margin-top:calc(var(--bar,44px) + 8px)}
+body.scroll #text li{scroll-margin-top:calc(var(--above) + (100vh - var(--above)) * var(--read-at) - 8px)}
+body.scroll #stage{top:var(--bar,48px);height:calc(100vh - var(--bar,48px) - 8px)}
+#groups{flex:1 1 200px;min-width:0;overflow-x:auto;scrollbar-width:thin}
+#groups button{flex:none;white-space:nowrap}
+#groups button[aria-current=true]{border-color:var(--ink);font-weight:700}
+#contents p{margin:14px 0 2px;font-weight:700} #contents ul{margin:0;padding-left:18px;columns:260px}
+body.scroll #contents{display:none}
+body.grouped #text{padding-bottom:60vh}
+.drawing g.goes{cursor:pointer} .drawing g.goes:hover{filter:drop-shadow(0 0 3px var(--lit))}
+figure.still.zoom .drawing g.goes{cursor:zoom-in;filter:none}
+.drawing .away,.drawing text.cropped{pointer-events:none}
+li.reached{background:var(--panel);outline:2px solid var(--lit)}
+#dots{display:none;position:fixed;left:0;top:calc(var(--bar,48px) + 16px);max-height:calc(100vh - var(--bar,48px) - 32px);
+  flex-direction:column;overflow-y:auto;z-index:2}
+body.scroll #dots{display:flex}
+#dots button{flex:none;width:16px;height:16px;padding:0;border:0;background:none}
+#dots button::before{content:"";display:block;width:7px;height:7px;margin:auto;border:1px solid var(--quiet);border-radius:50%}
+#dots button[aria-current=true]::before{background:var(--ink);border-color:var(--ink)}
+#dots [data-ref]{border-bottom:0}
+body.scroll #text{width:var(--split,37%)}
+body.scroll #stage{width:calc(94% - var(--split,37%))}
+#divider{display:none}
+body.scroll #divider{display:block;position:sticky;top:var(--bar,48px);align-self:flex-start;width:0;
+  height:calc(100vh - var(--bar,48px) - 8px);cursor:col-resize;touch-action:none;outline:0}
+#divider::before{content:"";position:absolute;top:0;bottom:0;left:-7px;width:14px}
+#divider::after{content:"";position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--rule)}
+#divider:hover::after,#divider:focus-visible::after{left:-1px;width:3px;background:var(--lit)}
+@media (max-width:767px){
+  body.scroll #divider{display:none}
+  nav{gap:6px 10px;padding-left:8px;padding-right:8px}
+  body.scroll nav{padding-left:8px}
+  nav button{font-size:13px;padding:3px 7px}
+  body.scroll{--stage-high:42vh;--above:calc(var(--bar,44px) + var(--stage-high))}
+  #groups{order:1;flex-basis:100%}
+  body.scroll main{flex-direction:column;align-items:stretch}
+  body.scroll #stage{order:-1;width:100%;height:var(--stage-high);margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
+  body.scroll #text{width:auto;padding:0 20px 60vh}
+  body.scroll section{min-height:40vh;scroll-margin-top:calc(var(--above) + 8px)}
+  body.scroll #dots{top:calc(var(--above) + 12px);max-height:calc(100vh - var(--above) - 24px)}
+}

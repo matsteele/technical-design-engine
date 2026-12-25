@@ -1,0 +1,236 @@
+/* Finding one's way in a long page. The page embeds this after its own script, whose names it uses. */
+{
+  const reading = $('nav[aria-label="Reading"]');
+  const measureBar = () => document.documentElement.style.setProperty("--bar", `${reading.offsetHeight}px`);
+  new ResizeObserver(measureBar).observe(reading);
+
+  /* The sections of each group, in page order. Those before the first group name belong to a group with no name. */
+  const groups = [];
+  for (const e of $$("#text > .group, #text > section")) {
+    const name = e.matches(".group") ? e.textContent.trim() : null;
+    if (name !== null && groups.at(-1)?.name !== name) groups.push({name, sections: []});
+    else if (name === null) (groups.at(-1) || groups[groups.push({name, sections: []}) - 1]).sections.push(e);
+  }
+  const named = groups.filter(g => g.name !== null);
+  const updates = [];                                           // what follows the reader
+  const update = () => updates.forEach(work => work(inView()));
+  const goTo = section => section?.scrollIntoView({behavior: "instant", block: "start"});
+  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+  /* Group names in the bar, and in Scan a list of the stops of each group at the top */
+  if (named.length > 1) {
+    const bar = make("div", {id: "groups"});
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Groups");
+    const contents = make("div", {id: "contents"});
+    const buttons = named.map(group => {
+      const button = make("button", {type: "button", textContent: group.name});
+      button.onclick = () => goTo(group.sections.find(s => !s.hidden));
+      const list = document.createElement("ul");
+      list.append(...group.sections.map(s => {
+        const item = document.createElement("li");
+        item.append(make("a", {href: `#${s.id}`, textContent: $("h2", s).textContent}));
+        return item;
+      }));
+      contents.append(make("p", {textContent: group.name}), list);
+      return button;
+    });
+    bar.append(...buttons);
+    $("#modes").after(bar);
+    $("#text").prepend(contents);
+    document.body.classList.add("grouped");
+    let marked = null;
+    updates.push(here => {
+      const at = named.findIndex(g => g.sections.includes(here));
+      buttons.forEach((b, i) => b.setAttribute("aria-current", i === at));
+      if (at === marked || at < 0) return;
+      marked = at;                                              // the bar scrolls sideways to the current name
+      const [name, room] = [buttons[at].getBoundingClientRect(), bar.getBoundingClientRect()];
+      if (name.left < room.left || name.right > room.right) bar.scrollLeft += name.left - room.left - 8;
+    });
+    $$("#filter button").forEach(b => b.addEventListener("click", () => {
+      contents.hidden = b.dataset.filter !== "all";
+      buttons.forEach((button, i) => button.disabled = named[i].sections.every(s => s.hidden));
+      update();
+    }));
+  }
+
+  /* In Scroll: a dot for each stop of the current group, and keys that step through the stops */
+  if (sections.length > 1) {
+    const dots = make("div", {id: "dots"});
+    dots.setAttribute("role", "group");
+    dots.setAttribute("aria-label", "Stops");
+    const all = sections.map((section, n) => {
+      const button = make("button", {type: "button"}), name = `${n + 1}. ${$("h2", section).textContent}`;
+      button.dataset.ref = name;                                // the page's own tip, on hover and focus
+      button.setAttribute("aria-label", name);
+      button.onclick = () => goTo(section);
+      return button;
+    });
+    dots.append(...all);
+    $("main").append(dots);
+    updates.push(here => {
+      const members = named.length > 1 ? groups.find(g => g.sections.includes(here))?.sections : sections;
+      all.forEach((button, n) => {
+        button.hidden = sections[n].hidden || !members?.includes(sections[n]);
+        button.setAttribute("aria-current", sections[n] === here);
+      });
+    });
+    $$("#filter button").forEach(b => b.addEventListener("click", update));
+
+    const STEPS = {ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1};
+    const TYPING = "input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=separator]";
+    /* The stop a key leads to, or nothing: then the browser does what it always does with the key */
+    function destination(key, back) {
+      const here = inView(), shown = sections.filter(s => !s.hidden), at = shown.indexOf(here);
+      if (key === "Home" || key === "End") return shown.at(key === "Home" ? 0 : -1);
+      if (key === "ArrowLeft" || key === "ArrowRight") {
+        const open = groups.filter(g => g.sections.some(s => !s.hidden));
+        const to = open[open.findIndex(g => g.sections.includes(here)) + (key === "ArrowLeft" ? -1 : 1)];
+        return to?.sections.find(s => !s.hidden);
+      }
+      const step = STEPS[key] * (key === " " && back ? -1 : 1);
+      if (!step) return null;
+      // A stop taller than its room is read to its end by the key's own scrolling before the next one comes.
+      const box = here.getBoundingClientRect(), top = parseFloat(getComputedStyle(here).scrollMarginTop);
+      if (step > 0 && box.bottom > innerHeight + 1) return null;
+      if (step < 0 && box.top < top - 2 && box.height > innerHeight - top) return null;
+      return shown[at + step];
+    }
+    addEventListener("keydown", event => {
+      const {key, target} = event;
+      if (!document.body.classList.contains("scroll") || drawer.open || event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && key !== " ")) return;
+      if (target.closest?.(TYPING) || (key === " " && target.closest?.("button,a,summary,[role=button]"))) return;
+      const to = destination(key, event.shiftKey);
+      if (!to) return;
+      event.preventDefault();
+      goTo(to);
+    });
+  }
+
+  /* The divider between the text and the drawing: the width of the text, in percent of the window */
+  if (readings) {
+    const KEY = "design-split", AT_REST = 37, LEAST = 25, MOST = 60, STEP = 2;
+    // Storage may be refused; the width then lasts as long as the page is open.
+    const kept = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+    const keep = value => {
+      try {
+        if (value === null) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, value);
+      } catch {}
+    };
+    const divider = make("div", {id: "divider", tabIndex: 0});
+    const attributes = {role: "separator", "aria-orientation": "vertical", "aria-label": "Width of the text",
+      "aria-valuemin": LEAST, "aria-valuemax": MOST};
+    for (const [name, value] of Object.entries(attributes)) divider.setAttribute(name, value);
+    let width = AT_REST;
+    const set = value => {
+      width = Math.round(Math.min(MOST, Math.max(LEAST, value)) * 10) / 10;
+      document.documentElement.style.setProperty("--split", `${width}%`);
+      divider.setAttribute("aria-valuenow", width);
+    };
+    divider.setAttribute("aria-valuenow", AT_REST);
+    if (Number(kept())) set(Number(kept()));
+    let dragged = false;
+    divider.onpointerdown = event => {
+      event.preventDefault();                                   // no text is selected on the way
+      divider.setPointerCapture(event.pointerId);
+      divider.focus();
+      dragged = false;
+    };
+    divider.onpointermove = event => {
+      if (!divider.hasPointerCapture(event.pointerId)) return;
+      const room = $("main").getBoundingClientRect();
+      set((event.clientX - room.left) / room.width * 100 - 2);  // the divider stands 2% right of the text
+      dragged = true;
+    };
+    divider.onpointerup = () => { if (dragged) keep(width); };
+    divider.onkeydown = event => {
+      const to = {ArrowLeft: width - STEP, ArrowRight: width + STEP, Home: LEAST, End: MOST}[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      set(to);
+      keep(width);
+    };
+    divider.ondblclick = () => {
+      set(AT_REST);
+      document.documentElement.style.removeProperty("--split");
+      keep(null);
+    };
+    stage.before(divider);
+  }
+
+  /* From the drawing to the text: a part some point is about leads to the nearest such point */
+  if (source) {
+    const PARTS = "g[data-part]:not([data-open]), g[data-item]";
+    const points = $$("#text li[data-about]");
+    const idOf = group => group.dataset.item ?? group.dataset.part;
+    /* The nearest point about a part, one of the section `from` first; none where the filter hid them all */
+    function nearest(id, from) {
+      const at = sections.indexOf(from), away = point => Math.abs(sections.indexOf(point.closest("section")) - at);
+      return points.filter(p => p.dataset.about.split(" ").includes(id) && !p.closest("[hidden]"))
+        .sort((a, b) => away(a) - away(b))[0];
+    }
+    /* Only a part with a point looks clickable, and it has a name to show on hover */
+    function mark() {
+      for (const group of $$(PARTS, stage).concat($$("figure.still :is(g[data-part], g[data-item])"))) {
+        const goes = !group.matches("[data-open]") && Boolean(nearest(idOf(group), sections[0]));
+        group.classList.toggle("goes", goes);
+        if (!goes || $(":scope > title", group)) continue;
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        title.textContent = $$("text", group).map(t => t.textContent).join(" ");
+        group.prepend(title);
+      }
+    }
+    function show(point) {
+      // In Scroll its scroll margin puts it just above the reading line, so that its section's stop is shown
+      const block = document.body.classList.contains("scroll") ? "start" : "center";
+      point.scrollIntoView({behavior: "instant", block});
+      point.classList.add("reached");
+      setTimeout(() => point.classList.remove("reached"), 2000);
+    }
+    document.addEventListener("click", event => {
+      const group = event.target.closest?.(PARTS);
+      if (!group?.classList.contains("goes")) return;
+      const figure = group.closest("figure.still");
+      if (figure?.classList.contains("zoom")) return;           // a small still opens larger instead
+      const here = figure ? figure.closest("section") : document.getElementById(stage.dataset.stop);
+      const point = nearest(idOf(group), here);
+      if (point) show(point);
+    });
+    mark();
+    new MutationObserver(mark).observe(stage, {childList: true});
+    $$("#filter button").forEach(b => b.addEventListener("click", mark));
+  }
+
+  /* A font of the design's own arrives after the pictures were measured, so they are measured again */
+  if (source && $('meta[name="design-font"]')) {
+    document.fonts.ready.then(() => {
+      stills.forEach(([svg, stop]) => fit(svg.parentElement, stop));
+      if (!current || !stage.firstChild) return;
+      cropNames($("svg", stage), current, viewBox(current, $("svg", stage)), home);
+    });
+  }
+
+  /* In Scroll the address follows the reader, once the page has come to rest, so that a copied one shares the stop */
+  const AT_REST_AFTER = 200;                                    // ms without a scroll
+  let settling;
+  function share() {
+    if (!document.body.classList.contains("scroll")) return;
+    const id = inView().id, {mode, at} = readAddress(hashNow());
+    const here = at === id || at.startsWith(`${id}/`);          // a point of this stop stays in the address
+    if (here && (mode || opensIn) === "scroll") return;
+    writeAddress(addressOf("scroll", here ? at : id));
+  }
+  addEventListener("scroll", () => {
+    clearTimeout(settling);
+    settling = setTimeout(share, AT_REST_AFTER);
+  }, {passive: true});
+
+  addEventListener("scroll", update, {passive: true});
+  new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
+  update();
+  measureBar();                                                 // at once: the target of an address stands under the bar
+  if (location.hash) fromHash();                                // what was added above the text moved the target
+}
