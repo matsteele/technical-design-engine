@@ -170,3 +170,39 @@ test('the divider works where the browser refuses storage', { skip }, () => with
   assert.equal(await page.evaluate(widthOfText), 39);
   assert.deepEqual(page.errors, []);
 }));
+
+const clickPart = (id, holder = '#stage') => `(document.querySelector('${holder} g[data-part="${id}"]:not([data-open]) polygon,'
+  + '${holder} g[data-item="${id}"] polygon')).dispatchEvent(new MouseEvent('click', {bubbles: true}))`;
+const reached = `document.querySelector('li.reached')?.dataset.about ?? null`;
+const goes = (id) => `document.querySelector('#stage g[data-part="${id}"]:not([data-open])').classList.contains('goes')`;
+
+test('a click on a part goes to the nearest point about it, this stop first', { skip }, () => withChrome(async (newPage) => {
+  const page = await opened(newPage, shop(), { hash: '#scroll-overview' });
+  assert.equal(await page.evaluate(goes('workshop')), true);
+  assert.equal(await page.evaluate(goes('supplier')), false, 'no point is about it');
+  await page.evaluate(clickPart('supplier'));
+  await wait(page);
+  assert.equal(await page.evaluate(reached), null);
+  await page.evaluate(clickPart('till'));
+  await wait(page);
+  assert.equal(await page.evaluate(reached), 'till cards bank');
+  assert.equal(await page.evaluate(at), 'money');
+  await page.evaluate(`document.getElementById('repair').scrollIntoView({behavior: 'instant'})`);
+  await wait(page);
+  assert.equal(await page.evaluate(at), 'repair');
+  assert.equal(await page.evaluate(`document.querySelector('#stage g[data-part="workshop"] > title').textContent`), 'Workshop');
+  assert.deepEqual(page.errors, []);
+}));
+
+test('an item of an opened view leads to its point, and a filtered point is not a target', { skip },
+  () => withChrome(async (newPage) => {
+    const page = await opened(newPage, shop(), { hash: '#scroll-sheet' });
+    await page.evaluate(clickPart('jobs.regular'));
+    await wait(page);
+    assert.equal(await page.evaluate(reached), 'jobs.regular');
+    assert.equal(await page.evaluate(at), 'two');
+    await page.evaluate(`document.querySelector('[data-filter=sme]').click()`);
+    await wait(page);
+    assert.equal(await page.evaluate(`document.querySelectorAll('#stage g.goes').length`), 0);
+    assert.deepEqual(page.errors, []);
+  }));

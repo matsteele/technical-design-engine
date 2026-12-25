@@ -160,6 +160,49 @@
     stage.before(divider);
   }
 
+  /* From the drawing to the text: a part some point is about leads to the nearest such point */
+  if (source) {
+    const PARTS = "g[data-part]:not([data-open]), g[data-item]";
+    const points = $$("#text li[data-about]");
+    const idOf = group => group.dataset.item ?? group.dataset.part;
+    /* The nearest point about a part, one of the section `from` first; none where the filter hid them all */
+    function nearest(id, from) {
+      const at = sections.indexOf(from), away = point => Math.abs(sections.indexOf(point.closest("section")) - at);
+      return points.filter(p => p.dataset.about.split(" ").includes(id) && !p.closest("[hidden]"))
+        .sort((a, b) => away(a) - away(b))[0];
+    }
+    /* Only a part with a point looks clickable, and it has a name to show on hover */
+    function mark() {
+      for (const group of $$(PARTS, stage).concat($$("figure.still :is(g[data-part], g[data-item])"))) {
+        const goes = !group.matches("[data-open]") && Boolean(nearest(idOf(group), sections[0]));
+        group.classList.toggle("goes", goes);
+        if (!goes || $(":scope > title", group)) continue;
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        title.textContent = $$("text", group).map(t => t.textContent).join(" ");
+        group.prepend(title);
+      }
+    }
+    function show(point) {
+      if (!document.body.classList.contains("scroll")) point.scrollIntoView({behavior: "instant", block: "center"});
+      // In Scroll the point comes to rest just above the reading line, so that its section's stop is shown.
+      else scrollBy({top: point.getBoundingClientRect().top - readingLine() + 8, behavior: "instant"});
+      point.classList.add("reached");
+      setTimeout(() => point.classList.remove("reached"), 2000);
+    }
+    document.addEventListener("click", event => {
+      const group = event.target.closest?.(PARTS);
+      if (!group?.classList.contains("goes")) return;
+      const figure = group.closest("figure.still");
+      if (figure?.classList.contains("zoom")) return;           // a small still opens larger instead
+      const here = figure ? figure.closest("section") : document.getElementById(stage.dataset.stop);
+      const point = nearest(idOf(group), here);
+      if (point) show(point);
+    });
+    mark();
+    new MutationObserver(mark).observe(stage, {childList: true});
+    $$("#filter button").forEach(b => b.addEventListener("click", mark));
+  }
+
   addEventListener("scroll", update, {passive: true});
   new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
   update();

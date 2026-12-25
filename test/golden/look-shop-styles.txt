@@ -62,6 +62,10 @@ body.scroll #stage{top:var(--bar,48px);height:calc(100vh - var(--bar,48px) - 8px
 #contents p{margin:14px 0 2px;font-weight:700} #contents ul{margin:0;padding-left:18px;columns:260px}
 body.scroll #contents{display:none}
 body.grouped #text{padding-bottom:60vh}
+.drawing g.goes{cursor:pointer} .drawing g.goes:hover{filter:drop-shadow(0 0 3px var(--lit))}
+figure.still.zoom .drawing g.goes{cursor:zoom-in;filter:none}
+.drawing .away,.drawing text.cropped{pointer-events:none}
+li.reached{background:var(--panel);outline:2px solid var(--lit)}
 #dots{display:none;position:fixed;left:0;top:calc(var(--bar,48px) + 16px);max-height:calc(100vh - var(--bar,48px) - 32px);
   flex-direction:column;overflow-y:auto;z-index:2}
 body.scroll #dots{display:flex}
