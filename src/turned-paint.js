@@ -139,7 +139,7 @@ function penOf(node, sheet, out, points) {
       solid(figure, { figure: true });
     },
     mark(face, primitives) {
-      out.push(drawMark(face, primitives));
+      out.push(drawMark(face, primitives, primitives === node.mark ? node.turn : undefined));
     },
   };
 }
@@ -165,7 +165,7 @@ function drawPart(node, whole) {
   if (node.form) drawShape(pen, node, sheet.marks);
   else if (node.shape === 'person') pen.figure((node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1);
   // Hidden until a stop asks, so it covers nothing; the frame still has room for it.
-  if (node.file) drawVersions(penOf(node, { ...sheet, model: { ...model, solids: [] } }, out, points), node);
+  if (node.file) drawVersions(penOf({ ...node, turn: undefined }, { ...sheet, model: { ...model, solids: [] } }, out, points), node);
   const spec = nameOf(node);
   out.push(lookOf(node, spec, sheet));
   if (node.mark && !node.form) pen.mark(markOf(node, sheet), node.mark);
