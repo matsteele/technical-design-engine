@@ -30,10 +30,10 @@ const FLAGS = [
   '--disable-backgrounding-occluded-windows', '--host-resolver-rules=MAP * ~NOTFOUND',
 ];
 
-const within = (promise, what) => {
+const within = (promise, what, limit = ANSWER_WITHIN) => {
   let timer;
   const late = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new CallError(`Chrome did not answer (${what})`)), ANSWER_WITHIN);
+    timer = setTimeout(() => reject(new CallError(`Chrome did not answer (${what})`)), limit);
   });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 };
@@ -62,11 +62,11 @@ function connect(child) {
   child.on('exit', gone);
   child.on('error', gone);
   input.on('error', gone);
-  const send = (method, params = {}, sessionId) => within(new Promise((resolve, reject) => {
+  const send = (method, params = {}, sessionId, limit) => within(new Promise((resolve, reject) => {
     id += 1;
     waiting.set(id, { resolve, reject });
     input.write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
-  }), method);
+  }), method, limit);
   return { send, listeners };
 }
 
@@ -74,7 +74,7 @@ function connect(child) {
 async function openPage({ send, listeners }, { width, height, reducedMotion = false }) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow: true });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-  const call = (method, params) => send(method, params, sessionId);
+  const call = (method, params, limit) => send(method, params, sessionId, limit);
   const errors = [];
   let loaded = () => {};
   listeners.set(sessionId, ({ method, params }) => {
@@ -92,10 +92,10 @@ async function openPage({ send, listeners }, { width, height, reducedMotion = fa
       { name: 'prefers-reduced-motion', value: reducedMotion ? 'reduce' : 'no-preference' },
     ],
   });
-  const evaluate = async (expression) => {
+  const evaluate = async (expression, limit) => {
     const { result, exceptionDetails } = await call('Runtime.evaluate', {
       expression, returnByValue: true, awaitPromise: true,
-    });
+    }, limit);
     if (exceptionDetails) {
       throw new CallError(`in the page: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
     }

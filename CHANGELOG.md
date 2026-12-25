@@ -4,6 +4,7 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- `check --full` waits longer on a page of many stops: it used to give up at 30 seconds and fail every browser check.
 - A stop's picture may say `keep` (parts that stay beside an opened view) and `narrow` (what a phone's frame
   holds). `lit` and `view` take a line's name, `from>to`. A process may carry its own `mark`.
 
