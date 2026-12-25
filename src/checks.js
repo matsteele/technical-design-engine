@@ -1,12 +1,14 @@
 // The checks, and the `check` command. A check cannot be switched off.
 import { existsSync, readFileSync } from 'node:fs';
 import { findChrome } from './browser.js';
-import { CallError, VERSION, inside, versionNotice } from './config.js';
+import { CallError, DesignError, VERSION, inside, versionNotice } from './config.js';
 import { loadDesign } from './design.js';
 import { BROWSER_CHECKS, checkPage } from './full.js';
 import { contrastFaults } from './contrast.js';
 import { groundFaults } from './ground.js';
+import { publish as certify, withdraw } from './guards.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
+import { houseGuards } from './house.js';
 import { ownChecks } from './own.js';
 import { renderPage, writeInside } from './page.js';
 import {
@@ -246,9 +248,22 @@ function format({ name, status, looked, noun, failures, warnings }) {
   ];
 }
 
-export async function runCheck(folder, { full } = {}, find = findChrome) {
+/** The line that says which guards a plain `check` did not run, if the house has any. */
+function guardsNotRun(folder) {
+  try {
+    const { guards } = houseGuards(folder);
+    return guards ? [`NOT RUN: guards ${guards.map((guard) => guard.name).join(', ')} ('check --publish' runs them)`] : [];
+  } catch (error) {
+    if (!(error instanceof DesignError)) throw error;
+    return [`NOT RUN: guards (${error.message})`];
+  }
+}
+
+export async function runCheck(folder, { full: asked, publish } = {}, find = findChrome) {
+  if (publish) withdraw(folder);
+  const full = asked || publish;
   const chrome = full ? find() : null;
-  if (full && !chrome) throw new CallError('--full needs Chrome: set CHROME_PATH to its program');
+  if (full && !chrome) throw new CallError(`${publish ? '--publish' : '--full'} needs Chrome: set CHROME_PATH to its program`);
   const { results, x, given, html } = checkDesign(folder);
   // Nothing to build: the browser checks are not run.
   const inBrowser = full && html ? await checkPage(html, { chrome }) : null;
@@ -256,9 +271,17 @@ export async function runCheck(folder, { full } = {}, find = findChrome) {
   const own = await ownChecks(given.design.config.checks ?? [], given);
   const all = [...results, ...(inBrowser ?? []), ...own];
   const found = Object.entries(x).map(([key, count]) => `${key} ${count}`).join(', ');
-  const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`];
+  const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`,
+    ...(publish ? [] : guardsNotRun(folder))];
   process.stdout.write(`${lines.join('\n')}\n`);
   const saved = { engine: VERSION, results: all, x, notRun };
   writeInside(folder, 'made/checks.json', `${JSON.stringify(saved, null, 2)}\n`);
-  return all.some((entry) => entry.status === 'fail') ? 1 : 0;
+  const failed = all.some((entry) => entry.status === 'fail');
+  if (!publish) return failed ? 1 : 0;
+  const print = (line) => process.stdout.write(`${line}\n`);
+  if (failed || !html) {
+    print('not certified: the checks failed, so no guard was run');
+    return 1;
+  }
+  return certify(folder, html, print) ? 0 : 1;
 }

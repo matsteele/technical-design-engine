@@ -1,0 +1,131 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { findChrome } from '../src/browser.js';
+import { runGuards, sourcesOf, words } from '../src/guards.js';
+import { houseGuards } from '../src/house.js';
+import { read, run, sampleDesign, temporary, write } from './support.js';
+
+const node = (script) => `${process.execPath} -e '${script}'`;
+const guard = (name, script, more = {}) => ({ name, run: node(script), protects: 'the report', ...more });
+
+/** A repository with the sample design in .designs/export and, where given, a house.md. */
+function repository(house) {
+  const root = temporary();
+  const folder = join(root, '.designs', 'export');
+  mkdirSync(folder, { recursive: true });
+  cpSync(sampleDesign(), folder, { recursive: true });
+  if (house !== undefined) write(join(root, '.designs'), 'house.md', house);
+  return { root, folder };
+}
+const block = (guards) => `# House\n\n\`\`\`guards\n${JSON.stringify(guards)}\n\`\`\`\n`;
+const run1 = (guards, more = {}) => {
+  const { root, folder } = repository(block(guards));
+  const printed = [];
+  const results = runGuards({ folder, root, guards, print: (line) => printed.push(line), ...more });
+  return { results, printed, folder, root };
+};
+
+test('a line is split into words with no shell, and only quotes hold a space', () => {
+  assert.deepEqual(words(`python3  tools/scan.py {page} "a b" 'c|d' x="y z"`, 'g'),
+    ['python3', 'tools/scan.py', '{page}', 'a b', 'c|d', 'x=y z']);
+  for (const line of ['scan | wc', 'a && b', 'a; b', 'a > out']) assert.throws(() => words(line, 'g'), /without a shell/);
+  assert.throws(() => words('scan "open', 'g'), /quote is not closed/);
+  assert.throws(() => words('scan --page={page}', 'g'), /whole argument/);
+});
+
+test('the sources are the design\'s text files, with no font, no made/ and no page', () => {
+  const { folder } = repository();
+  mkdirSync(join(folder, 'made'));
+  mkdirSync(join(folder, 'frames'));
+  write(folder, 'made/checks.json', '{}');
+  write(folder, 'page.html', '');
+  write(folder, 'face.woff2', 'x');
+  write(folder, 'frames/a.html', '<p>a</p>');
+  writeFileSync(join(folder, 'picture.bin'), Buffer.from([1, 0, 2]));
+  const names = sourcesOf(folder).map((path) => path.slice(path.indexOf('export/') + 7));
+  assert.deepEqual(names, ['design.json', 'frames/a.html', 'scene.json', 'text.json']);
+});
+
+test('each guard gets the page, the sources and the design as whole arguments, run in the repository', () => {
+  const script = 'const a=process.argv.slice(1); if (!a[0].endsWith("page.html") || a.length!==5 '
+    + '|| !require("fs").existsSync(".designs/house.md")) process.exit(3)';
+  const guards = [{ name: 'g', run: `${node(script)} {page} {sources} {design}`, protects: 'x' }];
+  const { results, printed } = run1(guards);
+  assert.equal(results[0].status, 'pass', printed.join('\n'));
+  assert.match(printed[0], /^guard g: .*page\.html .*design\.json .*scene\.json .*text\.json /);
+});
+
+test('a non-zero exit, a missing program and a time-out fail, and passes_on turns the exit about', () => {
+  const { results, printed } = run1([
+    guard('two', 'console.log("found one"); process.exit(2)'),
+    { name: 'gone', run: 'no-such-program-here {page}', protects: 'x' },
+    guard('none', 'process.exit(1)', { passes_on: 1 }),
+    guard('zero', 'process.exit(0)', { passes_on: 1 }),
+  ]);
+  assert.deepEqual(results.map((entry) => entry.status), ['fail', 'fail', 'pass', 'fail']);
+  const text = printed.join('\n');
+  assert.match(text, /guard two: exit 2, where 0 passes\n {10}found one/);
+  assert.match(text, /guard gone: the program is missing/);
+  assert.match(text, /guard zero: exit 0, where 1 passes/);
+  const slow = run1([guard('slow', 'setTimeout(() => {}, 20000)')], { limit: 500 });
+  assert.match(slow.printed.join('\n'), /guard slow: no answer within 0\.5 s/);
+});
+
+test('the block is read from the repository\'s own house.md and a wrong one is said', () => {
+  assert.equal(houseGuards(repository().folder).guards, null);
+  assert.equal(houseGuards(repository('# House\n').folder).guards, null);
+  assert.equal(houseGuards(sampleDesign()).guards, null);
+  const wrong = [
+    ['```guards\n[', /not closed/], ['```guards\n[\n```\n', /not JSON/], [block([]), /list with a guard/],
+    [block([{ name: 'a', run: 'x' }]), /needs "protects"/], [block([guard('a', '', { shell: true })]), /unknown key 'shell'/],
+    [block([guard('a', ''), guard('a', '')]), /two guards are named 'a'/],
+    [block([guard('a', '', { passes_on: '1' })]), /passes_on/],
+  ];
+  for (const [house, message] of wrong) assert.throws(() => houseGuards(repository(house).folder), message);
+});
+
+test('build and check say which guards did not run', () => {
+  const { folder } = repository(block([guard('figures', ''), guard('secrets', '')]));
+  assert.match(run(['build', folder]).stderr, /not run by build: the guards figures, secrets; 'check --publish' runs them/);
+  assert.match(run(['check', folder]).stdout, /NOT RUN: guards figures, secrets/);
+  assert.doesNotMatch(run(['check', repository().folder]).stdout, /guards/);
+});
+
+const chrome = findChrome();
+const published = (folder) => (existsSync(join(folder, 'made/publish.json')) ? JSON.parse(read(folder, 'made/publish.json')) : null);
+
+test('check --publish writes the page\'s hash and each result only where all pass', { skip: !chrome }, () => {
+  const { root, folder } = repository(block([guard('figures', '')]));
+  run(['build', folder]);
+  const good = run(['check', '--publish', folder]);
+  assert.equal(good.status, 0, good.stdout + good.stderr);
+  const certificate = published(folder);
+  assert.equal(certificate.sha256, createHash('sha256').update(read(folder, 'page.html')).digest('hex'));
+  assert.deepEqual(certificate.guards.map(({ name, status, exit }) => [name, status, exit]), [['figures', 'pass', 0]]);
+
+  write(join(root, '.designs'), 'house.md', block([guard('figures', 'process.exit(1)')]));
+  assert.equal(run(['check', '--publish', folder]).status, 1);
+  assert.equal(published(folder), null, 'the old certificate is gone');
+});
+
+test('check --publish fails on a page changed by a guard, or stale, and warns with no block', { skip: !chrome }, () => {
+  const change = 'require("fs").appendFileSync(process.argv[1], " ")';
+  const { folder } = repository(block([{ name: 'edits', run: `${node(change)} {page}`, protects: 'x' }]));
+  run(['build', folder]);
+  const edited = run(['check', '--publish', folder]);
+  assert.equal(edited.status, 1);
+  assert.match(edited.stdout, /page\.html changed since it was checked/);
+  assert.equal(published(folder), null);
+  const stale = run(['check', '--publish', folder]);
+  assert.match(stale.stdout, /the checks failed, so no guard was run/);
+
+  const bare = repository().folder;
+  run(['build', bare]);
+  const warned = run(['check', '--publish', bare]);
+  assert.equal(warned.status, 0, warned.stdout + warned.stderr);
+  assert.match(warned.stdout, /warning: no guards/);
+  assert.deepEqual(published(bare).guards, []);
+});

@@ -66,6 +66,26 @@ string. A finding fails. So does a `looked` of zero or none, since a check that 
 a module that is missing, throws, or returns anything else. `build` says that they were not run. Without a page to look at, they are not run. A module that wants another program calls it
 itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it says so), name it `.mjs`.
 
+**Guards: the repository's own commands.** `.designs/house.md`, the file of the house's rules, names them in a
+block named `guards`, a list in JSON:
+
+    ```guards
+    [{"name": "figures", "run": "python3 tools/scan.py {page} {sources}", "protects": "no customer figure on a page"}]
+    ```
+
+`check --publish` runs `check --full` and then each guard on the `page.html` just checked. Where all pass, it writes
+`made/publish.json`: the SHA-256 of the page and each guard's result. It removes an old one first. The engine builds a
+file and uploads nothing, so it cannot stop an upload: publish only a page whose hash is in that file
+(`shasum -a 256 page.html`). `build` and plain `check` name the guards they did not run. With no block,
+`check --publish` warns and certifies the page on the engine's checks alone.
+
+A guard runs from the repository's folder, with no shell: the line is split into words, quotes hold spaces, and a
+pipe, `&&` or a redirect is an error. `{page}`, `{sources}` (one argument for each text file of the design, never a
+font or `made/`) and `{design}` each stand as a whole argument. Each command is printed before it runs. A non-zero
+exit, a missing program, no answer in 60 seconds or a `page.html` changed since the check fails. Where a program
+reports "nothing found" with another status, say so with `"passes_on": 1`; then every other status fails. **Guards
+are programs, with all the rights of whoever runs `check --publish`: run it only in a repository you trust.**
+
 `moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
 `#old-address`, with or without a reading, goes to the new one. A target may name a reading (`"scan/stop"`), which
 holds where the address names none. A target that does not exist fails the build.

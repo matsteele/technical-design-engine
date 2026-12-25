@@ -174,6 +174,8 @@ gets its own explorable estimate early.
   design's own, 400 KB in all).
 - **`checks`** in `design.json` names modules of the design's own that `check` runs, for a rule the engine does not
   know. They are programs: run `check` only on a design you trust. The engine's README gives their shape.
+- **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). `check --publish` runs
+  them on the checked page and writes `made/publish.json`. The engine's README gives the block.
 - **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,
   each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.

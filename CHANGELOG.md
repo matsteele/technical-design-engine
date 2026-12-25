@@ -31,6 +31,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
+  `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.

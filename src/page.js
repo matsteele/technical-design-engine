@@ -10,6 +10,7 @@ import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
 import { LOOK, TURNING, pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
+import { houseGuards } from './house.js';
 import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
@@ -116,12 +117,24 @@ function buildDesign(folder) {
   return { design, html, refs };
 }
 
+/** `build` publishes nothing, so it runs no guard: it says which the house has. */
+function reportGuards(folder) {
+  try {
+    const { guards } = houseGuards(folder);
+    if (guards) report([`not run by build: the guards ${guards.map((guard) => guard.name).join(', ')}; 'check --publish' runs them`]);
+  } catch (error) {
+    if (!(error instanceof DesignError)) throw error;
+    report([`warning: ${error.message}`]);
+  }
+}
+
 export function runBuild(folder) {
   const { design, html } = buildDesign(folder);
   const notice = versionNotice(design.config);
   if (notice) report([notice]);
   const own = design.config.checks?.length;
   if (own) report([`not run by build: the design's own checks (${own}); 'check' runs them`]);
+  reportGuards(folder);
   // A drawing the design keeps itself is not copied over what `draw` wrote.
   if (design.config.drawing.endsWith('.json')) writeInside(folder, 'made/drawing.svg', design.drawingSource);
   writeInside(folder, 'page.html', html);
