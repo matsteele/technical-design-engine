@@ -470,7 +470,7 @@ there is one to show, and never the state in words.
 
 **`glossary.json`**: the first use of each word in a section, outside code and links, shows the expansion.
 
-    {"SOC": "soil organic carbon"}
+    {"CSV": "comma-separated values"}
 
 **`theme.css`**: colours. Exactly `:root{...}` and `@media (prefers-color-scheme:dark){:root{...}}`, the same
 custom properties in both.
