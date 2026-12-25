@@ -317,7 +317,7 @@ part stays a box, or you draw the view by hand.
 one look: take the key out for the plain drawing, which `init` writes. Any other value is an error, and so is
 `"layers"`, which was removed in 0.6. With `flat` the look is ignored, with a warning, and so is `lift`. A hand-made
 `drawing.svg` has the look it was drawn with (the class `perspective` on its `<svg>`), and only the lifts it was
-drawn with; one drawn with the removed look builds plain, with a warning to draw it again.
+drawn with; one drawn with the removed look stops the build: draw it again.
 
 **Ways in, a bench and given places.** A part with `"place": "entry"` is a way in: it stands on
 the floor between the people and the row, in front of what `front_of` names. A part with `"place": "bench"` is used

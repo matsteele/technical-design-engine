@@ -19,7 +19,7 @@ function built(folder) {
 }
 
 test('a look the engine does not have stops the build, and the removed one says what to do', () => {
-  for (const [look, said] of [['bold', /'look' must be "perspective"$/m], ['layers', /"layers" look was removed, so use "perspective"/]]) {
+  for (const [look, said] of [['bold', /'look' must be "perspective"$/m], ['layers', /"layers" look was removed, so use "perspective" or take the key out \(a design with a `lift` needs perspective\)/]]) {
     const folder = sampleDesign();
     edit(folder, 'design.json', (config) => ({ ...config, look }));
     const result = run(['build', folder]);
@@ -37,11 +37,15 @@ test('a drawing kept by hand keeps the look it was drawn with', () => {
   assert.ok(read(folder, 'page.html').includes(`--subject-top:${TURNED_FILLS['--subject-top'][0]}`));
 });
 
-test('a drawing kept by hand from the removed look builds plain and says to draw it again', () => {
+test('a drawing kept by hand from the removed look stops the build and check, and says what to do', () => {
   const folder = sampleDesign();
   write(folder, 'drawing.svg', built(folder).drawing.replace('class="drawing"', 'class="drawing layers"'));
   edit(folder, 'design.json', (config) => ({ ...config, drawing: 'drawing.svg' }));
-  assert.match(built(folder).warned, /drawn with the "layers" look, which was removed: draw it again/);
+  for (const command of ['build', 'check']) {
+    const { status, stdout, stderr } = run([command, folder]);
+    assert.equal(status, 1, command);
+    assert.match(stdout + stderr, /drawn with the "layers" look, which was removed .* Draw it again: run `draw`/);
+  }
 });
 
 test('a flat drawing ignores the look and says so', () => {

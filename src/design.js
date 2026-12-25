@@ -92,7 +92,9 @@ function loadDrawing(design, attempt) {
   if (design.drawingSource === undefined) return;
   attempt('svg', () => { design.drawing = readDrawing(design.drawingSource); });
   if (!name.endsWith('.json') && /<svg[^>]*\sclass="[^"]*\blayers\b/.test(design.drawingSource)) {
-    design.warnings.push(`${name}: drawn with the "layers" look, which was removed: draw it again`);
+    design.errors.svg.push(`${name}: drawn with the "layers" look, which was removed and cannot be read in dark mode. `
+      + 'Draw it again: run `draw`, which draws scene.json to made/drawing.svg, copy that over this file and redo '
+      + 'your edits');
   }
 }
 
