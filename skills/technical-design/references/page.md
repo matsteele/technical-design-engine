@@ -60,6 +60,9 @@ design adds, and the rules it keeps, each with its reason.
 - A process is told in one order: purpose, inputs and their source, numbered steps, outputs
   and where they go, rules and checks.
 
+- Where a group holds two stops or more, the first shows its part shut and the next opens it.
+  `check` fails a first stop that opens a view (`shut`).
+
 **Left out**
 
 - Set-up sentences. If deleting a sentence loses no decision, number, source or constraint,

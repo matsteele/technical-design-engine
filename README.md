@@ -44,7 +44,8 @@ itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it say
       "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
                {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
 
-A picture may also `lift` one part (below).
+A picture may also `lift` one part (below). A file may carry `"group": "..."`, a heading over its sections and any
+that follow, up to another heading.
 
 A body item is a point (`text`), a `question`, a `heading`, `steps`, a `table` or a `para`. `sample/text.json`
 shows each. `more` on a point, question or para makes a button that opens a drawer.
@@ -294,7 +295,7 @@ under 11 px at 1440 wide, or 9 px at 390).
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
+`views` (the limits above), `shut` (where a group holds two stops or more, its first opens no view), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
 of the main row), `words` (sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).
 

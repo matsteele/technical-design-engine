@@ -82,6 +82,17 @@ function checkQuestions({ refs }) {
 const samePicture = (a, b) => ['view', 'lit', 'open', 'lift', 'box']
   .every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
 
+/** A section of two stops or more opens no view at its first: the part is seen shut before it is opened. */
+function checkShut({ refs }) {
+  const groups = [...new Set(refs.stops.map((stop) => stop.group).filter(Boolean))]
+    .map((group) => ({ group, stops: refs.stops.filter((stop) => stop.group === group) }))
+    .filter(({ stops }) => stops.length > 1);
+  const failures = groups.filter(({ stops: [first] }) => first.open.length)
+    .map(({ group, stops: [first] }) => `group '${group.name}', stop '${first.id}': opens '${first.open.join("', '")}' `
+      + 'at the first stop; show the part shut first, and open it at the next stop');
+  return result(groups.length, 'groups', failures);
+}
+
 function checkLift({ design, refs }) {
   const lifts = refs.stops.reduce((n, stop) => n + stop.lift.length, 0);
   return result(lifts, 'lifts', liftFaults(design, refs), liftWarnings(design, refs));
@@ -160,6 +171,7 @@ const CHECKS = [
   ['frames', ['text'], false, checkFrames],
   ['questions', ['text'], false, checkQuestions],
   ['pictures', ['text', 'drawing'], false, checkPictures],
+  ['shut', ['text', 'drawing'], false, checkShut],
   ['lift', ['text', 'drawing'], false, checkLift],
   ['points', ['text'], false, checkPoints],
   ['acronyms', ['text'], false, checkAcronyms],

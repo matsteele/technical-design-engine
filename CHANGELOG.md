@@ -8,6 +8,8 @@ Build again: `page.html` and `made/sheet.html` differ.
 
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them.
+- A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
+  first stop that shows the part shut, and open it at the next.
 
 ## 0.5.0
 

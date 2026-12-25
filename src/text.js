@@ -13,17 +13,23 @@ export function renderText(files, states, { requirements = null, glossary = null
     written: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
-  const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null };
+  const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null, group: null };
   for (const { id, text } of requirements?.values() ?? []) {
     refs.visible.push({ text, where: `requirements.json, '${id}'` });
   }
   for (const [term, text] of glossary ?? []) refs.visible.push({ text, where: `glossary.json, '${term}'` });
   const html = files.map(({ name, data }) => {
     countX(context, data, name);
+    enterGroup(context, data.group);
     const group = data.group ? `<p class="group">${inline(context, data.group)}</p>\n` : '';
     return group + data.sections.map((section) => renderSection(context, section, name)).join('\n');
   });
   return { sections: html.join('\n'), templates: context.templates.join('\n'), refs };
+}
+
+/** A group is its heading and all that follows, up to another heading. */
+function enterGroup(context, name) {
+  if (name && name !== context.group?.name) context.group = { name, number: (context.group?.number ?? 0) + 1 };
 }
 
 export const inline = (context, text) => renderTokens(tokenize(text), context);
@@ -46,7 +52,7 @@ function renderSection(context, section, file) {
   let picture = '';
   if (section.picture) {
     const names = [...new Set(context.refs.parts.slice(named).map((ref) => ref.part))];
-    context.refs.stops.push(stopOf(section, names));
+    context.refs.stops.push({ ...stopOf(section, names), group: context.group });
     picture = attribute('data-picture', JSON.stringify(section.picture));
   }
   context.seen = null;
