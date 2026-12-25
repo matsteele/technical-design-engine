@@ -6,8 +6,8 @@ import { legSvg } from './plates.js';
 import { closedLook } from './views.js';
 import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
 import { figureOf, legsIn } from './turned-routes.js';
-import { PITCH, boxesOf, floorOutline, nameCorners, nameOf } from './turned-world.js';
-import { drawShape } from './shapes.js';
+import { PITCH, boxesOf, floorOutline, nameCorners, nameOf, sizesOf } from './turned-world.js';
+import { drawShape, footOf } from './shapes.js';
 
 const LOOK_WIDE = 100; // the window of a closed look on a slab or a plate
 const CLEAR_NAME = 6; // a seam on a front stops this far short of the name
@@ -144,8 +144,17 @@ function penOf(node, sheet, out, points) {
   };
 }
 
+/** The sheet as one part sees it: a person is drawn at the size of its row, about its own foot. */
+function sizedSheet(node, sheet) {
+  const size = sheet.sizes.get(node.id);
+  if (!size) return sheet;
+  const camera = { ...sheet.camera, scale: (x, y, s) => sheet.camera.scale(x, y, s) * size.factor };
+  return { ...sheet, camera, at: (x, y, z = 0) => size.move(sheet.at(x, y, z)) };
+}
+
 /** A part's faces, figure, mark and name. Notes what it covers, and its name, in the order they are painted. */
-function drawPart(node, sheet) {
+function drawPart(node, whole) {
+  const sheet = sizedSheet(node, whole);
   const { at, model } = sheet;
   const out = [];
   const points = [];
@@ -162,17 +171,49 @@ function drawPart(node, sheet) {
   const quad = nameCorners(spec).map((p) => at(...p));
   model.names.push({ id: node.id, place: node.place, order: model.order, points: quad });
   points.push(...quad);
-  model.order += 1;
+  whole.model.order += 1;
   const body = out.join('');
   if (!node.lift) return { svg: body, shape: hull(points), names: [bounds(quad)], quad };
   const lifted = liftable(node, body, sheet);
   return { svg: lifted.svg, rise: lifted.rise, shape: hull(points), names: [bounds(quad)], quad };
 }
 
+/** How far along the stretch from `a` to `b`, past `b`, it first meets this outline. */
+function meeting([a, b], outline) {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const found = segments([...outline, outline[0]]).flatMap(([p, q]) => {
+    const [ex, ey] = [q[0] - p[0], q[1] - p[1]];
+    const across = dx * ey - dy * ex;
+    if (Math.abs(across) < 1e-9) return [];
+    const t = ((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / across;
+    const u = ((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / across;
+    return t >= 1 && u >= 0 && u <= 1 ? [t] : [];
+  });
+  return found.length ? Math.min(...found) : null;
+}
+
+/** A line runs on along its last stretch until it meets a round shape's foot, or else the shape's outline. */
+function runOn(path, end, node, at) {
+  const foot = node && footOf(node);
+  if (!foot) return;
+  const last = end ? path.length - 1 : 0;
+  const stretch = [path[end ? last - 1 : 1], path[last]];
+  const low = foot.map((p) => at(...p));
+  const outline = () => hull([...low, ...foot.map(([x, y]) => at(x, y, node.z1))]);
+  const t = meeting(stretch, low) ?? meeting(stretch, outline());
+  if (t !== null) path[last] = stretch[0].map((value, i) => value + t * (stretch[1][i] - value));
+}
+
 /** A line's screen path, and what it lies over, at this strength. */
 function drawRoute(route, sheet) {
-  const { at, model } = sheet;
+  const { at, model, sizes, nodes } = sheet;
   const path = route.way(sheet.s).map((p) => at(...p));
+  [route.from, route.to].forEach((id, end) => {
+    const last = end ? path.length - 1 : 0;
+    const size = sizes.get(id);
+    if (size) path[last] = size.move(path[last]);
+    runOn(path, end, nodes.get(id), at);
+  });
   const id = `${route.from} ${route.to}`;
   for (const [a, b] of segments(path)) model.strokes.push({ id, from: route.from, to: route.to, order: model.order, points: [a, b] });
   model.order += 1;
@@ -250,7 +291,7 @@ export function paint(scene, s, words = null) {
   const { context, shown, floor, camera, routes, ground } = scene;
   dockStores(context, shown);
   const sheet = {
-    nodes: context.nodes, marks: context.scene.marks,
+    sizes: sizesOf(shown, camera, s), nodes: context.nodes, marks: context.scene.marks,
     s, camera, words, ground, every: [], at: (x, y, z = 0) => camera.at(x, y, z, s),
     model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
   };

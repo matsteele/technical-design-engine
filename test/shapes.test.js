@@ -56,3 +56,31 @@ test('an unknown shape names the ones there are', () => {
   scene.parts[1].shape = 'barrel';
   assert.throws(() => draw(scene), /'parts-shelf' has the shape 'barrel', which is none of store, casing/);
 });
+
+const inside = (svg, id) => new RegExp(`<g id="part-${id}"[\\s\\S]*?</g>`).exec(svg)[0];
+
+test('a line to a cylinder ends on its foot, not in the air beside it', () => {
+  const scene = shop();
+  scene.parts.push(part('gauge', 'front', 'person'));
+  scene.flows = [{ from: 'gauge', to: 'ledger' }];
+  for (const s of [1, 0]) {
+    const { paths, solids, heads } = readBack(draw(structuredClone(scene), s));
+    const end = heads.find((head) => head.id === 'gauge ledger')?.tip ?? paths[0].points.at(-1);
+    const off = Math.min(...solids.filter((solid) => solid.id === 'ledger').flatMap(({ points }) => points.map((a, i) => {
+      const b = points[(i + 1) % points.length];
+      const long = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+      const t = long ? Math.max(0, Math.min(1, ((end[0] - a[0]) * (b[0] - a[0]) + (end[1] - a[1]) * (b[1] - a[1])) / long)) : 0;
+      return Math.hypot(a[0] + t * (b[0] - a[0]) - end[0], a[1] + t * (b[1] - a[1]) - end[1]);
+    })));
+    assert.ok(off < 4.5, `strength ${s}: ${off}`);
+  }
+});
+
+test('the people stand one size on the screen', () => {
+  for (const s of [1, 0]) {
+    const scene = { parts: [part('book', 'base'), ...['a', 'b', 'c', 'd', 'e'].map((id) => part(id, 'front', 'person'))], flows: [] };
+    const svg = draw(scene, s);
+    const radii = ['a', 'b', 'c', 'd', 'e'].map((id) => Number(/<circle class="figure"[^>]*r="([\d.]+)"/.exec(inside(svg, id))[1]));
+    assert.ok(Math.max(...radii) - Math.min(...radii) <= 0.11, `strength ${s}: ${radii}`);
+  }
+});

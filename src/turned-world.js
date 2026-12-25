@@ -39,6 +39,21 @@ export function nameOf(node) {
 /** The corners of a name on its front, in the world. */
 export const nameCorners = ({ y, from, to, low, high }) => [[from, y, low], [to, y, low], [to, y, high], [from, y, high]];
 
+/**
+ * People are one size on the screen, that of the middle one of their row, each about its own foot. Per part, the
+ * factor at this strength and the move it makes of a screen point; a part not listed is drawn as the camera has it.
+ */
+export function sizesOf(shown, camera, s) {
+  const row = shown.filter((node) => node.place === 'front').sort((a, b) => a.x0 - b.x0);
+  const centre = ({ x0, x1, y0, y1 }) => [(x0 + x1) / 2, (y0 + y1) / 2];
+  const middle = row[Math.floor((row.length - 1) / 2)];
+  return new Map(row.map((node) => {
+    const factor = camera.scale(...centre(middle), s) / camera.scale(...centre(node), s);
+    const foot = camera.at(...centre(node), 0, s);
+    return [node.id, { factor, move: (p) => p.map((value, i) => foot[i] + (value - foot[i]) * factor) }];
+  }));
+}
+
 /** A raised slab stands on legs down to the floor where it passes what is under it. */
 export function boxesOf(node) {
   const { x0, x1, y0, y1, z0, z1 } = node;
