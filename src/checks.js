@@ -93,6 +93,23 @@ function checkShut({ refs }) {
   return result(groups.length, 'groups', failures);
 }
 
+/** The numbers written on steps run on by one through a group, across its stops. */
+function checkSteps({ refs }) {
+  const last = new Map();
+  const failures = [];
+  for (const { numbers, group, where } of refs.steps) {
+    for (const number of numbers) {
+      const before = last.get(group);
+      if (before !== undefined && number !== before + 1) {
+        failures.push(`${where}: step ${number} follows step ${before}${group ? ` in group '${group.name}'` : ''}: `
+          + `write ${before + 1}, or ${number > before ? 'add what is missing' : 'number it once'}`);
+      }
+      last.set(group, number);
+    }
+  }
+  return result(refs.steps.length, 'numbered lists', failures);
+}
+
 function checkLift({ design, refs }) {
   const lifts = refs.stops.reduce((n, stop) => n + stop.lift.length, 0);
   return result(lifts, 'lifts', liftFaults(design, refs), liftWarnings(design, refs));
@@ -172,6 +189,7 @@ const CHECKS = [
   ['questions', ['text'], false, checkQuestions],
   ['pictures', ['text', 'drawing'], false, checkPictures],
   ['shut', ['text', 'drawing'], false, checkShut],
+  ['steps', ['text'], false, checkSteps],
   ['lift', ['text', 'drawing'], false, checkLift],
   ['points', ['text'], false, checkPoints],
   ['acronyms', ['text'], false, checkAcronyms],

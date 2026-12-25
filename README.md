@@ -50,6 +50,14 @@ that follow, up to another heading.
 A body item is a point (`text`), a `question`, a `heading`, `steps`, a `table` or a `para`. `sample/text.json`
 shows each. `more` on a point, question or para makes a button that opens a drawer.
 
+A step is a string, or a point with its own body (`text`, `sub`, `more` and the rest). Where a sequence goes on
+across stops, a point says its number with `"step": 4`, and the steps after it in that list count on:
+
+    {"steps": [{"step": 4, "text": "The job writes the file.", "sub": ["One file for each request."]}, "It sends the link."]}
+
+The numbers the reader sees are the ones written. The `steps` check takes the lists that write a number, in page
+order, and fails a gap or a repeat inside a group (the sections before the first heading count as one).
+
 Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
 

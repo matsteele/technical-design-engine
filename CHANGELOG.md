@@ -10,6 +10,7 @@ Build again: `page.html` and `made/sheet.html` differ.
   They are programs, so run `check` only on a design you trust. `build` never runs them.
 - A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
   first stop that shows the part shut, and open it at the next.
+- A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`.
 
 ## 0.5.0
 

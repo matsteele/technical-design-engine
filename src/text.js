@@ -10,7 +10,7 @@ const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : 
 export function renderText(files, states, { requirements = null, glossary = null } = {}) {
   const refs = {
     parts: [], links: [], states: [], visible: [], questions: [], sections: [], points: [], x: [], stops: [], marks: [], frames: [],
-    written: [],
+    written: [], steps: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
   const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null, group: null };
@@ -88,10 +88,24 @@ function renderBody(context, body) {
 
 const BLOCKS = {
   heading: (context, item) => `<h3>${inline(context, item.heading)}</h3>`,
-  steps: (context, item) => `<ol>\n${item.steps.map((step) => `<li>${inline(context, step)}</li>`).join('\n')}\n</ol>`,
+  steps: (context, item) => renderSteps(context, item.steps),
   table: (context, item) => renderTable(context, item.table),
   para: (context, item) => `<p>${inline(context, item.para)}${renderMore(context, item.more)}</p>`,
 };
+
+/** A list of steps. A written `step` is the number the reader sees, and those after it count on from it. */
+function renderSteps(context, steps) {
+  let number = 0;
+  const numbers = [];
+  const items = steps.map((step) => {
+    number = step.step ?? number + 1;
+    numbers.push(number);
+    if (typeof step === 'string') return `<li>${inline(context, step)}</li>`;
+    return renderPoint(context, step, attribute('value', step.step?.toString()));
+  });
+  if (steps.some((step) => step.step)) context.refs.steps.push({ numbers, group: context.group, where: context.where });
+  return `<ol>\n${items.join('\n')}\n</ol>`;
+}
 
 function renderTable(context, { head, rows, caption }) {
   const row = (cells, tag) => `<tr>${cells.map((cell) => `<${tag}>${inline(context, cell)}</${tag}>`).join('')}</tr>`;
@@ -142,8 +156,8 @@ function itemAttributes(context, item, marks = []) {
   return attribute('id', id) + attribute('data-mark', marks.join(' ')) + attribute('data-about', (item.about ?? []).join(' '));
 }
 
-function renderPoint(context, point) {
-  const attributes = itemAttributes(context, point, point.mark ? [point.mark] : []);
+function renderPoint(context, point, numbered = '') {
+  const attributes = numbered + itemAttributes(context, point, point.mark ? [point.mark] : []);
   const tokens = tokenize(point.text);
   const name = point.id ?? tokens.map((token) => token.text).join('').slice(0, 40);
   context.refs.written.push({ text: point.text, source: point.source, point: name, section: context.section });

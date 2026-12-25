@@ -173,11 +173,13 @@ gets its own explorable estimate early.
 |---|---|
 | Point | `{"text", "lead"?, "id"?, "about"?, "mark"?, "source"?, "sub"?, "detail"?, "more"?}` |
 | Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "about"?, "more"?}` |
-| Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}`, `{"table": {"head", "rows", "caption"?}}` |
+| Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}` (section 9), `{"table": {"head", "rows", "caption"?}}` |
 
 - **A point.** With no `lead`, its first sentence is the bold lead. `about` lists only parts its
   text names. `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
   "sub": [strings]}`. `detail` shows under the point.
+- **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
+  stops of a group: `check` fails a gap or a repeat (`steps`).
 - **A question** puts the suggested option first. `until` is the default until it is settled,
   `settled_by` a role.
 - **A drawer** is one entry of `more`: `{"label", "blocks": [...]}`. A block is a string,

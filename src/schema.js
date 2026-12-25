@@ -24,7 +24,11 @@ const SHAPES = {
   },
   option: { label: 'string!', leads_to: 'string', suggested: 'boolean' },
   heading: { heading: 'string!' },
-  steps: { steps: 'strings!' },
+  steps: { steps: 'steps!' },
+  stepPoint: {
+    step: 'number', text: 'string!', id: 'id', lead: 'string', about: 'names', mark: 'mark', source: 'plain', sub: 'subs',
+    detail: 'blocks', more: 'more', x: 'object',
+  },
   table: { table: 'tableBody!' },
   tableBody: { head: 'strings!', rows: 'rows!', caption: 'string' },
   para: { para: 'string!', more: 'more' },
@@ -113,6 +117,8 @@ const CHECKS = {
   blocks: list(block),
   drawerBlocks: list((value, at, noun) => (isObject(value) && 'frame' in value
     ? object(value, 'frameBlock', 'a frame block', at) : block(value, at, noun))),
+  number: must((v) => Number.isInteger(v) && v > 0, 'a whole number from 1'),
+  steps: list((step, at, noun) => (isString(step) ? inline(step, at) : object(step, 'stepPoint', `a point in ${noun}`, at))),
   subs: list((sub, at, noun) => (isString(sub) ? inline(sub, at) : object(sub, 'subPoint', `a sub-point in ${noun}`, at))),
   picture: (value, at) => object(value, 'picture', 'a picture', at),
   tableBody: (value, at) => object(value, 'tableBody', 'a table', at),
