@@ -1,13 +1,15 @@
 // The checks, and the `check` command. A check cannot be switched off.
 import { existsSync, readFileSync } from 'node:fs';
 import { findChrome } from './browser.js';
-import { CallError, VERSION, inside, versionNotice } from './config.js';
+import { CallError, DesignError, VERSION, inside, versionNotice } from './config.js';
 import { loadDesign } from './design.js';
 import { BROWSER_CHECKS, checkPage } from './full.js';
 import { contrastFaults } from './contrast.js';
 import { groundFaults } from './ground.js';
+import { publish as certify, withdraw } from './guards.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
-import { ownChecks } from './own.js';
+import { houseGuards } from './house.js';
+import { keptFaults, requiredFaults } from './kept.js';
 import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
@@ -37,10 +39,16 @@ function checkParts({ design, refs }) {
   return result(looked, 'names', [...missingParts(design, refs), ...empty], unnamedParts(design.drawing, about));
 }
 
+/** What states.json holds of each state in use and the page shows on hover. A title that `live` fetches is not here. */
+const stateStrings = ({ design, refs }) => [...new Set(refs.states.map((phrase) => phrase.key))].flatMap((key) => {
+  const { title, read } = design.states.get(key) ?? {};
+  return [title, read].filter(Boolean).map((text) => ({ text, where: `states.json, '${key}'`, at: 'states.json' }));
+});
+
 function checkWords(context) {
   const ban = context.design.config.ban ?? [];
   const patterns = [...BANNED, ...ban.filter((entry) => typeof entry === 'string')].map((word) => [word, wordPattern(word)]);
-  const strings = [...context.refs.read, ...drawnStrings(context)];   // whole strings, so that markup hides nothing
+  const strings = [...context.refs.read, ...stateStrings(context), ...drawnStrings(context)];   // whole strings, so that markup hides nothing
   const failures = strings.flatMap(({ text, where }) => [
     ...(text.includes(EM_DASH) ? [`${where}: an em-dash in "${text}"`] : []),
     ...patterns.filter(([, pattern]) => pattern.test(text)).map(([word]) => `${where}: '${word}' in "${text}"`),
@@ -93,22 +101,29 @@ function checkShut({ refs }) {
   return result(groups.length, 'groups', failures);
 }
 
-/** The numbers written on steps run on by one through a group, across its stops; a list from 1 starts again. */
+/**
+ * The numbers written on steps go on by one through a group, across its stops. A list from 1 starts a sequence, and
+ * a later list may go on from any sequence of the group, so that a plain list can stand between two halves of one.
+ */
 function checkSteps({ refs }) {
-  const last = new Map();
+  const groups = new Map();                                     // each group's sequences, by the number they end on
   const failures = [];
   for (const { numbers, group, where } of refs.steps) {
-    if (numbers[0] === 1) last.delete(group);
-    for (const number of numbers) {
-      const before = last.get(group);
-      if (before !== undefined && number !== before + 1) {
-        failures.push(`${where}: step ${number} follows step ${before}${group ? ` in group '${group.name}'` : ''}: `
-          + `write ${before + 1}, or ${number > before ? 'add what is missing' : 'number it once'}`);
-      }
-      last.set(group, number);
-    }
+    const ends = groups.get(group) ?? [];
+    groups.set(group, ends);
+    const goesOn = ends.lastIndexOf(numbers[0] - 1);
+    const wrong = (number, before) => {
+      const inGroup = group ? ` in group '${group.name}'` : '';
+      if (before === undefined) return `${where}: step ${number} has no step before it${inGroup}: write 1, or add what is missing`;
+      return `${where}: step ${number} follows step ${before}${inGroup}: `
+        + `write ${before + 1}, or ${number > before ? 'add what is missing' : 'number it once'}`;
+    };
+    if (numbers[0] !== 1 && goesOn < 0) failures.push(wrong(numbers[0], ends.at(-1)));
+    failures.push(...numbers.slice(1).flatMap((number, i) => (number === numbers[i] + 1 ? [] : [wrong(number, numbers[i])])));
+    if (goesOn < 0) ends.push(numbers.at(-1));
+    else ends.splice(goesOn, 1, numbers.at(-1));
   }
-  return result(refs.steps.length, 'numbered lists', failures);
+  return result(refs.steps.filter((list) => list.written).length, 'numbered lists', failures);
 }
 
 function checkLift({ design, refs }) {
@@ -176,8 +191,11 @@ function checkPoints({ refs }) {
 
 function checkAcronyms(context) {
   const strings = visibleStrings(context).filter((entry) => !entry.code).map((entry) => entry.text);
-  const known = [...(context.design.glossary?.keys() ?? []), ...(context.design.config.names ?? [])];
-  return result(strings.length, 'strings', [], unknownShortForms(strings, known));
+  const terms = [...(context.design.glossary?.keys() ?? [])];
+  const names = context.design.config.names ?? [];
+  const twice = names.filter((name) => terms.includes(name))
+    .map((name) => `'${name}' is in 'names' and in glossary.json: it is a name or a term to explain, not both`);
+  return result(strings.length, 'strings', twice, unknownShortForms(strings, [...terms, ...names]));
 }
 
 // name, what it needs, whether looking at nothing fails, the check
@@ -213,6 +231,18 @@ const CHECKS = [
 // Only a turned drawing has a contrast to hold.
 const TURNED_CHECKS = [['contrast', ['drawing'], false, checkContrast]];
 
+// Asked for in design.json, so run only where it is.
+const ASKED_CHECKS = {
+  must_keep: ['kept', ['text'], true, ({ design, refs }) => {
+    const { looked, failures } = keptFaults(design, refs);
+    return result(looked, 'addresses', failures);
+  }],
+  require: ['required', ['text'], false, ({ design }) => {
+    const { looked, failures } = requiredFaults(design);
+    return result(looked, 'fields', failures);
+  }],
+};
+
 function statusOf({ looked, failures, warnings }, mustLook) {
   if (failures.length || (mustLook && !looked)) return 'fail';
   return warnings.length ? 'warn' : 'pass';
@@ -226,7 +256,8 @@ function checkDesign(folder) {
   const unpictured = textReads && !page ? renderText(design.files, design.states, design).refs : null;
   const context = { design, page, refs: page?.refs ?? unpictured };
   const ready = { source: design.drawingSource !== undefined, text: textReads, drawing: Boolean(design.drawing) };
-  const checks = design.drawing?.turned ? [...CHECKS, ...TURNED_CHECKS] : CHECKS;
+  const asked = Object.entries(ASKED_CHECKS).filter(([key]) => design.config[key]).map(([, check]) => check);
+  const checks = [...CHECKS, ...(design.drawing?.turned ? TURNED_CHECKS : []), ...asked];
   const results = checks.map(([name, needs, mustLook, check]) => {
     if (!needs.every((need) => ready[need])) return { name, status: 'not run', failures: [], warnings: [] };
     const found = check(context);
@@ -234,31 +265,50 @@ function checkDesign(folder) {
   });
   const x = {};
   for (const { key } of context.refs?.x ?? []) x[key] = (x[key] ?? 0) + 1;
-  const given = { folder, design, page };
-  return { results: strictly(results, design.config.fail), x, given, html: page && !design.errors.svg.length ? page.html : null };
+  return { results: strictly(results, design.config.fail), x, html: page && !design.errors.svg.length ? page.html : null };
 }
 
 function format({ name, status, looked, noun, failures, warnings }) {
-  const count = status === 'not run' || looked === undefined ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
+  const count = status === 'not run' ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
   return [
     `${status.padEnd(8)}${name.padEnd(12)} ${count}`.trimEnd(),
     ...[...failures, ...warnings].map((message) => `          ${message}`),
   ];
 }
 
-export async function runCheck(folder, { full } = {}, find = findChrome) {
+/** The line that says which guards a plain `check` did not run, if the house has any. */
+function guardsNotRun(folder) {
+  try {
+    const { guards } = houseGuards(folder);
+    return guards ? [`NOT RUN: guards ${guards.map((guard) => guard.name).join(', ')} ('check --publish' runs them)`] : [];
+  } catch (error) {
+    if (!(error instanceof DesignError)) throw error;
+    return [`NOT RUN: guards (${error.message})`];
+  }
+}
+
+export async function runCheck(folder, { full: asked, publish } = {}, find = findChrome) {
+  if (publish) withdraw(folder);
+  const full = asked || publish;
   const chrome = full ? find() : null;
-  if (full && !chrome) throw new CallError('--full needs Chrome: set CHROME_PATH to its program');
-  const { results, x, given, html } = checkDesign(folder);
+  if (full && !chrome) throw new CallError(`${publish ? '--publish' : '--full'} needs Chrome: set CHROME_PATH to its program`);
+  const { results, x, html } = checkDesign(folder);
   // Nothing to build: the browser checks are not run.
   const inBrowser = full && html ? await checkPage(html, { chrome }) : null;
   const notRun = inBrowser ? [] : BROWSER_CHECKS;
-  const own = await ownChecks(given.design.config.checks ?? [], given);
-  const all = [...results, ...(inBrowser ?? []), ...own];
+  const all = [...results, ...(inBrowser ?? [])];
   const found = Object.entries(x).map(([key, count]) => `${key} ${count}`).join(', ');
-  const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`];
+  const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`,
+    ...(publish ? [] : guardsNotRun(folder))];
   process.stdout.write(`${lines.join('\n')}\n`);
   const saved = { engine: VERSION, results: all, x, notRun };
   writeInside(folder, 'made/checks.json', `${JSON.stringify(saved, null, 2)}\n`);
-  return all.some((entry) => entry.status === 'fail') ? 1 : 0;
+  const failed = all.some((entry) => entry.status === 'fail');
+  if (!publish) return failed ? 1 : 0;
+  const print = (line) => process.stdout.write(`${line}\n`);
+  if (failed || !html) {
+    print('not certified: the checks failed, so no guard was run');
+    return 1;
+  }
+  return certify(folder, html, print) ? 0 : 1;
 }

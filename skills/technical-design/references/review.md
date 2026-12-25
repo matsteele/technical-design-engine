@@ -5,7 +5,7 @@
 **Quick**, on every publish while the decider is still giving feedback:
 
 - The page opens, and each changed place is looked at once on the built page.
-- The project's own guards pass (section 4).
+- `check --publish` passes: the engine's checks and the project's own guards (section 4).
 - Each new claim of fact is checked against the code or the data.
 - **Nothing agreed is lost.** Go down the decided, answered and open lines of `record.md`. Each
   is on the page, or its change is a question that says what was agreed, or, for an open
@@ -73,23 +73,30 @@ layout, wording, motion or structure.
 **No rounds.** Each fix ships as it finishes. Before a reworked page is offered, check it
 against every standing line of `direction.md`.
 
-**Threads.** Before each publish, read every open thread yourself: a watcher can stop without
-saying so. Reply in every thread, saying only what the published page now does. If the session
-cannot reply by itself, say so at once.
+**Threads.** From the first publish, one session watches the page's comments and answers without
+being asked. Reply at once: how you read it and what will change. When the fix is live, reply
+again with what the page now does, and resolve the thread. Leave open only what needs the
+decider, and list it. Before each publish read every open thread yourself: a watcher can stop
+without saying so.
 
 ## 4. The project's own guards
 
 Before every publish, run what the project uses to keep sensitive material out of published
 work: secret scans, guards against client data, rules on which numbers may appear together,
-required labels on results. Run them on the page, the drawing and any data file. Where a guard
-matches values and a drawing trips it, change the drawing, never the guard. A failure blocks the
-publish. If there is no guard and the page shows data, ask what must not appear.
+required labels on results. They are named in the house rules (`house.md`), and `check --publish`
+runs them on the page and every source file. "Could not check" is a failure. Publish only the file
+it passed: the page whose hash is in `made/publish.json`. Where the engine sets the coordinate a
+guard trips on, use the engine's setting for printed decimals; otherwise change the drawing, never
+the guard. A failure blocks the publish. If there is no guard and the page shows data, ask what must not appear.
 
 ## 5. Publishing
 
 - **One link for the life of the design.** Only a reconceived design gets a new page, and the
   two link to each other.
 - The page starts private. Check that it lands in the design's own organization.
+- Publish only a page whose hash is in `made/publish.json` (section 4).
+- A republish keeps the readers and the permissions the page had. Keep the last good published
+  file, with the call that restores it, until the next version has been seen working.
 - Before each publish, read the live page and merge into the source anything only it holds.
   A fix is reported done only after it is seen on the published link.
 - When the live page regresses, roll back to the last good version first, then fix forward.

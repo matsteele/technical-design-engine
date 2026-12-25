@@ -9,7 +9,9 @@ const SIZE = 13;
 const HIGH = 15;
 const SHARES = [0.5, 0.35, 0.65, 0.22, 0.78, 0.1, 0.9];
 const AWAY = [0, 9, 20, 32, 46, 62];
-const TUBE = PIPE / 2 - 1; // added to the room about a line, so that a word stands clear of its pipe
+const TUBE = 1; // the room a word needs about a pipe's centre line, past a thin line's
+const OFF = PIPE / 2 - 1; // added to an offset beside a line, so that a word stands clear of its pipe
+export const NEARBY = 12; // a verb stands this close to the line it names, in every view
 const KEYS = [1, 0];
 
 export const wordRect = (text, [x, y]) => {
@@ -33,8 +35,8 @@ function beside(paths, stretch, wide, away) {
   });
   const rise = Math.max(...slopes.map(([dy, dx]) => (dx > 1 ? dy / dx : 99)));
   const run = Math.max(...slopes.map(([dy, dx]) => (dy > 1 ? dx / dy : 99)));
-  const up = HIGH / 2 + 2 + TUBE + (wide / 2) * rise + away;
-  const out = wide / 2 + 4 + TUBE + (HIGH / 2) * run + away;
+  const up = HIGH / 2 + 2 + OFF + (wide / 2) * rise + away;
+  const out = wide / 2 + 4 + OFF + (HIGH / 2) * run + away;
   // A sloped word's half width lifts it off the line, so a level stretch is tried above and below first.
   const level = [[0, -up], [0, up]];
   const upright = [[out, 0], [-out, 0]];
@@ -44,19 +46,34 @@ function beside(paths, stretch, wide, away) {
   return run > 3 ? [...level, ...corner] : [...level, ...upright, ...corner];
 }
 
+/** Offsets straight off a sloped stretch, at its mean slope, just far enough to clear it. */
+function across(paths, stretch, wide, away) {
+  const angles = paths.map((path) => {
+    const [[ax, ay], [bx, by]] = [path[stretch], path[stretch + 1]];
+    return Math.atan2(by - ay, bx - ax);
+  });
+  const x = angles.reduce((sum, a) => sum + Math.cos(2 * a), 0);
+  const y = angles.reduce((sum, a) => sum + Math.sin(2 * a), 0);
+  const angle = Math.atan2(y, x) / 2;
+  const [nx, ny] = [-Math.sin(angle), Math.cos(angle)];
+  const far = (Math.abs(nx) * wide) / 2 + (Math.abs(ny) * HIGH) / 2 + 2 + away;
+  return [[nx * far, ny * far], [-nx * far, -ny * far]];
+}
+
 /** The places tried for the word of a line, nearest first, along its longest stretch first. */
 function alongPath(paths, text) {
   const wide = width(text, SIZE, false) + 4;
   const long = (i) => Math.hypot(paths[0][i + 1][0] - paths[0][i][0], paths[0][i + 1][1] - paths[0][i][1]);
   const stretches = Array.from({ length: paths[0].length - 1 }, (_, i) => i).sort((a, b) => long(b) - long(a));
   return AWAY.flatMap((away) => stretches.flatMap((stretch) => SHARES.flatMap((share) => (
-    beside(paths, stretch, wide, away).map(([dx, dy]) => ({ stretch, share, dx, dy }))))));
+    [...beside(paths, stretch, wide, away), ...across(paths, stretch, wide, away)]
+      .map(([dx, dy]) => ({ stretch, share, dx, dy }))))));
 }
 
 /** A plate's note: left of its end, then a step above or below that, then further out. */
 function byEnd(text) {
   const half = width(text, SIZE, false) / 2 + 2;
-  const spots = [6 + TUBE, 26, 56, 96, 140].flatMap((out) => [0, -17, 17, -33, 33, -49, -66, 49].map((dy) => [-half - out, dy]));
+  const spots = [6 + OFF, 26, 56, 96, 140].flatMap((out) => [0, -17, 17, -33, 33, -49, -66, 49].map((dy) => [-half - out, dy]));
   return [...spots.slice(0, 6), [0, -28], [half, -30], ...spots.slice(6)].map(([dx, dy]) => ({ stretch: 0, share: 0, dx, dy }));
 }
 
@@ -65,10 +82,12 @@ const edgesOf = (points) => points.map((p, i) => [p, points[(i + 1) % points.len
 /** How much a rectangle meets: lines through it, names and words under it, boxes over it or cut by it. */
 function faults(rect, { model }, order, words) {
   const quad = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]];
-  // A flow is a pipe, so its stroke is as wide as one; the floor's edges and the open ground's are thin.
+  // The floor's edge is better not crossed, but a word may lie over it. A flow is a pipe, so its stroke is as wide
+  // as one; the floor's edges and the open ground's are thin.
   const [x0, y0, x1, y1] = [rect[0] - TUBE, rect[1] - TUBE, rect[2] + TUBE, rect[3] + TUBE];
   const wider = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  const crossed = model.strokes.filter((stroke) => meets(stroke.points, stroke.from && !stroke.thin ? wider : quad)).length;
+  const crossed = model.strokes.filter((stroke) => meets(stroke.points, stroke.from && !stroke.thin ? wider : quad))
+    .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? 0.25 : 1), 0);
   const named = model.names.filter((name) => meets(name.points, quad)).length;
   const covered = model.solids.filter((solid) => (solid.order > order ? meets(quad, solid.points)
     : edgesOf(solid.points).some((edge) => meets(edge, quad)))).length;
@@ -96,6 +115,7 @@ function choose(candidates, host, pictures, taken) {
       const nearer = [...picture.model.hosts.values()].some((other) => other.line && other.path !== path
         && distance(rect, other.path) < own - 1);
       if (nearer) score += 0.5;
+      if (host.line && typeof host.key !== 'string' && own > NEARBY) score += 4; // never clear: the word would not be read as its line's
     }
     if (score < least) [best, least] = [candidate, score];
     if (!score) break;
@@ -111,15 +131,15 @@ export function wordsOf(stage) {
   const taken = KEYS.map(() => []);
   const warnings = [];
   const chosen = new Map();
-  const short = new Set(); // the kinds of line whose words had no room
-  for (const [key, { text, kind }] of pictures[0].model.hosts) {
+  const short = new Set(); // the hosts whose words had no room
+  for (const [key, { text, kind, line }] of pictures[0].model.hosts) {
     if (!text) continue;
     const paths = pictures.map((picture) => picture.model.hosts.get(key).path);
     const candidates = kind === 'end' ? byEnd(text) : alongPath(paths, text);
-    const found = choose(candidates, { key, text }, pictures, taken);
+    const found = choose(candidates, { key, text, line }, pictures, taken);
     if (!found.clear) {
       warnings.push(`no clear place for '${text}'`);
-      short.add(key.kind);
+      short.add(key);
     }
     paths.forEach((path, k) => taken[k].push(wordRect(text, placeOf(path, found))));
     chosen.set(key, found);

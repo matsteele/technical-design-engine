@@ -7,7 +7,7 @@ const ID = /^[A-Za-z][\w-]*$/;
 const TAKEN = /^(text|stage|drawing|close|modes|filter|drawer|drawer-.*|part-.*|open-.*|still.*)$/;
 
 // key -> what it must be. A trailing '!' marks a required key.
-const SHAPES = {
+export const SHAPES = {
   file: { group: 'string', trail: 'trail', sections: 'sections!', x: 'object' },
   section: {
     id: 'id!', title: 'string!', at: 'plain', eyebrow: 'string', opener: 'string', picture: 'picture', body: 'body!', x: 'object',

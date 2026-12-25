@@ -50,6 +50,16 @@ test('a gap and a repeat inside a group fail', () => {
   assert.match(numbered([[at(1), at(3)]]).failures[0], /step 3 follows step 1/);
 });
 
+test('a written number needs the list before it, plain or numbered', () => {
+  const plain = ['a', 'b', 'c'];
+  assert.match(numbered([plain, [at(5)]]).failures[0], /section 'n0-1': step 5 follows step 3 .*: write 4/);
+  assert.match(numbered([plain, [at(2)]]).failures[0], /step 2 follows step 3 .*number it once/);
+  assert.match(numbered([[at(5)]]).failures[0], /step 5 has no step before it in group 'Group 0': write 1/);
+  assert.equal(numbered([plain, [at(4)]]).status, 'pass');
+  assert.equal(numbered([[at(1), 'b'], plain, [at(3)]]).status, 'pass');
+  assert.equal(numbered([plain, [at(4)]], [[at(4)]]).status, 'fail');
+});
+
 test('a list that starts again at 1 is a new sequence', () => {
   assert.equal(numbered([[at(1), 'b'], [at(1)], [at(2)]]).status, 'pass');
 });

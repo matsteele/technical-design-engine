@@ -14,7 +14,19 @@ test('each section shows the trail above its title, and one with no `at` keeps t
   const marked = [...sections.matchAll(/<li aria-current="step">([^<]*)<\/li>/g)].map((match) => match[1]);
   assert.deepEqual(marked, ['Get it', 'Get it', 'Send it']);
   assert.match(sections, /<section id="t0">\n<ol class="trail"[^\n]*\n<h2>T0<\/h2>/);
-  assert.equal(refs.visible.filter((entry) => entry.text === 'Check it').length, 3);
+  assert.equal(refs.read.filter((entry) => entry.text === 'Check it').length, 1);
+});
+
+test('a name of a trail takes one exception, at the file\'s name', () => {
+  const folder = sampleDesign();
+  write(folder, 'more.json', JSON.stringify(file(['Get it', '', 'Send it', ''])));
+  const except = [{ at: 'more.json', text: 'Check it', why: 'the name of the stage' }];
+  edit(folder, 'design.json', (config) => ({ ...config, text: [...config.text, 'more.json'],
+    ban: [{ pattern: 'check it', except }] }));
+  run(['build', folder]);
+  run(['check', folder]);
+  const found = JSON.parse(read(folder, 'made/checks.json')).results.find((entry) => entry.name === 'words');
+  assert.deepEqual(found.failures, []);
 });
 
 test('a trail that cannot be shown is an error naming the file and the section', () => {

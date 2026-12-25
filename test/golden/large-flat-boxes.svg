@@ -17,9 +17,11 @@
 .drawing .rule{stroke:var(--rule,#d4d4ce)} .drawing .head{fill:var(--edge,#4a5056);stroke:none}
 .drawing .flow{fill:none;stroke:var(--edge,#4a5056);stroke-width:1.5;stroke-linejoin:round}
 .drawing .lit polygon,.drawing .lit .figure,.drawing .lit-hover polygon{stroke:var(--lit,#c25a00);stroke-width:3}</style>
-<text class="band" x="0" y="-6">Solid: exists. Small circle: in progress. Dashed: not started.</text>
+<g class="key-sign"><path d="M0.5,-6.0 l3,3.5 l6,-7.5" style="fill:none;stroke:var(--done,#3a7d55);stroke-width:1.8"/></g><text class="band" x="15" y="-6">Solid: exists.</text>
+<g class="key-sign"><g class="sign" role="img" aria-label="in progress"><circle class="mark" cx="115.3" cy="-6.0" r="4.5"/><path class="half" d="M115.3,-10.5 a4.5,4.5 0 0 0 0,9 z" style="fill:var(--ink,#23272b);stroke:none"/></g></g><text class="band" x="125" y="-6">In progress.</text>
+<g class="key-sign"><circle class="mark ring" cx="217.5" cy="-6.0" r="4.5"/></g><text class="band" x="228" y="-6">Dashed: not started.</text>
 <g id="part-intake" class="box exists" data-place="built" data-state="exists" data-box="0 -76 104 44"><title>Field data intake</title><polygon class="front" points="0.0,-32.0 104.0,-32.0 104.0,-76.0 0.0,-76.0"/><text x="52.0" y="-63.5">Field data</text><text x="52.0" y="-44.5">intake</text></g>
-<g id="part-prepare" class="box in-progress" data-place="built" data-state="in-progress" data-box="185 -76 124 44"><title>Input builder</title><polygon class="front" points="187.7,-32.0 308.3,-32.0 308.3,-76.0 187.7,-76.0"/><text x="248.0" y="-54.0">Input builder</text><circle class="mark" cx="189.7" cy="-54.0" r="4.5"/></g>
+<g id="part-prepare" class="box in-progress" data-place="built" data-state="in-progress" data-box="185 -76 124 44"><title>Input builder</title><polygon class="front" points="187.7,-32.0 308.3,-32.0 308.3,-76.0 187.7,-76.0"/><text x="248.0" y="-54.0">Input builder</text><g class="sign" role="img" aria-label="in progress"><circle class="mark" cx="189.7" cy="-54.0" r="4.5"/><path class="half" d="M189.7,-58.5 a4.5,4.5 0 0 0 0,9 z" style="fill:var(--ink,#23272b);stroke:none"/></g></g>
 <g id="part-model-run" class="box not-started focus" data-place="built" data-state="not-started" data-box="392 -96 128 64"><title>Model run</title><polygon class="front" points="392.0,-32.0 520.0,-32.0 520.0,-96.0 392.0,-96.0"/><text x="456.0" y="-64.0">Model run</text></g>
 <g id="open-model-run" style="display:none"></g>
 <g id="part-report" class="box not-started" data-place="built" data-state="not-started" data-box="603 -76 149 44"><title>Report builder</title><polygon class="front" points="603.1,-32.0 752.5,-32.0 752.5,-76.0 603.1,-76.0"/><text x="677.8" y="-54.0">Report builder</text></g>
