@@ -7,6 +7,7 @@ import {
   ART_STYLE, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
 } from './kit.js';
 import { levelNames } from './levels.js';
+import { PIPE, pipe } from './pipe.js';
 import { liftable, raiseLifted } from './lift.js';
 import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
@@ -607,7 +608,8 @@ function drops(context, drawing, lines, landing, warnings) {
   return out;
 }
 
-function headsAndPath({ path, heads }, way) {
+/** A line of a drawing without a look: its heads and its path, stopped short under them. */
+function headsAndPath({ path, heads }) {
   const out = [];
   const ends = [[path.at(-2), path.at(-1)]];
   if (heads > 1) ends.push([path[1], path[0]]);
@@ -621,19 +623,27 @@ function headsAndPath({ path, heads }, way) {
       + `${f1(bx - dx * 10 + dy * 4.5)},${f1(by - dy * 10 - dx * 4.5)} `
       + `${f1(bx - dx * 10 - dy * 4.5)},${f1(by - dy * 10 + dx * 4.5)}"/>`);
   });
-  const d = `M${body.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L')}`;
-  if (way) out.unshift(`<path class="way" d="${d}"/>`); // under its own line, shown where a stop lights both ends
-  out.push(`<path class="flow" d="${d}"/>`);
+  out.push(`<path class="flow" d="${pathData(body)}"/>`);
   return out.join('');
 }
+
+const pathData = (path) => `M${path.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L')}`;
+
+/** The same line as a pipe, over its own centre line, which the checks read. */
+const asPipe = ({ path, heads, halves, outlines }) => pipe(path, { halves: halves ?? path.map(() => PIPE / 2), heads, outlines })
+  + `<path class="flow" d="${pathData(path)}"/>`;
 
 export const wordSvg = ({ rect, text, at }, ends = '') => `<text class="small"${ends}${at ? ` data-at="${at}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" `
   + `y="${f1((rect[1] + rect[3]) / 2)}">${escape(text)}</text>`;
 
-/** One line: its head, path and word in one group that names its ends. `way` adds its path surface. */
-export function lineSvg(line, way = false, kind = 'line') {
-  return `<g class="${kind}" data-from="${escape(line.from)}" data-to="${escape([line.to].flat().join(' '))}">`
-    + `${headsAndPath(line, way)}${line.word ? wordSvg(line.word) : ''}</g>`;
+/**
+ * One line: its head, path and word in one group that names its ends. `tube` draws it as a pipe, dashed where
+ * `line.unbuilt` says an end is not started.
+ */
+export function lineSvg(line, tube = false, kind = 'line') {
+  const classes = tube && line.unbuilt ? `${kind} unbuilt` : kind;
+  return `<g class="${classes}" data-from="${escape(line.from)}" data-to="${escape([line.to].flat().join(' '))}">`
+    + `${tube ? asPipe(line) : headsAndPath(line)}${line.word ? wordSvg(line.word) : ''}</g>`;
 }
 
 /** Small boxes along a slanted stretch, so that a routed word keeps off it. */
@@ -730,6 +740,10 @@ function flatBands(shapes, shown, x0, x1) {
   return bands;
 }
 
+/** A part's box as drawn, without a person's figure: where a pipe's end meets it. */
+const boxOutline = ({ x0, x1, y0, y1, z0, z1 }, { project }) => hull([x0, x1]
+  .flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z) => project(x, y, z)))));
+
 export function partGroup(node, drawn, look, projection) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
@@ -821,12 +835,17 @@ export function renderScene(scene, options = {}, warnings = []) {
   }
   for (const leg of layer.legs) every.push(leg.foot, leg.head, ...(leg.rect ? corners(leg.rect) : []));
   for (const note of notes) every.push(...corners(note.rect));
-  const lying = (all) => all.map((line) => lineSvg(line, context.look, 'line on-floor'));
-  const handOns = new Set(layer.handOns); // from plate to plate: there is no floor to lay a surface on
+  const asLine = (line, kind) => {
+    const ends = [line.from, [line.to].flat()[0]];
+    const unbuilt = ends.some((id) => context.nodes.get(id)?.state === 'not-started');
+    const outlines = ends.map((id) => boxOutline(context.nodes.get(id), context.projection));
+    return lineSvg({ ...line, unbuilt, outlines }, context.look, kind);
+  };
+  const lying = (all) => all.map((line) => asLine(line, 'line on-floor'));
   const levels = context.look ? levelNames(shown, every, context.projection) : []; // after the floor, so that parts cover a leader
   const out = [
     ...floor, ...levels, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
-    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line, context.look && !handOns.has(line))),
+    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => asLine(line, 'line')),
     ...notes.map((n) => wordSvg(n, ` data-from="${escape(n.from)}"`)),
   ];
   const marked = !flat && shown.some((node) => node.mark);

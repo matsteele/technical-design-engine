@@ -2,6 +2,7 @@
 import { f1, fixed } from './fmt.js';
 import { drawMark, escape, frontFace, pointList, topFace } from './kit.js';
 import { bounds, corners, hull, segments } from './lines.js';
+import { PIPE } from './pipe.js';
 import { legSvg } from './plates.js';
 import { closedLook } from './views.js';
 import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
@@ -146,7 +147,11 @@ function drawRoute(route, sheet) {
   return path;
 }
 
-function lineGroup(route, sheet, way, kind) {
+/** A part's box on the screen, without a person's figure: where a pipe's end meets it. */
+const outlineOf = (node, sheet) => hull(boxesOf(node)
+  .flatMap((box) => facesOf(box, sheet.at).flatMap(([, corner]) => corner)));
+
+function lineGroup(route, sheet, kind) {
   const { model } = sheet;
   model.hosts.set(route, { order: model.order, path: null, text: route.verb, line: true });
   const path = drawRoute(route, sheet);
@@ -154,7 +159,11 @@ function lineGroup(route, sheet, way, kind) {
   const word = sheet.words?.get(route);
   sheet.every.push(...path);
   if (word) sheet.every.push(...corners(word.rect));
-  return lineSvg({ path, heads: route.heads, from: route.from, to: [route.to], word }, way, kind);
+  const halves = route.way(sheet.s).map(([x, y]) => (PIPE / 2) * sheet.camera.scale(x, y, sheet.s));
+  const ends = [route.from, route.to].map((id) => sheet.nodes.get(id));
+  const unbuilt = ends.some((node) => node.state === 'not-started');
+  const outlines = ends.map((node) => outlineOf(node, sheet));
+  return lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word }, true, kind);
 }
 
 function floorSvg(floor, sheet) {
@@ -201,7 +210,7 @@ function groundSvg(sheet) {
 export function paint(scene, s, words = null) {
   const { context, shown, floor, camera, routes, ground } = scene;
   const sheet = {
-    s, camera, words, ground, every: [], at: (x, y, z = 0) => camera.at(x, y, z, s),
+    s, camera, words, ground, every: [], nodes: context.nodes, at: (x, y, z = 0) => camera.at(x, y, z, s),
     model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
   };
   const drawing = { shapes: new Map(), labels: new Map() };
@@ -219,13 +228,13 @@ export function paint(scene, s, words = null) {
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   };
   const on = (places) => shown.filter((node) => places.includes(node.place));
-  const ways = (list, way, kind) => list.map((route) => lineGroup(route, sheet, way, kind));
+  const ways = (list, kind) => list.map((route) => lineGroup(route, sheet, kind));
   const under = floor ? floorSvg(floor, sheet) : [];
   const open = groundSvg(sheet);
   on(['behind']).forEach(group);
-  const lying = ways(routes.floor, true, 'line on-floor');
+  const lying = ways(routes.floor, 'line on-floor');
   on(['base']).forEach(group);
-  const climbing = ways(routes.walk, true, 'line on-floor');
+  const climbing = ways(routes.walk, 'line on-floor');
   on(['built', 'own']).forEach(group);
   const legs = legsIn(context).map((leg) => {
     const [foot, head] = [leg.foot, leg.head].map((p) => sheet.at(...p));
@@ -233,16 +242,21 @@ export function paint(scene, s, words = null) {
     const key = `${leg.plate.id} ${leg.part.id}`;
     sheet.model.hosts.set(key, { order: sheet.model.order, path: [foot, head], text: leg.word, line: true });
     const word = sheet.words?.get(key);
-    for (const stroke of [[foot, head], ...(far ? [far] : [])]) {
-      sheet.model.strokes.push({ id: `leg ${leg.plate.id}`, from: leg.plate.id, to: leg.part.id, order: sheet.model.order, points: stroke });
+    for (const [k, stroke] of [[foot, head], ...(far ? [far] : [])].entries()) {
+      const thin = k > 0 || !(leg.up || leg.down); // a leg nothing passes along is a plain support
+      sheet.model.strokes.push({ id: `leg ${leg.plate.id}`, from: leg.plate.id, to: leg.part.id, order: sheet.model.order, points: stroke, thin });
     }
     sheet.model.order += 1;
     sheet.every.push(foot, head, ...(word ? corners(word.rect) : []));
-    return legSvg({ ...leg, foot, head, far, rect: word?.rect, at: word?.at }, true);
+    const half = (PIPE / 2) * sheet.camera.scale(leg.part.x0, leg.part.y0, sheet.s);
+    const [a, b] = [0, 1].map((x) => sheet.at(leg.part.x0 + x, leg.part.y0, leg.part.z1));
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; // a face's edge along the row, as drawn here
+    return legSvg({ ...leg, foot, head, far, half, along, rect: word?.rect, at: word?.at }, true);
   });
   on(['process']).forEach(group);
   on(['front']).forEach(group);
-  const over = [...ways(routes.between, true, 'line'), ...ways(routes.over, true, 'line'), ...ways(routes.hand, false, 'line')];
+  const over = ['between', 'over', 'hand'].flatMap((kind) => ways(routes[kind], 'line'));
   const notes = context.plates.filter((plate) => plate.note).flatMap((plate) => {
     const end = sheet.at(plate.x0, plate.y0, (plate.z0 + plate.z1) / 2);
     sheet.model.hosts.set(plate, { order: sheet.model.order, path: [end], text: plate.note, kind: 'end' });

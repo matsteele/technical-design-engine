@@ -199,8 +199,9 @@ are drawn only with `"levels": true`.
 | Strong fill | the stop's subject: every face of a lit part of the row and of a lit plate |
 | Pale top | a lit base or context part (there already), with a heavier line; its other faces stay |
 | Outline | `state`, as before: dashed is `not-started`. `focus` is a heavier line |
-| Surface under a line | a line whose two ends are both lit; not a line from plate to plate |
-| Accent | a leg that carries a head |
+| A flow | a pipe: a collar on each part it joins, an arrow head, dashed where an end is `not-started` |
+| Lit pipe | a flow whose two ends are both lit |
+| Accent | what is pointed at |
 | Layer names, left of the drawing | the places present, at a stop that frames the whole drawing with nothing open or lifted, where they are 9 px or more |
 | What may lift | a `built` part with `extends` |
 

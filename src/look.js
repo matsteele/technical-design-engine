@@ -14,6 +14,7 @@ export const FILLS = {
   '--subject-top': ['#a9d3da', '#2a6570'],
   '--subject-front': ['#8fc6cf', '#255a64'],
   '--subject-side': ['#6fb0bb', '#1f4c55'],
+  '--pipe': ['#e8eef0', '#414a4f'], '--pipe-shade': ['#b9c6ca', '#1d2326'], '--pipe-shine': ['#ffffff', '#59656a'],
 };
 
 const fill = (name) => `var(${name},${FILLS[name][0]})`;
@@ -48,12 +49,8 @@ function parts(P) {
   `${each(SUBJECT, (part) => faces(`${part}.lit`, ['top']))}{fill:${fill('--subject-top')}}`,
   `${each(SUBJECT, (part) => faces(`${part}.lit`, ['front']))}{fill:${fill('--subject-front')}}`,
   `${each(SUBJECT, (part) => faces(`${part}.lit`, ['side']))}{fill:${fill('--subject-side')}}`,
-  // The path surface: the stretch of a line a stop talks about.
-  `${P} .way{display:none;fill:none;stroke:${fill('--path')};stroke-width:16;stroke-linejoin:round}`,
-  `${P} .way.on{display:inline}`,
   `${P} .floor{stroke:${INK};stroke-width:.9}`,
   `${P} .leg line{stroke:${INK};stroke-width:.9}`,
-  `${P} .leg.headed line{stroke:${ACCENT};stroke-width:1.6} ${P} .headed .head{fill:${ACCENT}}`,
   ];
 }
 
@@ -89,8 +86,20 @@ const levels = (P) => [
 // Last, so that it wins: hovering the text outlines a part as it does without the look.
 const hover = (P) => `${ownOf(P)('.lit-hover')},${P} g.view .lit-hover>polygon{stroke:${ACCENT};stroke-width:3}`;
 
-const style = (P, own) => [...own, ...views(P), ...lift(P), ...levels(P), hover(P)].join('\n');
-export const layersStyle = () => style('.drawing.layers', parts('.drawing.layers'));
+// A flow is a pipe: pale with a quiet outline at rest, in the subject's tint where a stop lights both its ends.
+const pipes = (P, tint) => [
+  `${P} .way,${P} .collar{fill:${tint('--pipe')};stroke:${QUIET};stroke-width:.9;stroke-linejoin:round}`,
+  `${P} .shade,${P} .shine{fill:none;stroke-linecap:butt;stroke-linejoin:round}`,
+  `${P} .shade{stroke:${tint('--pipe-shade')}} ${P} .shine{stroke:${tint('--pipe-shine')}}`,
+  `${P} .way.on,${P} .way.on~.collar{fill:${tint('--path')};stroke:${INK}}`,
+  `${P} .way.on~.shade{stroke:${tint('--subject-side')}}`,
+  `${P} .unbuilt .way{stroke-dasharray:5 4}`,
+  `${P} .line .flow,${P} .leg.headed line.near{stroke:none}`,
+  `${P} .line .head,${P} .leg .head{fill:${INK}}`,
+];
+
+const style = (P, own, tint) => [...own, ...pipes(P, tint), ...views(P), ...lift(P), ...levels(P), hover(P)].join('\n');
+export const layersStyle = () => style('.drawing.layers', parts('.drawing.layers'), fill);
 
 // The turning view. Light comes from the upper left front: a top is the lightest face, a front is paper, the side
 // that runs back is the shade. What a stop lights takes a stronger tint on every face, and a heavier outline.
@@ -100,6 +109,7 @@ export const TURNED_FILLS = {
   '--rest-top': ['#e4f0f2', '#213a3f'], '--rest-front': ['#fff', '#1b1e21'], '--rest-side': ['#cfe3e7', '#15292d'],
   '--subject-top': ['#b4d8df', '#37707b'], '--subject-front': ['#d3e8ec', '#2b5963'], '--subject-side': ['#8abcc7', '#1f4851'],
   '--path': ['#b4d8df', '#37707b'], '--floor': ['#f8f8f5', '#1f2326'], '--floor-edge': ['#3b4140', '#8a9290'],
+  '--pipe': ['#e6edef', '#414a4f'], '--pipe-shade': ['#b6c4c8', '#1d2326'], '--pipe-shine': ['#ffffff', '#59656a'],
 };
 /** Outlines: context and ground, the design, the focus, and what a stop lights. */
 export const WEIGHTS = { context: 0.9, work: 1.3, focus: 1.6, subject: 2.2 };
@@ -125,16 +135,14 @@ function turnedParts(P) {
     `${faces('[data-place].lit', ['top'])}{fill:${turned('--rest-top')}}`,
     ...tones('subject').map(([face, value]) => `${each(lit, (part) => faces(part, [face]))}{fill:${value}}`),
     `${own('.lit')}{stroke:${INK};stroke-width:${WEIGHTS.subject}}`,
-    `${P} .way{display:none;fill:none;stroke:${turned('--path')};stroke-width:16;stroke-linejoin:round} ${P} .way.on{display:inline}`,
     `${P} .floor{fill:${turned('--floor')};stroke:${INK};stroke-width:.8}`,
     `${P} .edge{fill:${turned('--floor-edge')};stroke:${turned('--floor-edge')};stroke-width:.6}`,
     `${P} .ground polygon{stroke:${QUIET};stroke-width:1}`,
     `${P} g.look *{fill:none;stroke:${INK};stroke-width:.7} ${P} g.look .node{fill:${turned('--context-front')};stroke-width:1.1}`,
     `${P} .leg line{stroke:${INK};stroke-width:.9}`,
-    `${P} .leg.headed line{stroke:${ACCENT};stroke-width:1.6} ${P} .headed .head{fill:${ACCENT}}`,
   ];
 }
-export const turnedStyle = () => style('.drawing.perspective', turnedParts('.drawing.perspective'));
+export const turnedStyle = () => style('.drawing.perspective', turnedParts('.drawing.perspective'), turned);
 
 const root = (fills, mode) => `:root{${Object.entries(fills).map(([name, values]) => `${name}:${values[mode]}`).join(';')}}`;
 

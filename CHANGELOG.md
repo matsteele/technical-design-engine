@@ -6,6 +6,10 @@ Each version says what a design must change to move up to it.
 
 Nothing to change in a design.
 
+- With a look, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each part and an
+  arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
+  line, and is dashed where an end is not started. A leg that carries a result or a start is a pipe too, and no longer
+  takes the accent. A drawing without a look is unchanged.
 - `"look": "perspective"` is accepted beside `"layers"`: the turning view, still being built. It has its own
   layout: names on the fronts, clear of each other closed and settled, and the `ground` check reads it settled. Its own
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
