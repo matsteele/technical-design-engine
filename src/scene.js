@@ -2,6 +2,7 @@
 import {
   BACK_DEEP, BACK_HIGH, BACK_LONG, END_GAP, floorCorners, floorJobs, floorPath, floorWords, layBackRow,
 } from './floor.js';
+import { SHAPE_HIGH, SHAPE_WIDE } from './shapes.js';
 import { f0, f1, fixed, sum } from './fmt.js';
 import {
   ART_STYLE, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
@@ -81,7 +82,11 @@ function makeNode(context, item, minWidth, shape, y0, y1) {
     place: item.place ?? 'process', state: item.state ?? 'exists', focus: item.id === context.scene.focus,
     mark: item.mark && context.scene.marks[item.mark],
     view: context.scene.views.find((view) => view.of === item.id),
-    x0: 0, x1: Math.max(minWidth, Math.max(...lines.map((line) => width(line))) + 22),
+    // The turning view alone draws shapes.
+    form: context.turned ? item.shape : undefined,
+    file: context.turned && item.file
+      ? { count: item.file.versions, mark: item.file.mark && context.scene.marks[item.file.mark] } : undefined,
+    x0: 0, x1: Math.max(minWidth, (context.turned && SHAPE_WIDE[item.shape]) || 0, Math.max(...lines.map((line) => width(line))) + 22),
     y0: flat ? 0 : y0, y1: flat ? 0 : y1,
   };
   context.nodes.set(item.id, node);
@@ -153,7 +158,7 @@ function raiseRow(context, row, slabs) {
     const under = slabs.filter((s) => s.x0 <= middle && middle <= s.x1 && p.place === 'built').map((s) => s.z1);
     node.z0 = under.length ? Math.max(...under) : (p.place === 'own' && !flat ? 0 : SLAB);
     const tall = context.turned ? Math.max(node.focus ? 58 : 44, nameHigh(node.lines)) : (node.focus ? 64 : 44);
-    node.z1 = node.z0 + tall;
+    node.z1 = node.z0 + Math.max(tall, SHAPE_HIGH[node.form] ?? 0);
   }
 }
 
@@ -237,7 +242,7 @@ function layBehind(context, byPlace, right, over) {
   context.floor = layBackRow(behind, floorJobs(joins(scene), nodes), standing,
     {
       right, fallback, over, projection: context.projection, push: context.push.back, reach: context.push.reach,
-      high: context.turned ? (node) => Math.max(BACK_HIGH, nameHigh(node.lines)) : undefined,
+      high: context.turned ? (node) => Math.max(BACK_HIGH, nameHigh(node.lines), SHAPE_HIGH[node.form] ?? 0) : undefined,
     }, arrivals);
   return behind;
 }
@@ -857,24 +862,50 @@ export function renderScene(scene, options = {}, warnings = []) {
   const composed = whole && !flat && shown.some((node) => ['process', 'front'].includes(node.place));
   const style = [STYLE, floor.length && FLOOR_STYLE, lid && PLATE_STYLE, looked && LOOK_STYLE,
     views.length && VIEW_STYLE, art && ART_STYLE, context.look && layersStyle()].filter(Boolean).join('\n');
-  return frame({ flat, step, shown, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look });
+  const { states, marks } = keyed(scene, shown, drawing.shapes, flat);
+  return frame({
+    flat, step, shown, states, marks, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look,
+  });
 }
 
-export function frame({ flat, step, shown, shapes, every, below, out, style, composed, look }) {
+/** What the key names: the states of the parts and opened items drawn, and the marks in use. */
+export function keyed(scene, shown, shapes, flat) {
+  const drawnViews = scene.views.filter((view) => shapes.has(view.of));
+  const sheets = drawnViews.flatMap((view) => view.items.flatMap((item) => [item, ...(item.inside ?? [])]));
+  const drawnParts = scene.parts.filter((part) => shown.some((node) => node.id === part.id)); // these name their mark
+  const marks = flat ? [] : [...new Set([...drawnParts, ...sheets].map((each) => each.mark).filter(Boolean))]
+    .map((name) => [name, scene.marks[name]]);
+  return { states: new Set([...shown, ...sheets].map((each) => each.state)), marks };
+}
+
+/** The marks in use, after the states on the key's line: each one's picture, then its name. Returns {svg, end}. */
+function markKey(marks, from, y) {
+  let x = from;
+  const svg = marks.map(([name, primitives]) => {
+    const face = frontFace({ x0: x, x1: x + 22, y: 0, z0: -(y + 7), z1: -(y - 7) });
+    const entry = `<g class="key">${drawMark(face, primitives)}<text class="band" x="${f0(x + 27)}" y="${f0(y)}">${escape(name)}</text></g>`;
+    x += 27 + width(name, 12, false) + 16;
+    return entry;
+  });
+  return { svg, end: x - 16 };
+}
+
+export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look }) {
   let [x0, y0, x1, y1] = bounds(every);
   let bands = [];
   if (flat && step !== 'boxes') { // the same places as labelled bands
     x0 -= 124;
     bands = flatBands(shapes, shown, x0, x1);
   }
-  const states = new Set(shown.map((n) => n.state));
   const words = [['in-progress', 'Small circle: in progress.'], ['not-started', 'Dashed: not started.']]
     .filter(([state]) => states.has(state)).map(([, word]) => word);
-  if (words.length) {
-    const key = ['Solid: exists.', ...words].join(' ');
+  if (words.length || marks.length) {
+    const key = words.length ? ['Solid: exists.', ...words].join(' ') : '';
     y1 += 26;
-    bands.push(`<text class="band" x="${f0(x0)}" y="${f0(y1)}">${key}</text>`);
-    x1 = Math.max(x1, x0 + width(key, 12, false));
+    if (key) bands.push(`<text class="band" x="${f0(x0)}" y="${f0(y1)}">${key}</text>`);
+    const pictured = markKey(marks, key ? x0 + width(key, 12, false) + 24 : x0, y1);
+    bands.push(...pictured.svg);
+    x1 = Math.max(x1, x0 + width(key, 12, false), marks.length ? pictured.end : x0);
     y1 += 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];

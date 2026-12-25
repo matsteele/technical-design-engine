@@ -1,0 +1,9 @@
+.sum{--done:#3a7d55;display:inline-block;position:relative;width:10px;height:10px;margin-right:6px;border-radius:50%;
+  print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media (prefers-color-scheme:dark){.sum{--done:#7cbf96}}
+.sum[data-sum="not started"]{border:1.5px solid var(--quiet)}
+.sum[data-sum=started]{border:1.5px solid var(--quiet);background:linear-gradient(90deg,var(--quiet) 50%,transparent 50%) border-box}
+.sum[data-sum=done]::before{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid var(--done);
+  border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+ul.points>li:has(>.sum:not([hidden])){position:relative;list-style-type:none}
+ul.points>li>.sum{position:absolute;left:-15px;top:.45em;margin:0}
