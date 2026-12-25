@@ -124,8 +124,18 @@ function roomOf(svg, still) {
   const holder = still ? svg?.parentElement : svg, size = holder?.getBoundingClientRect();
   return [size?.width || Math.min(innerWidth, 1200), still ? Infinity : size?.height || innerHeight];
 }
+/* The boxes of the drawing at the end of a stop: a stop that opens something frames the settled drawing */
+let settledSource = null;
+function boxesAt(stop) {
+  if (!opensMade(source, stop)) return source;
+  if (!settledSource) {
+    settledSource = source.cloneNode(true);
+    putSettled(settledSource);
+  }
+  return settledSource;
+}
 function viewBox(stop, svg, still = Boolean(svg?.closest(".still"))) {
-  const {frame, alone, levels} = stopFrame(source, stop, stops, home, roomOf(svg, still), narrow.matches,
+  const {frame, alone, levels} = stopFrame(boxesAt(stop), stop, stops, home, roomOf(svg, still), narrow.matches,
     still ? innerHeight * .8 : 0);                              // a still is never taller than 80vh
   svg?.toggleAttribute("data-alone", alone);
   svg?.toggleAttribute("data-levels", Boolean(levels));
@@ -209,6 +219,7 @@ if (source) sections.forEach((section, n) => {
   svg.setAttribute("aria-label", stop.title || "Drawing");
   light(svg, stop);
   trim(svg);
+  if (opensMade(source, stop)) putSettled(svg);                 // a still is the end of its stop
   stills.push([svg, stop]);
   if ((stop.open || []).length) svg.dataset.opened = "";
   figure.append(svg);
@@ -258,6 +269,7 @@ function enlarge(figure, stop) {
   const svg = copy("zoom"), holder = document.createElement("div");
   light(svg, stop);
   trim(svg);
+  if (opensMade(source, stop)) putSettled(svg);
   svg.setAttribute("viewBox", viewBox(stop, still, true).join(" "));
   svg.style.width = w * Math.max(1, needed * 1.2) + "px";
   svg.setAttribute("role", "img");

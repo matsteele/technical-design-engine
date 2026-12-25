@@ -300,6 +300,9 @@ closed `steps` view a chain of nodes along its top. A `contrast` check holds the
 neighbours runs from the side of one front to the next, and a routed line is solved as the drawing settles.
 Every floating word is tied to a place on its own line or plate and is clear in both views. The names of the levels
 are drawn only with `"levels": true`.
+Its drawing is the closed building. Each element that changes where a stop opens something also carries the number
+it ends at, as `data-s-` and the attribute's name (and `data-box0` for a box). A still of such a stop, in the page and
+in the sheet of stops, shows that end.
 
 **Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
 

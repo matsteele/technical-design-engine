@@ -8,6 +8,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
 
 - The turning view's still picture: gaps only as wide as a verb needs, the floor 24 past what stands on it,
   a verb within 12 of its line, and outside systems drawn fainter, shut or lit.
+- The turning view's drawing carries, on each element, what it ends at where a stop opens something
+  (`data-s-...`, `data-box0`). Stills, the sheet of stops and their frames use that end. Draw again.
 - Marks have new words: `expected` (a short fine dash), the tones `shade` and `wash`, the weight `hair` and a
   `small` dot.
 - A `mark` may be a list, drawn one over the other. A mark in `marks.json` may give lists for the top, front and

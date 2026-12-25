@@ -129,6 +129,7 @@ export function readDrawing(source) {
   const ids = new Set();
   const parts = new Map();
   const views = new Map();
+  const ends = new Map(); // the boxes of parts that end elsewhere, where a stop opens something
   const places = new Map(); // where each part stands, as a drawn scene says
   const facts = new Map(); // and what a lift needs to know of it
   const texts = [];
@@ -151,6 +152,7 @@ export function readDrawing(source) {
     if (id.startsWith('part-')) {
       const name = id.slice('part-'.length);
       parts.set(name, numbers(node.attrs.get('data-box'), `data-box of '${id}'`));
+      if (node.attrs.has('data-box0')) ends.set(name, numbers(node.attrs.get('data-box0'), `data-box0 of '${id}'`));
       places.set(name, node.attrs.get('data-place'));
       facts.set(name, partFacts(node));
     } else if (id.startsWith('open-')) {
@@ -160,7 +162,7 @@ export function readDrawing(source) {
   if (!parts.size) fail('it has no part- group');
   const turned = classes.includes(TURNING);
   const look = turned || classes.includes(LOOK); // drawn with the look, or written by hand from such a drawing
-  return { svg: serialize(completeViews(root, parts, views)), look, turned, levels, parts, files, places, facts, views: viewFacts(views), texts, count };
+  return { svg: serialize(completeViews(root, parts, views)), look, turned, levels, parts, ends, files, places, facts, views: viewFacts(views), texts, count };
 }
 
 /** A part's state; a plate's legs; a liftable part's rise and base. */

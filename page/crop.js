@@ -4,6 +4,21 @@
    At a stop framed closer than the whole drawing, a name the frame's edge runs through is hidden, unless it
    belongs to something the stop shows: that one is a framing fault, and `check --full` fails it. Where the stop
    opens a made view, no part stands in its way and no box is left without its name (`clearAround`). */
+/* Does a stop open a made view? Such a stop ends at the settled drawing. */
+function opensMade(drawing, stop) {
+  return (stop.open || []).some(name => drawing.querySelector(`g[id="open-${name}"][data-made]`));
+}
+
+/* The settled numbers (src/settled.js writes them) put on the elements of a drawing: how it ends such a stop. */
+function putSettled(svg) {
+  for (const element of svg.querySelectorAll("*")) {
+    for (const {name, value} of [...element.attributes]) {
+      if (name.startsWith("data-s-")) element.setAttribute(name.slice(7), value);
+      if (name === "data-box0") element.setAttribute("data-box", value);
+    }
+  }
+}
+
 function holdsAll(frame, whole) {
   return frame[0] <= whole[0] && frame[1] <= whole[1]
     && frame[0] + frame[2] >= whole[0] + whole[2] && frame[1] + frame[3] >= whole[1] + whole[3];
