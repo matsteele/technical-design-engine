@@ -19,21 +19,21 @@ answer for it. A **house** is an organization with its own look and rules.
 ## The steps
 
 The first reply says the skill is in use, names the path with one reason, and lists that
-path's steps as the session's task list. With no path given, ask once, with a recommendation
-and its reason. With nobody to answer, take the recommended one and say so. Each step ends in
-something the decider can see. A step with nothing shown was skipped.
+path's steps as the session's task list. Each step ends in something the decider can see. A step
+with nothing shown was skipped.
 
 Pictures are for the decider's reaction. Build each step on stated defaults, show it and go
 on to the next. Stop only when the decider must pick between pictures or has moved a box.
 Going back a step is normal: say which.
 
-From step 4, show each step on the design's one private page. Every publish runs `check` and the
-quick list (`references/review.md`, sections 1, 3, 4 and 5). With no tool to publish a page, say
-so and give the built file.
+From step 4, show each step on the design's one private page. Every publish runs `check --publish`,
+about ten seconds, and the quick list (`references/review.md`, sections 1, 3, 4 and 5). Where Chrome
+is missing, run `check` alone, run the house's guards by hand, and say in the reply that the page was
+not checked in a browser. With no tool to publish a page, say so and give the built file.
 
 | # | Step | Path | Who | What the decider sees | Open |
 |---|---|---|---|---|---|
-| 1 | Open and choose the path | both | author | The path, one reason, the step list. With no path given: ask once, with a recommendation and its reason; with nobody to answer, take it and say so | this file |
+| 1 | Open and choose the path | both | author | The path, one reason, the step list | this file |
 | 2 | Read the record | both | author | Sources checked and not checked, and what they settle | `references/decide.md` |
 | 3 | Confirm on one page | both | author | The scope, what each thing is, the doubts and each default in a few plain lines, with the confirmation page linked | `references/decide.md`, `assets/confirmation-template.md` |
 | 4 | Rough picture: boxes, then layers, then processes | both | designer | Each of the three, as a picture. On `spec`, one simple picture | `references/drawing.md` |
@@ -124,7 +124,7 @@ The technical design engine (version 0.5.0, Node 22, nothing to install) builds 
 - `sheet` writes `made/sheet.html`, the sheet of stops.
 - `check` reports on the design. `check --full` adds the browser checks and needs Chrome.
 - `check --publish` runs `check --full`, then the house's guards on the page just checked, and writes the page's hash
-  to `made/publish.json`. Publish only a page whose hash is there.
+  to `made/publish.json`.
 
 Write only the content files (`references/page.md`, section 9). Never edit the engine or
 `page.html`.

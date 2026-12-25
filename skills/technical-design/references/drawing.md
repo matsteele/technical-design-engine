@@ -176,8 +176,7 @@ For a page being adopted, the same list covers the text, the behaviour and the c
   left out. Parts that look alike differ by a mark, not by colour alone.
 - One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
   text is level.
-- `"look": "perspective"` draws the same scene as a building in perspective,
-  names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
+- The perspective writes names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
   It names no levels unless `design.json` says `"levels": true`.
 - On a phone an opened view names only what the stop lights, all of it where nothing is lit.
 - Its opened views take `--sheet-top`, `--sheet-side`, `--mark` and `--state` from `theme.css`; with `--state` the
@@ -219,7 +218,7 @@ three. A stop with five is two stops.
 
 You type no colour: the engine takes each form from `place`, `state` and `lit`. A fill means
 one thing in the whole drawing: white is context, grey is ground we have, a pale tint on a top is
-the design at rest, a stronger tint on every face is this stop's subject. A flow is a pipe, which takes the subject's tint where both its ends are lit.
+the design at rest, a stronger tint on every face is this stop's subject.
 
 **The lift** is the one thing the scene cannot say. Say it on the stop:
 

@@ -57,3 +57,12 @@ test("the library says which of the engine's words draws each of its parts", () 
 test('the rules about the drawing do not contradict what it does', () => {
   assert.doesNotMatch(skill('drawing.md').replace(/\s+/g, ' '), /Nothing is faded|accent is what passes/);
 });
+
+test('the skill gives one rule for a publish, and each of its rules once', () => {
+  const main = doc('skills/technical-design/SKILL.md').replace(/\s+/g, ' ');
+  assert.match(main, /Every publish runs `check --publish`, about ten seconds/);
+  assert.match(main, /Where Chrome is missing, run `check` alone.*not checked in a browser/);
+  assert.doesNotMatch(main, /Every publish runs `check` and/);
+  assert.doesNotMatch(skill('review.md'), /`check` passes, and its warnings/);
+  assert.equal(main.match(/[Aa]sk once, with a recommendation/g).length, 1);
+});

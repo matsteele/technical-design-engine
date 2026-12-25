@@ -78,8 +78,8 @@ New:
 - `init` writes a design without `look`.
 - Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
   `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
-- The skill: a page built another way is adopted first (`references/adopt.md`), and only a page that
-  `check --publish` passed is published.
+- The skill: a page built another way is adopted first (`references/adopt.md`), and every publish runs
+  `check --publish`. Without Chrome it runs `check` and the guards, and says the page was not checked in a browser.
 - `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
   that scans for numbers cannot match one by chance.
 - A `person` part under the perspective may say `"figures": 2` (1 to 3).

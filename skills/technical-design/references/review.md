@@ -5,13 +5,13 @@
 **Quick**, on every publish while the decider is still giving feedback:
 
 - The page opens, and each changed place is looked at once on the built page.
-- `check --publish` passes: the engine's checks and the project's own guards (section 4).
+- `check --publish` passes: the engine's checks and the project's own guards (section 4). Its warnings are read.
+  Where stops changed, run `sheet` too.
 - Each new claim of fact is checked against the code or the data.
 - **Nothing agreed is lost.** Go down the decided, answered and open lines of `record.md`. Each
   is on the page, or its change is a question that says what was agreed, or, for an open
   question, `register.md` says why it was left off. Do this before the first link and after any
   rewrite.
-- `check` passes, and its warnings are read. Where stops changed, `sheet` too.
 - The reply lists the pictures that are still weak.
 
 **Full**, once, when the decider calls the design finished:
@@ -84,8 +84,9 @@ without saying so.
 Before every publish, run what the project uses to keep sensitive material out of published
 work: secret scans, guards against client data, rules on which numbers may appear together,
 required labels on results. They are named in the house rules (`house.md`), and `check --publish`
-runs them on the page and every source file. "Could not check" is a failure. Publish only the file
-it passed: the page whose hash is in `made/publish.json`. Where the engine sets the coordinate a
+runs them on the page and every source file. "Could not check" is a failure. Publish only the file it passed: the page whose
+hash is in `made/publish.json`. The one exception is a machine without Chrome, where it cannot run: run `check` and
+each guard by hand, and say in the reply that the page was not checked in a browser. Where the engine sets the coordinate a
 guard trips on, use the engine's setting for printed decimals; otherwise change the drawing, never
 the guard. A failure blocks the publish. If there is no guard and the page shows data, ask what must not appear.
 
@@ -94,7 +95,6 @@ the guard. A failure blocks the publish. If there is no guard and the page shows
 - **One link for the life of the design.** Only a reconceived design gets a new page, and the
   two link to each other.
 - The page starts private. Check that it lands in the design's own organization.
-- Publish only a page whose hash is in `made/publish.json` (section 4).
 - A republish keeps the readers and the permissions the page had. Keep the last good published
   file, with the call that restores it, until the next version has been seen working.
 - Before each publish, read the live page and merge into the source anything only it holds.
