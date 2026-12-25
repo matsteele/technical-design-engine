@@ -10,6 +10,7 @@ import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
 import { LOOK, TURNING, pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
+import { turnStyle } from './motion.js';
 import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
@@ -77,7 +78,9 @@ export function renderPage(design) {
   const uses = { framesUsed: used.length > 0, stated: refs.states.length > 0, trailed: refs.trails.length > 0 };
   const added = extended(source, extras(design.live, uses));
   const looked = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
-  const shell = design.font.length ? extended(looked, { style: fontStyle(design.font) }) : looked;
+  const turning = turnStyle(design.drawing.svg, refs.stops);
+  const turned = turning ? extended(looked, { style: turning }) : looked;
+  const shell = design.font.length ? extended(turned, { style: fontStyle(design.font) }) : turned;
   const html = fill(shell, {
     policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live,
       design.font.length > 0),
