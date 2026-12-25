@@ -49,9 +49,9 @@ in plain software words (`#data`; an address that cannot be decoded counts as no
 `design.json` leads the old address to the new: `{"old": "stop"}` or `{"old": "stop/point"}`. No mini map: no
 second, smaller copy of the drawing.
 
-A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them and Scan
-lists their stops at the top. In Scroll the reader also steps through stops by dots and keys, so keep a stop's text
-near one window high. The reader may widen the text by dragging the divider. A click on a part goes to the nearest point `about` it, so
+A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar
+names them. In Scroll the reader also steps through stops by dots and keys. The reader may widen
+the text by dragging the divider. A click on a part goes to the nearest point `about` it, so
 give each part a reader will ask about such a point.
 
 ## 4. The text
@@ -62,7 +62,7 @@ design adds, and the rules it keeps, each with its reason.
 **Shape**
 
 - An opener of one or two sentences, then points. A point is a bold lead sentence with its
-  sub-points under it. Nothing nests further.
+  sub-points under it.
 - A fact appears once, at the part it is about.
 - A drawer holds only a table or exhaustive detail. A reader who never opens one still knows
   every rule the design keeps.
@@ -90,16 +90,15 @@ design adds, and the rules it keeps, each with its reason.
 - An acronym shows its expansion on hover, taken from the project's documents into
   `glossary.json`, or asked for, never supplied from memory.
 - **State is carried by the phrase that describes a part**, linked to its issue: exists, in
-  progress or not started. No status sentence and no status section. A point's bullet sums its phrases' states.
+  progress or not started. No status sentence and no status section. A point's bullet sums its phrases' states. One set
+  of signs in text and drawing: check, half disc, empty ring.
 
 **Words**
 
 - Name the real thing: the service and the path, not "the acquisition component".
 - One word per thing, and one thing per word, in the text and on the drawing. Put each replaced
   word under `ban` in `design.json`, so `check` finds it, inside a link or a phrase that names a part too. `ban` also takes patterns,
-  and `fail` makes named warnings fail, each with excused exceptions (the engine's README). Use these before writing
-  a `checks` module. A section's name must not also name a
-  part.
+  and `fail` makes named warnings fail, each with excused exceptions (the engine's README). A section's name must not also name a part.
 - A term is explained where it first appears, in the system's own words.
 - Every record, log or hand-off a point names says where it lives and what writes it.
 - A number that will be quoted carries its label in the same sentence: what it measures, on
@@ -170,10 +169,12 @@ gets its own explorable estimate early.
 `init` writes a sample, and the engine's README shows every file.
 
 - **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
-  not use), `names` (capitals that need no glossary entry), `moved` and `font` (a WOFF2 file of the
+  not use; give a pattern an example it `catches`), `names` (capitals that need no glossary entry, and none that has one), `moved` and `font` (a WOFF2 file of the
   design's own, 400 KB in all).
-- **`checks`** in `design.json` names modules of the design's own that `check` runs, for a rule the engine does not
-  know. They are programs: run `check` only on a design you trust. The engine's README gives their shape.
+- **`must_keep`** in `design.json` names sections and questions that must go on existing unless `moved` names them,
+  and **`require`** the fields that may not be empty, with exceptions and their reasons. The engine's README shows both.
+- **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). `check --publish` runs
+  them on the checked page and writes `made/publish.json`. The engine's README gives the block.
 - **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,
   each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
@@ -192,7 +193,7 @@ gets its own explorable estimate early.
   text names. `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
   "sub": [strings]}`. `detail` shows under the point.
 - **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
-  stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence.
+  stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence, and any other written number goes on from a list before it.
 - **A question** puts the suggested option first. `until` is the default until it is settled,
   `settled_by` a role. The suggested option may carry
   `source`, who or what suggested it (a role or a document, never a person). Options show closed until opened, so the

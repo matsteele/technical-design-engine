@@ -13,7 +13,7 @@ function showState(a, state, when, title = a.dataset.name) {
   a.dataset.saved = JSON.stringify(SAVED.map(name => a.getAttribute(name)));
   a.setAttribute("data-state", state);
   a.setAttribute("aria-label", `${a.textContent} (${words[state]})`);
-  const read = `${words[state]}, read ${when}`;
+  const read = `read ${when}`;                                  // never the state in words
   if (!title && !a.dataset.tip) return a.setAttribute("title", read);
   const tip = [title, read].filter(Boolean).join("\n");        // the page's own tip, so no second one of the browser's
   a.removeAttribute("title");
@@ -28,7 +28,6 @@ function sumStates() {
     mark.hidden = !states.length;
     mark.dataset.sum = sum;
     mark.setAttribute("aria-label", sum);
-    mark.title = sum;
   });
 }
 async function readStates() {

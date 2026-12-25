@@ -41,20 +41,20 @@ test('with two or more groups the bar names them, marks the current one and goes
     await page.evaluate(`document.querySelectorAll('#groups button')[1].click()`);
     await gives(page, current, ['Repair']);
     assert.ok(await page.evaluate(topOf('repair')) < 120);
-    assert.equal(await page.evaluate(`document.querySelectorAll('#contents a').length`), 9);
-    await page.evaluate(`document.querySelector('#contents a[href="#money"]').click()`);
+    await page.evaluate(`document.querySelectorAll('#groups button')[2].click()`);
     await gives(page, current, ['Money']);
+    assert.equal(await page.evaluate(`document.querySelector('#text').firstElementChild.matches('.group')`), true);
     assert.deepEqual(page.errors, []);
   }));
 
-test('a link to a section still lands on it under the contents list', { skip }, () => withChrome(async (newPage) => {
+test('a link to a section lands on it under the bar', { skip }, () => withChrome(async (newPage) => {
   const page = await opened(newPage, shop(), { hash: '#repair' });
   assert.ok(await page.evaluate(topOf('repair')) < 120);
 }));
 
-test('with fewer than two groups there is no bar and no list', { skip }, () => withChrome(async (newPage) => {
+test('with fewer than two groups there is no bar of names', { skip }, () => withChrome(async (newPage) => {
   const page = await opened(newPage, shop({ grouped: false }));
-  assert.equal(await page.evaluate(`document.querySelector('#groups, #contents')`), null);
+  assert.equal(await page.evaluate(`document.querySelector('#groups')`), null);
 }));
 
 test('on a narrow window the names scroll sideways in the bar and the page does not', { skip },

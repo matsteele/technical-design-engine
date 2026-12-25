@@ -244,7 +244,7 @@ function floorSvg(floor, sheet) {
   const edges = outline.flatMap(([x, y], i) => {
     const [a, b] = outline[(i + 1) % outline.length];
     const front = a > x && b === y;
-    const right = a === x && b > y;
+    const right = a === x && b > y; // a side running back with the floor on its left
     if (!front && !right) return [];
     const low = [at(a, b, -EDGE_DEEP), at(x, y, -EDGE_DEEP)];
     every.push(...low);

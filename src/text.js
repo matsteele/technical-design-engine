@@ -10,7 +10,7 @@ const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : 
 export function renderText(files, states, { requirements = null, glossary = null } = {}) {
   const refs = {
     parts: [], links: [], states: [], visible: [], questions: [], sections: [], points: [], x: [], stops: [], marks: [], frames: [],
-    written: [], steps: [], sums: [], trails: [], read: [],
+    written: [], steps: [], trails: [], read: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
   const context = {
@@ -31,10 +31,11 @@ export function renderText(files, states, { requirements = null, glossary = null
     enterGroup(context, data.group);
     Object.assign(context, { where: `${name}, group`, at: name });
     const group = data.group ? `<p class="group">${inline(context, data.group)}</p>\n` : '';
+    const names = data.trail && readTrail(context, data, name);
     let at;                                                     // a section with none is where the one before it is
     return group + data.sections.map((section) => {
       at = section.at ?? at;
-      return renderSection(context, section, name, data.trail && { names: data.trail, at });
+      return renderSection(context, section, name, names && { names, at });
     }).join('\n');
   });
   return { sections: html.join('\n'), templates: context.templates.join('\n'), refs };
@@ -58,10 +59,16 @@ function countX(context, object, where) {
   for (const key of Object.keys(object.x ?? {})) context.refs.x.push({ key, where });
 }
 
+/** A trail's names, read once for the file, as its group heading is: {name, html} each. */
+function readTrail(context, { trail, sections }, file) {
+  Object.assign(context, { where: `${file}, trail`, at: file, section: sections[0].id });
+  return trail.map((name) => ({ name, html: inline(context, name) }));
+}
+
 /** Where a section stands among a few names, the current one marked. */
 function renderTrail(context, { names, at }) {
   context.refs.trails.push(at);
-  const items = names.map((name) => `<li${name === at ? ' aria-current="step"' : ''}>${inline(context, name)}</li>`);
+  const items = names.map(({ name, html }) => `<li${name === at ? ' aria-current="step"' : ''}>${html}</li>`);
   return `<ol class="trail" aria-label="Where this is">${items.join('')}</ol>\n`;
 }
 
@@ -69,7 +76,7 @@ function renderSection(context, section, file, trail) {
   context.section = section.id;
   context.where = `${file}, section '${section.id}'`;
   context.at = section.id;
-  const above = trail ? renderTrail(context, trail) : '';          // before `seen`: it holds no tip
+  const above = trail ? renderTrail(context, trail) : '';
   context.seen = new Set();
   context.refs.sections.push({ id: section.id, where: context.where });
   countX(context, section, context.where);
@@ -132,7 +139,8 @@ function renderSteps(context, steps) {
     if (typeof step === 'string') return `<li>${inline(context, step)}</li>`;
     return renderPoint(context, step, attribute('value', step.step?.toString()));
   });
-  if (steps.some((step) => step.step)) context.refs.steps.push({ numbers, group: context.group, where: context.where });
+  const written = steps.some((step) => step.step);
+  context.refs.steps.push({ numbers, written, group: context.group, where: context.where });
   return `<ol>\n${items.join('\n')}\n</ol>`;
 }
 
@@ -195,8 +203,8 @@ function itemAttributes(context, item, marks = []) {
 }
 
 /**
- * The mark that sums the states of one point's phrases, drawn as its bullet: a shape for each sum, its word read out
- * and given on hover. Empty where the point has none. page/live.js writes the same three.
+ * The mark that sums the states of one point's phrases, drawn as its bullet: a shape for each sum, its word read
+ * out. Empty where the point has none. page/live.js writes the same three.
  */
 function stateSum(context, keys) {
   const states = keys.map((key) => context.states.get(key)?.state).filter(Boolean);
@@ -204,8 +212,7 @@ function stateSum(context, keys) {
   let sum = 'not started';
   if (states.every((state) => state === 'exists')) sum = 'done';
   else if (states.some((state) => state !== 'not-started')) sum = 'started';
-  context.refs.sums.push(sum);
-  return `<span class="sum" data-sum="${sum}" role="img" aria-label="${sum}" title="${sum}"></span>`;
+  return `<span class="sum" data-sum="${sum}" role="img" aria-label="${sum}"></span>`;
 }
 
 /** Words that show their source on hover and focus. */

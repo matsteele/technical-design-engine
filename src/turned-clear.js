@@ -2,6 +2,7 @@
 // clears too; the camera then makes the near things larger, so boxes are moved apart until no name is covered
 // there either.
 import { meets } from './lines.js';
+import { pair } from './roles.js';
 import { layout } from './scene.js';
 import { paint, shownIn } from './turned-paint.js';
 import { routesOf } from './turned-routes.js';
@@ -10,21 +11,14 @@ import { cameraOf, floorOf } from './turned-world.js';
 import { raiseLifted } from './lift.js';
 
 export const KEYS = [1, 0];
-const ROUNDS = 5;
-const PUSH = { back: 60, front: 24 };
-const SHRINK = 1;
-const SLACK = 6; // a cut that has moved no further than this needs no new lanes // names are boxed a little generously
-
-/** A quad drawn in towards its middle. */
-export function shrunk(points, by = SHRINK) {
-  const middle = [0, 1].map((i) => points.reduce((sum, p) => sum + p[i], 0) / points.length);
-  return points.map((p) => p.map((value, i) => value - Math.sign(value - middle[i]) * by));
-}
+const ROUNDS = 10;
+const PUSH = { back: 60, front: 24, gap: 24 };
+const SLACK = 6; // a cut that has moved no further than this needs no new lanes
 
 /** Each name that a box or a figure painted after it covers: [the name's part, the coverer], and legs over names. */
 export function covered({ solids, names, strokes }) {
   return names.flatMap((name) => {
-    const quad = shrunk(name.points);
+    const quad = name.points; // the whole box of the name, and a leg over it covers it
     const boxes = solids.filter((solid) => solid.order > name.order && meets(quad, solid.points));
     const legs = strokes.filter((stroke) => stroke.id.startsWith('leg ') && stroke.order > name.order && meets(quad, stroke.points));
     return [...boxes, ...legs].map((by) => [name, by]);
@@ -72,7 +66,7 @@ function widen(known, found) {
 
 /** The first of at most five rounds in which no name is covered at either strength. */
 export function settle(scene, lifts) {
-  const push = { back: 0, front: 0, reach: new Map() };
+  const push = { back: 0, front: 0, reach: new Map(), gaps: new Map() };
   for (let round = 0; ; round += 1) {
     const found = stage(scene, lifts, push);
     const clashes = KEYS.flatMap((s) => covered(paint(found, s).model));
@@ -82,12 +76,16 @@ export function settle(scene, lifts) {
     // Words are tried once the boxes stand: a person's line with no room for its word sends the people forward.
     const settled = round === ROUNDS || !(back || front || lanes);
     const words = settled ? wordsOf(found) : null;
-    const forward = words?.short.has('walk') && round < ROUNDS;
-    if (settled && !forward) {
+    const short = [...words?.short ?? []];
+    const forward = round < ROUNDS && short.some((key) => key.kind === 'walk');
+    const apart = round < ROUNDS ? short.filter((key) => key.kind === 'between') : [];
+    for (const { from, to } of apart) push.gaps.set(pair(from, to), (push.gaps.get(pair(from, to)) ?? 0) + PUSH.gap);
+    const away = round < ROUNDS && short.some((key) => key.kind === 'floor'); // an outside system's line too short
+    if (settled && !forward && !apart.length && !away) {
       for (const [name, by] of clashes) found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
       return { ...found, words };
     }
-    if (back) push.back += PUSH.back;
+    if (back || away) push.back += PUSH.back;
     if (front || forward) push.front += PUSH.front;
   }
 }

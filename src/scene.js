@@ -110,10 +110,9 @@ function layRow(context, byPlace) {
       const verbs = scene.flows
         .filter((f) => pair(f.from, f.to) === pair(row[i - 1].id, p.id))
         .map((f) => width(f.verb ?? '', 13, false));
-      if (verbs.length && context.turned) cursor += (Math.max(...verbs) + 24) / NARROWEST + k * DEPTH;
+      // Turned, a line starts past the side face it leaves, and a gap opens only as far as its verb then needs.
+      if (context.turned) cursor += k * DEPTH + 20 + (context.push.gaps?.get(pair(row[i - 1].id, p.id)) ?? 0);
       else if (verbs.length) cursor += Math.max(...verbs) + (flat ? 40 : k * DEPTH + 24);
-      // Turned, a line starts past the side face it leaves.
-      else if (context.turned) cursor += 80;
       else cursor += flat ? 36 : 46;
       if (p.place === 'own' && row[i - 1].place !== 'own') cursor += 26;
     }
@@ -388,7 +387,7 @@ function drawNode(node, { flat, projection }) {
   }
   if (node.view) out.push(closedLook(node.view, lookFace(node, flat), projection));
   if (node.mark && !flat) out.push(drawMark(node.view ? backOfTop(node, project) : markFace(node, project), node.mark, node.turn));
-  if (node.state === 'in-progress' && names.length) { // a small open mark just before the name
+  if (node.state === 'in-progress' && names.length) { // the sign just before the name
     const [a, b, , d] = names[0];
     out.push(`<circle class="mark" cx="${f1(a - 9)}" cy="${f1((b + d) / 2)}" r="4.5"/>`);
     names.push([a - 14, b, a - 4, d]);
@@ -879,6 +878,30 @@ function markKey(marks, from, y) {
   return { svg, end: x - 16 };
 }
 
+// What a part, an opened view and the turning view write for work in progress: a ring, made a half disc here.
+const STARTED = /<circle class="mark" (cx="([^"]+)" cy="([^"]+)" r="4\.5")\/>/g;
+const halfDisc = (cx, cy) => `<path class="half" d="M${cx},${f1(cy - 4.5)} a4.5,4.5 0 0 0 0,9 z" style="fill:var(--ink,#23272b);stroke:none"/>`;
+const signed = (svg) => svg.replace(STARTED, (all, at, cx, cy) => (
+  `<g class="sign" role="img" aria-label="in progress"><circle class="mark" ${at}/>${halfDisc(cx, Number(cy))}</g>`));
+
+/** The same three signs as the page's text, for the key. */
+const KEY_SIGNS = {
+  exists: (x, y) => `<path d="M${f1(x - 4.5)},${f1(y)} l3,3.5 l6,-7.5" style="fill:none;stroke:var(--done,#3a7d55);stroke-width:1.8"/>`,
+  'in-progress': (x, y) => `<circle class="mark" cx="${f1(x)}" cy="${f1(y)}" r="4.5"/>`,  // `signed` halves it
+  'not-started': (x, y) => `<circle class="mark ring" cx="${f1(x)}" cy="${f1(y)}" r="4.5"/>`,
+};
+
+/** The key's line of states, each sign before its words. Returns {svg, end}. */
+function stateKey(words, from, y) {
+  let x = from;
+  const svg = words.map(([state, word]) => {
+    const entry = `<g class="key-sign">${KEY_SIGNS[state](x + 5, y)}</g><text class="band" x="${f0(x + 15)}" y="${f0(y)}">${word}</text>`;
+    x += 15 + width(word, 13, false) + 16;
+    return entry;
+  });
+  return { svg, end: x - 16 };
+}
+
 export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look }) {
   let [x0, y0, x1, y1] = bounds(every);
   let bands = [];
@@ -886,18 +909,17 @@ export function frame({ flat, step, shown, states, marks, shapes, every, below, 
     x0 -= 124;
     bands = flatBands(shapes, shown, x0, x1);
   }
-  const words = [['in-progress', 'Small circle: in progress.'], ['not-started', 'Dashed: not started.']]
-    .filter(([state]) => states.has(state)).map(([, word]) => word);
+  const words = [['in-progress', 'In progress.'], ['not-started', 'Dashed: not started.']]
+    .filter(([state]) => states.has(state));
   if (words.length || marks.length) {
-    const key = words.length ? ['Solid: exists.', ...words].join(' ') : '';
     y1 += 26;
-    if (key) bands.push(`<text class="band" x="${f0(x0)}" y="${f0(y1)}">${key}</text>`);
-    const pictured = markKey(marks, key ? x0 + width(key, 12, false) + 24 : x0, y1);
-    bands.push(...pictured.svg);
-    x1 = Math.max(x1, x0 + width(key, 12, false), marks.length ? pictured.end : x0);
+    const said = stateKey(words.length ? [['exists', 'Solid: exists.'], ...words] : [], x0, y1);
+    const pictured = markKey(marks, words.length ? said.end + 24 : x0, y1);
+    bands.push(...said.svg, ...pictured.svg);
+    x1 = Math.max(x1, said.end, marks.length ? pictured.end : x0);
     y1 += 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
   return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look === TURNING ? TURNING : 'layers'}` : ''}"${composed ? ' data-composition="lid"' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
-    + `width="${f0(w)}" height="${f0(h)}">\n<style>${style}</style>\n${[...below, ...bands, ...out].join('\n')}\n</svg>\n`;
+    + `width="${f0(w)}" height="${f0(h)}">\n<style>${style}</style>\n${signed([...below, ...bands, ...out].join('\n'))}\n</svg>\n`;
 }

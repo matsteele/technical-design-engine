@@ -150,12 +150,14 @@ Before a redraw, list what the old drawing did that worked: each idea, with keep
 drop, and a reason for every drop. Show the list with the first rough picture. An idea the
 decider approved after seeing it is kept unless they say otherwise.
 
+For a page being adopted, the same list covers the text, the behaviour and the checks (`adopt.md`).
+
 ## 10. The look
 
 - An architect's drawing: line work and few tones.
 - The outline shows state. The lit outline, or with the layers look the fill, shows what the
   stop is about. Never use one for both.
-- A dashed outline means only "not started". A dotted hairline is a tie: the same thing in two
+- A dashed outline means only "not started", and a half disc before a name "in progress". A dotted hairline is a tie: the same thing in two
   places, such as an opened view over its part. A tie is never an outline.
 - Line weight sets the subject above its ground. Nothing is faded: a part is drawn in full or
   left out. Parts that look alike differ by a mark, not by colour alone.
@@ -176,6 +178,9 @@ decider approved after seeing it is kept unless they say otherwise.
 
 **A font of the design's own** (`font` in `design.json`) reaches the drawing, but its boxes are still sized from a
 table of Helvetica's letter widths. Run `check --full` after adding one, and shorten the names it fails.
+
+Where a guard scans for numbers, `.designs/house.md` sets the decimals of coordinates (`house.md`): never move a part
+to quiet a guard.
 
 ## 11. Layers of ideas
 

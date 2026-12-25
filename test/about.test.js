@@ -57,10 +57,11 @@ for (const event of ['pointerover', 'focusin']) {
   });
 }
 
-test('the live answer gives its own title and the date of this read', { skip }, async () => {
+test('the live answer gives its own title and the date of this read, and no state', { skip }, async () => {
   const [first, second] = await shown(built(SAVED, true),
     { 'DEMO-1': 'in-progress', 'DEMO-2': { state: 'exists', title: 'Keep the file' } }, 'pointerover');
-  assert.match(first[0], /^Write <the> export\nin progress, read .*\nThe note$/);
-  assert.match(second[0], /^Keep the file\nexists, read .*\nThe note$/);
+  assert.match(first[0], /^Write <the> export\nread .*\nThe note$/);
+  assert.match(second[0], /^Keep the file\nread .*\nThe note$/);
+  assert.doesNotMatch(`${first[0]} ${second[0]}`, /in progress|exists|not started/);
   assert.deepEqual([first[1], second[1]], [null, null]);
 });

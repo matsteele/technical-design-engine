@@ -23,7 +23,13 @@ test('a group whose first stop opens a view fails, naming the group and the stop
     + 'show the part shut first, and open it at the next stop']);
 });
 
-test('a group that starts shut passes, and a group of one stop is exempt', () => {
+test('a group that starts shut passes, and a group of one stop may open at it', () => {
   assert.equal(grouped(SHUT, OPEN).found.status, 'pass');
   assert.equal(grouped(OPEN).found.status, 'pass');
+});
+
+test('a group with one stop among sections with no picture may open at it', () => {
+  const { found } = grouped(OPEN, undefined);
+  assert.equal(found.status, 'pass', found.failures.join('\n'));
+  assert.equal(found.looked, 0);
 });
