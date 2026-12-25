@@ -2,9 +2,6 @@
 import { escapeHtml, firstSentence, readText, renderTokens, tokenize } from './inline.js';
 import { ITEM_KINDS } from './schema.js';
 
-// The mark that sums the states of a point's phrases: a shape and a word. page/live.js writes the same three.
-const SUMS = { done: '\u25CF', started: '\u25CB', 'not started': '\u25CC' };
-
 const LABELS = [['read', 'Read'], ['until', 'Until decided'], ['settled_by', 'Settled by']];
 
 const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : '');
@@ -197,7 +194,10 @@ function itemAttributes(context, item, marks = []) {
   return attribute('id', id) + attribute('data-mark', marks.join(' ')) + attribute('data-about', (item.about ?? []).join(' '));
 }
 
-/** Over the states of the phrases of one point; empty where it has none. */
+/**
+ * The mark that sums the states of one point's phrases, drawn as its bullet: a shape for each sum, its word read out
+ * and given on hover. Empty where the point has none. page/live.js writes the same three.
+ */
 function stateSum(context, keys) {
   const states = keys.map((key) => context.states.get(key)?.state).filter(Boolean);
   if (!states.length) return '';
@@ -205,7 +205,7 @@ function stateSum(context, keys) {
   if (states.every((state) => state === 'exists')) sum = 'done';
   else if (states.some((state) => state !== 'not-started')) sum = 'started';
   context.refs.sums.push(sum);
-  return ` <span class="sum" data-sum="${sum}"><span aria-hidden="true">${SUMS[sum]} </span>${sum}</span>`;
+  return `<span class="sum" data-sum="${sum}" role="img" aria-label="${sum}" title="${sum}"></span>`;
 }
 
 /** Words that show their source on hover and focus. */
@@ -242,7 +242,7 @@ function pointItem(context, point, numbered = '') {
   const detail = (point.detail ?? []).map((block) => renderBlock(context, block)).join('');
   const subs = renderSubs(context, point.sub);
   const sum = stateSum(context, context.refs.states.slice(stated).map((phrase) => phrase.key));   // not a drawer's
-  return `<li${attributes}><strong>${lead}</strong>${sum}${gap}${rest}${detail}${subs}${renderMore(context, point.more)}</li>`;
+  return `<li${attributes}>${sum}<strong>${lead}</strong>${gap}${rest}${detail}${subs}${renderMore(context, point.more)}</li>`;
 }
 
 function renderSubs(context, subs) {

@@ -79,9 +79,11 @@ A question may carry `source`, shown on hover and focus of its words as a point'
 page with scripts off. The suggested option may say who or what suggested it: `{"label": "Keep 7 days",
 "suggested": true, "source": "the planning note"}` reads "(suggested by the planning note)".
 
-A point whose phrases have states (`[[...]]`, not those in its drawers) carries one mark that sums them, in a shape
-and a word: `done` (all exist), `started` (any exists or is in progress) or `not started`. With `live`, the mark
-follows the tracker, and canceled issues are left out of it.
+A point whose phrases have states (`[[...]]`, not those in its drawers) has their sum as its bullet: a thin green check
+when all exist, a half filled disc when any exists or is in progress, an empty ring when none does. The words (`done`,
+`started`, `not started`) are read out by a screen reader and show on hover. A step keeps its number, and the mark
+stands after it. With `live`, the mark follows the tracker and leaves canceled issues out; where all are canceled, the
+plain bullet returns.
 
 A step is a string, or a point with its own body (`text`, `sub`, `more` and the rest). Where a sequence goes on
 across stops, a point says its number with `"step": 4`, and the steps after it in that list count on:

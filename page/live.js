@@ -21,15 +21,14 @@ function showState(a, state, when, title = a.dataset.name) {
   a.setAttribute("aria-description", tip);
 }
 /* A point's mark sums the states of its phrases as they now show; a canceled one counts for nothing */
-const SUM_SHAPES = {done: "\u25CF ", started: "\u25CB ", "not started": "\u25CC "};
 function sumStates() {
   $$("#text [data-sum]").forEach(mark => {
     const states = $$("a.state", mark.closest("li")).filter(a => !a.dataset.canceled).map(a => a.getAttribute("data-state"));
     const sum = states.every(s => s === "exists") ? "done" : states.some(s => s !== "not-started") ? "started" : "not started";
     mark.hidden = !states.length;
     mark.dataset.sum = sum;
-    mark.firstChild.textContent = SUM_SHAPES[sum];
-    mark.lastChild.textContent = sum;
+    mark.setAttribute("aria-label", sum);
+    mark.title = sum;
   });
 }
 async function readStates() {

@@ -25,6 +25,8 @@ test('a design with no states has none of the mark\'s styles', () => {
   assert.ok(!read(folder, 'page.html').includes('.sum{'));
 });
 
+const shown = (word) => [word, 'none', true, ''];
+
 test('the live add-on keeps the mark up to date and leaves canceled out', { skip }, async () => {
   const folder = sampleDesign();
   write(folder, 'states.json', JSON.stringify(Object.fromEntries(Object.keys(STATES).map((key) => [key, { state: 'not-started' }]))));
@@ -40,13 +42,22 @@ test('the live add-on keeps the mark up to date and leaves canceled out', { skip
       await page.evaluate(`window.answer = ${JSON.stringify(answer)}; document.dispatchEvent(new Event('visibilitychange'))`);
       await page.evaluate('new Promise((done) => setTimeout(done, 100))');
       return page.evaluate(`(() => { const m = document.querySelector('[id="overview/p-sum"] .sum');
-        return m.hidden ? null : m.textContent; })()`);
+        const bullet = getComputedStyle(m.parentElement).listStyleType;
+        return m.hidden ? [null, bullet] : [m.getAttribute('aria-label'), bullet, m.title === m.dataset.sum, m.textContent]; })()`);
     };
-    assert.equal(await after({}), '\u25CC not started');
-    assert.equal(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'exists' }), '\u25CF done');
-    assert.equal(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'canceled' }), '\u25CF done');
-    assert.equal(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'not-started' }), '\u25CB started');
-    assert.equal(await after({ 'DEMO-1': 'canceled', 'DEMO-2': 'canceled' }), null);
-    assert.equal(await after({}), '\u25CC not started');
+    assert.deepEqual(await after({}), shown('not started'));
+    assert.deepEqual(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'exists' }), shown('done'));
+    assert.deepEqual(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'canceled' }), shown('done'));
+    assert.deepEqual(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'not-started' }), shown('started'));
+    assert.deepEqual(await after({ 'DEMO-1': 'canceled', 'DEMO-2': 'canceled' }), [null, 'disc']);
+    assert.deepEqual(await after({}), shown('not started'));
   });
+});
+
+test('the sum is the bullet of a point, and stands after the number of a step', () => {
+  const point = { text: '[[A|DEMO-1]].' };
+  const html = renderText([{ name: 't', data: { sections: [{ id: 's', title: 'S', body: [point, { steps: [point] }] }] } }], states)
+    .sections;
+  const mark = '<span class="sum" data-sum="done" role="img" aria-label="done" title="done"></span><strong>';
+  assert.equal(html.split(`<li>${mark}`).length, 3, html);
 });
