@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { ENGINE_ROOT, FORMAT, VERSION } from '../src/config.js';
 
 export const ENTRY = join(ENGINE_ROOT, 'technical-design-engine.js');
@@ -29,6 +30,33 @@ export function edit(folder, name, change) {
 export function run(args, options = {}) {
   return spawnSync(process.execPath, [options.entry ?? ENTRY, ...args], { encoding: 'utf8', ...options });
 }
+
+/** Wait until `expression` is true in the page, up to a limit: a busy machine takes its time. */
+export async function until(page, expression, limit = 10_000) {
+  const end = Date.now() + limit;
+  while (!(await page.evaluate(expression))) {
+    assert.ok(Date.now() < end, `not true within ${limit} ms: ${expression}`);
+    await page.evaluate('new Promise((done) => setTimeout(done, 50))');
+  }
+}
+
+/** Assert what `expression` gives in the page, waiting up to a limit for it to give that. */
+export async function gives(page, expression, expected, message, limit = 10_000) {
+  const end = Date.now() + limit;
+  let seen = await page.evaluate(expression);
+  while (!isDeepStrictEqual(seen, expected) && Date.now() < end) {
+    await page.evaluate('new Promise((done) => setTimeout(done, 50))');
+    seen = await page.evaluate(expression);
+  }
+  assert.deepEqual(seen, expected, message);
+}
+
+/** Wait until the page has run its script and then neither scrolled nor changed its address for half a second. */
+export const rested = (page) => until(page, `new Promise((done) => {
+  const now = () => [document.documentElement.dataset.ready, scrollY, location.hash].join();
+  const was = now();
+  setTimeout(() => done(document.documentElement.dataset.ready !== undefined && now() === was), 500);
+})`);
 
 /** A drawing far wider than a phone, its two names `size` units high. */
 export function wideDrawing(size = 18) {

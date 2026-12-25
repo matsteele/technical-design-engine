@@ -22,17 +22,35 @@ export function nameOf(node) {
   const left = node.shape === 'slab';
   const x = { slab: node.x0 + (node.nameShift ?? (startedRoom(node) ? 22 : 12)), proc: node.nameX }[node.shape]
     ?? (node.x0 + node.x1) / 2;
-  const z = (node.z0 + node.z1) / 2;
+  // A casing's name stands below its window; a cloud's on its own face, which is behind the box's front.
+  const [y, z] = (node.form === 'casing' && [node.y0, node.z0 + 22])
+    || (node.form === 'cloud' && [(node.y0 + node.y1) / 2 - 14, node.z0 + 0.4 * (node.z1 - node.z0)])
+    || [node.y0, (node.z0 + node.z1) / 2];
   const from = (left ? x : x - wide / 2) - startedRoom(node);
   const tall = size + PITCH * (node.lines.length - 1);
   return {
-    x, y: node.y0, z, size, align: left ? 'start' : 'middle', wide,
+    x, y, z, size, align: left ? 'start' : 'middle', wide,
     from, to: from + wide + startedRoom(node), low: z - tall / 2, high: z + tall / 2,
   };
 }
 
 /** The corners of a name on its front, in the world. */
 export const nameCorners = ({ y, from, to, low, high }) => [[from, y, low], [to, y, low], [to, y, high], [from, y, high]];
+
+/**
+ * People are one size on the screen, that of the middle one of their row, each about its own foot. Per part, the
+ * factor at this strength and the move it makes of a screen point; a part not listed is drawn as the camera has it.
+ */
+export function sizesOf(shown, camera, s) {
+  const row = shown.filter((node) => node.place === 'front').sort((a, b) => a.x0 - b.x0);
+  const centre = ({ x0, x1, y0, y1 }) => [(x0 + x1) / 2, (y0 + y1) / 2];
+  const middle = row[Math.floor((row.length - 1) / 2)];
+  return new Map(row.map((node) => {
+    const factor = camera.scale(...centre(middle), s) / camera.scale(...centre(node), s);
+    const foot = camera.at(...centre(node), 0, s);
+    return [node.id, { factor, move: (p) => p.map((value, i) => foot[i] + (value - foot[i]) * factor) }];
+  }));
+}
 
 /** A raised slab stands on legs down to the floor where it passes what is under it. */
 export function boxesOf(node) {

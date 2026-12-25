@@ -6,7 +6,8 @@ import { legSvg } from './plates.js';
 import { closedLook } from './views.js';
 import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
 import { figureOf, legsIn } from './turned-routes.js';
-import { PITCH, boxesOf, floorOutline, nameCorners, nameOf } from './turned-world.js';
+import { PITCH, boxesOf, floorOutline, nameCorners, nameOf, sizesOf } from './turned-world.js';
+import { drawShape, drawVersions, footOf } from './shapes.js';
 
 const LOOK_WIDE = 100; // the window of a closed look on a slab or a plate
 const CLEAR_NAME = 6; // a seam on a front stops this far short of the name
@@ -62,7 +63,8 @@ const lookSpan = ({ shape, x0, x1 }) => (shape === 'box' ? [x0, x1] : [x1 - LOOK
  * for each boundary. Steps: a chain of nodes along the top, forks and the way back included.
  */
 function lookOf(node, spec, sheet) {
-  if (!node.view) return '';
+  // A shape shows what it holds itself; only a cylinder has a top for a chain.
+  if (!node.view || (node.form && (node.form !== 'cylinder' || node.view.form === 'layers'))) return '';
   const { x0, x1, y0, y1, z0, z1 } = node;
   const [from, to] = lookSpan(node);
   if (node.view.form !== 'layers') {
@@ -97,49 +99,123 @@ function liftable(node, body, sheet) {
   return { rise, svg: `<g class="lift">${print}${ties.join('')}</g><g class="body" style="--up:${-rise}px">${body}</g>` };
 }
 
-/** A part's faces, figure, mark and name. Notes what it covers, and its name, in the order they are painted. */
-function drawPart(node, sheet) {
+/**
+ * What a part is drawn with: faces, lines, figures and marks, each counted as covering what was painted before it.
+ */
+function penOf(node, sheet, out, points) {
   const { at, camera, s, model } = sheet;
+  const solid = (outline, more) => model.solids.push({ id: node.id, place: node.place, order: model.order, points: outline, ...more });
+  const poly = (name, world) => {
+    const corner = world.map((p) => at(...p));
+    out.push(polygon(name, corner));
+    points.push(...corner);
+    solid(corner);
+  };
+  return {
+    at,
+    poly,
+    open: (name, more = '') => out.push(`<g class="${name}"${more}>`),
+    close: () => out.push('</g>'),
+    box(box) {
+      const faces = facesOf(box, at);
+      for (const [name, corner] of faces) out.push(polygon(name, corner));
+      points.push(...hull(faces.flatMap(([, corner]) => corner)));
+      // Face by face: a word must not lie across an edge inside the outline either.
+      for (const [, corner] of faces) solid(corner);
+    },
+    line(a, b, onScreen = false) {
+      const [[x1, y1], [x2, y2]] = onScreen ? [a, b] : [at(...a), at(...b)];
+      out.push(`<line class="seam" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`);
+    },
+    figure(x, y, z) {
+      const foot = at(x, y, z);
+      const size = camera.scale(x, y, s);
+      const [cx, cy] = foot;
+      const k = (value) => f1(value * size);
+      out.push(`<path class="figure" d="M${f1(cx - 17 * size)},${f1(cy)} q0,${k(-26)} ${k(17)},${k(-26)} `
+        + `q${k(17)},0 ${k(17)},${k(26)} z"/><circle class="figure" cx="${f1(cx)}" cy="${f1(cy - 36 * size)}" r="${k(10)}"/>`);
+      const figure = figureOf(foot, size);
+      points.push(...figure);
+      solid(figure, { figure: true });
+    },
+    mark(face, primitives) {
+      out.push(drawMark(face, primitives));
+    },
+  };
+}
+
+/** The sheet as one part sees it: a person is drawn at the size of its row, about its own foot. */
+function sizedSheet(node, sheet) {
+  const size = sheet.sizes.get(node.id);
+  if (!size) return sheet;
+  const camera = { ...sheet.camera, scale: (x, y, s) => sheet.camera.scale(x, y, s) * size.factor };
+  return { ...sheet, camera, at: (x, y, z = 0) => size.move(sheet.at(x, y, z)) };
+}
+
+/** A part's faces, figure, mark and name. Notes what it covers, and its name, in the order they are painted. */
+function drawPart(node, whole) {
+  const sheet = sizedSheet(node, whole);
+  const { at, model } = sheet;
   const out = [];
   const points = [];
-  for (const box of boxesOf(node)) {
-    const faces = facesOf(box, at);
-    for (const [name, corner] of faces) out.push(polygon(name, corner));
-    const outline = hull(faces.flatMap(([, corner]) => corner));
-    points.push(...outline);
-    // Face by face: a word must not lie across an edge inside the outline either.
-    for (const [, corner] of faces) model.solids.push({ id: node.id, place: node.place, order: model.order, points: corner });
-  }
-  if (node.shape === 'person') {
-    const [x, y] = [(node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2];
-    const foot = at(x, y, node.z1);
-    const size = camera.scale(x, y, s);
-    const [cx, cy] = foot;
-    const k = (value) => f1(value * size);
-    out.push(`<path class="figure" d="M${f1(cx - 17 * size)},${f1(cy)} q0,${k(-26)} ${k(17)},${k(-26)} `
-      + `q${k(17)},0 ${k(17)},${k(26)} z"/><circle class="figure" cx="${f1(cx)}" cy="${f1(cy - 36 * size)}" r="${k(10)}"/>`);
-    const figure = figureOf(foot, size);
-    points.push(...figure);
-    model.solids.push({ id: node.id, place: node.place, order: model.order, points: figure, figure: true });
-  }
+  const pen = penOf(node, sheet, out, points);
+  const boxes = boxesOf(node);
+  // A shape draws its own box; the legs of a raised one are drawn as ever.
+  for (const box of node.form ? boxes.slice(0, -1) : boxes) pen.box(box);
+  if (node.form) drawShape(pen, node, sheet.marks);
+  else if (node.shape === 'person') pen.figure((node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1);
+  // Hidden until a stop asks, so it covers nothing; the frame still has room for it.
+  if (node.file) drawVersions(penOf(node, { ...sheet, model: { ...model, solids: [] } }, out, points), node);
   const spec = nameOf(node);
   out.push(lookOf(node, spec, sheet));
-  if (node.mark) out.push(drawMark(markOf(node, sheet), node.mark));
+  if (node.mark && !node.form) pen.mark(markOf(node, sheet), node.mark);
   out.push(painted(node, spec, sheet));
   const quad = nameCorners(spec).map((p) => at(...p));
   model.names.push({ id: node.id, place: node.place, order: model.order, points: quad });
   points.push(...quad);
-  model.order += 1;
+  whole.model.order += 1;
   const body = out.join('');
   if (!node.lift) return { svg: body, shape: hull(points), names: [bounds(quad)], quad };
   const lifted = liftable(node, body, sheet);
   return { svg: lifted.svg, rise: lifted.rise, shape: hull(points), names: [bounds(quad)], quad };
 }
 
+/** How far along the stretch from `a` to `b`, past `b`, it first meets this outline. */
+function meeting([a, b], outline) {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const found = segments([...outline, outline[0]]).flatMap(([p, q]) => {
+    const [ex, ey] = [q[0] - p[0], q[1] - p[1]];
+    const across = dx * ey - dy * ex;
+    if (Math.abs(across) < 1e-9) return [];
+    const t = ((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / across;
+    const u = ((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / across;
+    return t >= 1 && u >= 0 && u <= 1 ? [t] : [];
+  });
+  return found.length ? Math.min(...found) : null;
+}
+
+/** A line runs on along its last stretch until it meets a round shape's foot, or else the shape's outline. */
+function runOn(path, end, node, at) {
+  const foot = node && footOf(node);
+  if (!foot) return;
+  const last = end ? path.length - 1 : 0;
+  const stretch = [path[end ? last - 1 : 1], path[last]];
+  const low = foot.map((p) => at(...p));
+  const outline = () => hull([...low, ...foot.map(([x, y]) => at(x, y, node.z1))]);
+  const t = meeting(stretch, low) ?? meeting(stretch, outline());
+  if (t !== null) path[last] = stretch[0].map((value, i) => value + t * (stretch[1][i] - value));
+}
+
 /** A line's screen path, and what it lies over, at this strength. */
 function drawRoute(route, sheet) {
-  const { at, model } = sheet;
+  const { at, model, sizes, nodes } = sheet;
   const path = route.way(sheet.s).map((p) => at(...p));
+  [route.from, route.to].forEach((id, end) => {
+    const last = end ? path.length - 1 : 0;
+    const size = sizes.get(id);
+    if (size) path[last] = size.move(path[last]);
+    runOn(path, end, nodes.get(id), at);
+  });
   const id = `${route.from} ${route.to}`;
   for (const [a, b] of segments(path)) model.strokes.push({ id, from: route.from, to: route.to, order: model.order, points: [a, b] });
   model.order += 1;
@@ -154,7 +230,9 @@ function lineGroup(route, sheet, way, kind) {
   const word = sheet.words?.get(route);
   sheet.every.push(...path);
   if (word) sheet.every.push(...corners(word.rect));
-  return lineSvg({ path, heads: route.heads, from: route.from, to: [route.to], word }, way, kind);
+  // A store's drawer that reaches the next part stands for the line to it, where the line has no word.
+  const docked = [[route.from, route.to], [route.to, route.from]].some(([a, b]) => sheet.nodes.get(a)?.docks === b);
+  return lineSvg({ path, heads: route.heads, from: route.from, to: [route.to], word }, way, docked && !word ? `${kind} docked` : kind);
 }
 
 function floorSvg(floor, sheet) {
@@ -193,6 +271,19 @@ function groundSvg(sheet) {
   return [`<g class="ground">${polygon('outline', points)}${text}</g>`];
 }
 
+const REACH = 130; // a drawer is drawn out no further than this
+
+/** Each store's drawer reaches the next part of the row that a flow joins it to, when that stands near enough. */
+function dockStores(context, shown) {
+  const joined = (a, b) => context.between.some(({ from, to }) => (from === a && to === b) || (from === b && to === a));
+  for (const node of shown.filter((n) => n.form === 'store')) {
+    const next = shown.filter((other) => ['built', 'own'].includes(other.place) && other.x0 >= node.x1)
+      .sort((a, b) => a.x0 - b.x0)[0];
+    if (!next || next.x0 - node.x1 > REACH || !joined(node.id, next.id)) continue;
+    Object.assign(node, { dock: next.x0, docks: next.id });
+  }
+}
+
 /**
  * The whole drawing at strength `s`. `scene` holds what does not depend on the strength: {context, shown, floor,
  * ground, camera, routes}. `words` places the floating words. Returns the SVG pieces in painting order, the points
@@ -200,7 +291,9 @@ function groundSvg(sheet) {
  */
 export function paint(scene, s, words = null) {
   const { context, shown, floor, camera, routes, ground } = scene;
+  dockStores(context, shown);
   const sheet = {
+    sizes: sizesOf(shown, camera, s), nodes: context.nodes, marks: context.scene.marks,
     s, camera, words, ground, every: [], at: (x, y, z = 0) => camera.at(x, y, z, s),
     model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
   };
