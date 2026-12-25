@@ -125,6 +125,9 @@ function turnedParts(P) {
     `${faces('[data-place].lit', ['top'])}{fill:${turned('--rest-top')}}`,
     ...tones('subject').map(([face, value]) => `${each(lit, (part) => faces(part, [face]))}{fill:${value}}`),
     `${own('.lit')}{stroke:${INK};stroke-width:${WEIGHTS.subject}}`,
+    // What is not part of the design stands back, shut or lit: a paler outline and name, and no tint on its top.
+    `${own('[data-place=behind]')}{stroke:${QUIET}} ${P} [data-place=behind] .name text{fill:${QUIET}}`,
+    `${P} [data-place=behind].lit .top{fill:${turned('--context-top')}} ${P} [data-place=behind].lit .name text{fill:${INK}}`,
     `${P} .way{display:none;fill:none;stroke:${turned('--path')};stroke-width:16;stroke-linejoin:round} ${P} .way.on{display:inline}`,
     `${P} .floor{fill:${turned('--floor')};stroke:${INK};stroke-width:.8}`,
     `${P} .edge{fill:${turned('--floor-edge')};stroke:${turned('--floor-edge')};stroke-width:.6}`,

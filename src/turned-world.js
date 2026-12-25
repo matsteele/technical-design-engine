@@ -5,11 +5,9 @@ import { TURNED, camera } from './kit.js';
 import { width } from './lines.js';
 
 export const PITCH = 19; // between two lines of a name
-const BESIDE = [34, 30]; // floor past the outermost box, left and right
-const BEHIND = 26; // floor past the last thing, where there is no back row
-const EDGE = 24; // floor in front of the bases
-const OVER = 12; // floor past what a box's top hides
-const BAY = [86, 30]; // the floor under the people: beside them and in front of them
+const EDGE = 24; // the floor ends this far past what stands on it, on every side
+const OVER = 12; // and this far past what a box's top hides
+const APART = 120; // the back of the floor begins this far before the outside systems, clear of their lines' steps
 
 export const sizeOf = (node) => (node.shape === 'proc' ? 15 : 16);
 const startedRoom = (node) => (node.state === 'in-progress' ? 14 : 0);
@@ -45,34 +43,51 @@ export function boxesOf(node) {
   return [...legs, { x0, x1, y0, y1, z0, z1 }];
 }
 
-/** The floor: a rectangle, with a bay under the people so that the near corner is not left empty. */
+/**
+ * The floor: the front, under the row and what extends it, and behind it the back, under the outside systems and
+ * what their lines run to, each no wider than what stands there. A bay under the people stands out in front.
+ */
 export function floorOf(context, shown) {
   const places = (place) => shown.filter((node) => node.place === place);
   const [back, people] = [places('behind'), places('front')];
   if (!(back.length || people.length)) return null;
-  const feet = shown.filter((node) => node.place !== 'process');
   // Boxes stand wholly on the floor, tops included: on the screen a top reaches left over floor further back.
   const reach = (node) => node.x0 - (TURNED.K / TURNED.M) * node.z1 - OVER;
-  const left = (nodes) => Math.min(...nodes.map((node) => Math.min(node.x0 - BESIDE[0], reach(node))));
-  const x0 = left(feet);
-  const x1 = Math.max(...feet.map((node) => node.x1)) + BESIDE[1];
-  const rest = feet.filter((node) => node.place !== 'front');
-  const near = Math.min(NEAR, ...rest.map((node) => node.y0)) - EDGE;
-  const far = back.length ? context.far : Math.max(...shown.map((node) => node.y1)) + BEHIND;
-  if (!people.length) return { x0, x1, near, far, bay: null };
-  const bay = {
-    x0: Math.max(x0, Math.min(...people.map((node) => Math.min(node.x0 - BAY[0], reach(node))))),
-    x1: Math.min(x1, Math.max(...people.map((node) => node.x1)) + BAY[0]),
-    near: Math.min(...people.map((node) => node.y0)) - BAY[1],
+  const span = (nodes) => [
+    Math.min(...nodes.map((node) => Math.min(node.x0 - EDGE, reach(node)))),
+    Math.max(...nodes.map((node) => node.x1)) + EDGE,
+  ];
+  const stands = shown.filter((node) => !['process', 'front', 'behind'].includes(node.place));
+  const front = span(stands.length ? stands : back);
+  const near = Math.min(NEAR, ...stands.map((node) => node.y0)) - EDGE;
+  // A top reaches back over the floor as far as it is high.
+  const far = Math.max(...(back.length ? back : shown).map((node) => node.y1 + (back.length ? node.z1 / TURNED.M : 0))) + EDGE;
+  const fed = (context.floor?.jobs ?? []).map((job) => job.fore);
+  const rear = back.length ? span([...back, ...fed]) : front;
+  const split = back.length
+    ? Math.min(far, Math.max(near + EDGE, Math.min(...back.map((node) => node.y0)) - APART,
+      ...stands.map((node) => node.y1 + EDGE)))
+    : far;
+  const floor = { x0: front[0], x1: front[1], near, split, far, rear: { x0: rear[0], x1: rear[1] }, bay: null };
+  if (!people.length) return floor;
+  const [from, to] = span(people);
+  floor.bay = {
+    x0: Math.max(floor.x0, from), x1: Math.min(floor.x1, to),
+    near: Math.min(...people.map((node) => node.y0)) - EDGE,
   };
-  return { x0, x1, near, far, bay };
+  return floor;
 }
 
 /** The floor's outline, from its near left corner and back to it, the near side first. */
-export function floorOutline({ x0, x1, near, far, bay }) {
+export function floorOutline({ x0, x1, near, split, far, rear, bay }) {
   const front = bay ? [[bay.x0, near], [bay.x0, bay.near], [bay.x1, bay.near], [bay.x1, near]] : [];
-  const all = [[x0, near], ...front, [x1, near], [x1, far], [x0, far]];
-  return all.filter((p, i) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
+  const all = [[x0, near], ...front, [x1, near], [x1, split], [rear.x1, split], [rear.x1, far],
+    [rear.x0, far], [rear.x0, split], [x0, split]];
+  return all.filter((p, i) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1])
+    .filter((p, i, list) => {
+      const [a, b] = [list[(i + list.length - 1) % list.length], list[(i + 1) % list.length]];
+      return !((a[0] === p[0] && p[0] === b[0]) || (a[1] === p[1] && p[1] === b[1]));
+    });
 }
 
 /** The camera over the floor, or over the footprint where nothing stands on one. */

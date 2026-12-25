@@ -103,10 +103,9 @@ function layRow(context, byPlace) {
       const verbs = scene.flows
         .filter((f) => pair(f.from, f.to) === pair(row[i - 1].id, p.id))
         .map((f) => width(f.verb ?? '', 13, false));
-      if (verbs.length && context.turned) cursor += (Math.max(...verbs) + 24) / NARROWEST + k * DEPTH;
+      // Turned, a line starts past the side face it leaves, and a gap opens only as far as its verb then needs.
+      if (context.turned) cursor += k * DEPTH + 20 + (context.push.gaps?.get(pair(row[i - 1].id, p.id)) ?? 0);
       else if (verbs.length) cursor += Math.max(...verbs) + (flat ? 40 : k * DEPTH + 24);
-      // Turned, a line starts past the side face it leaves.
-      else if (context.turned) cursor += 80;
       else cursor += flat ? 36 : 46;
       if (p.place === 'own' && row[i - 1].place !== 'own') cursor += 26;
     }
