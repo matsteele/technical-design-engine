@@ -173,7 +173,7 @@ gets its own explorable estimate early.
 | Item | Form |
 |---|---|
 | Point | `{"text", "lead"?, "id"?, "about"?, "mark"?, "source"?, "sub"?, "detail"?, "more"?}` |
-| Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?, "source"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "about"?, "more"?}` |
+| Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?, "source"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "source"?, "about"?, "more"?}` |
 | Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}` (section 9), `{"table": {"head", "rows", "caption"?}}` |
 
 - **A point.** With no `lead`, its first sentence is the bold lead. `about` lists only parts its

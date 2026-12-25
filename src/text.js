@@ -195,6 +195,9 @@ function stateSum(context, keys) {
   return ` <span class="sum" data-sum="${sum}"><span aria-hidden="true">${SUMS[sum]} </span>${sum}</span>`;
 }
 
+/** Words that show their source on hover and focus. */
+const sourced = (words, source) => (source ? `<span data-ref="${escapeHtml(source)}">${words}</span>` : words);
+
 function renderPoint(context, point, numbered = '') {
   const stated = context.refs.states.length;
   const attributes = numbered + itemAttributes(context, point, point.mark ? [point.mark] : []);
@@ -202,8 +205,7 @@ function renderPoint(context, point, numbered = '') {
   const name = point.id ?? tokens.map((token) => token.text).join('').slice(0, 40);
   context.refs.written.push({ text: point.text, source: point.source, point: name, section: context.section });
   const [head, tail] = point.lead === undefined ? firstSentence(tokens) : [whole(context, point.lead), tokens];
-  let lead = renderTokens(head, context);
-  if (point.source) lead = `<span data-ref="${escapeHtml(point.source)}">${lead}</span>`;
+  const lead = sourced(renderTokens(head, context), point.source);
   const gap = point.lead === undefined ? '' : ' ';
   const rest = renderTokens(tail, context);   // rendered in page order, so a first use is the first one read
   const detail = (point.detail ?? []).map((block) => renderBlock(context, block)).join('');
@@ -228,9 +230,11 @@ const suggester = (context, { suggested, source }) => (suggested && source
   ? ` <span style="color:var(--quiet)">(suggested by ${inline(context, source)})</span>` : '');
 
 function renderQuestion(context, question) {
-  context.refs.questions.push({ options: question.options, where: context.where, text: question.question });
+  context.refs.questions.push({
+    options: question.options, where: context.where, text: question.question, source: question.source,
+  });
   const attributes = itemAttributes(context, question, question.mark ? ['input', question.mark] : ['input']);
-  const title = inline(context, question.question);
+  const title = sourced(inline(context, question.question), question.source);
   const inside = [];
   if (question.context) inside.push(`<p>${inline(context, question.context)}</p>`);
   if (question.affects) inside.push(`<p>Affects: ${inline(context, question.affects)}</p>`);

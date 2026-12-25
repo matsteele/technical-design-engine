@@ -39,7 +39,9 @@ function checkWords(context) {
   const strings = [...context.refs.read, ...drawnStrings(context)];   // whole strings, so that markup hides nothing
   const sources = context.refs.written.filter((point) => point.source)
     .map(({ source, section, point }) => ({ text: source, where: `${section}, ${point}, source` }));
-  strings.push(...sources);
+  const asked = context.refs.questions.filter((question) => question.source)
+    .map(({ source, where }) => ({ text: source, where: `${where}, a question's source` }));
+  strings.push(...sources, ...asked);
   const failures = strings.flatMap(({ text, where }) => [
     ...(text.includes(EM_DASH) ? [`${where}: an em-dash in "${text}"`] : []),
     ...patterns.filter(([, pattern]) => pattern.test(text)).map(([word]) => `${where}: '${word}' in "${text}"`),

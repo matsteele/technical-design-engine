@@ -15,7 +15,7 @@ Build again: `page.html` and `made/sheet.html` differ.
   first stop that shows the part shut, and open it at the next.
 - A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`.
 - A question's options start closed, with how many there are. They are open in print and with scripts off.
-- The suggested option may carry `source`, shown beside it.
+- The suggested option may carry `source`, shown beside it. A question may carry one too, shown as a point's is.
 - A point whose phrases have states carries a mark that sums them: done, started or not started. With `live` it
   follows the tracker and leaves canceled issues out. A `live` file of your own may answer `"canceled"`.
 - `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.
