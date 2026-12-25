@@ -232,7 +232,26 @@ function drawRoute(route, sheet) {
   return { path, outlines };
 }
 
+/**
+ * A line's group. A flow with gates has them shut across it in every picture that shows it, under its word, and
+ * they take no room in the layout.
+ */
 function lineGroup(route, sheet, kind) {
+  const name = `${route.from}>${route.to}`;
+  sheet.flows.set(name, route);
+  const gates = sheet.views.filter((view) => view.of === name).map((view) => {
+    const drawn = shutGates(view, route.way(sheet.s), sheet.at);
+    sheet.every.push(...drawn.points);
+    return drawn.svg;
+  }).join('');
+  const group = bareLine(route, sheet, kind);
+  if (!gates) return group;
+  const word = group.indexOf('<text');
+  const at = word < 0 ? group.lastIndexOf('</g>') : word;
+  return group.slice(0, at) + gates + group.slice(at);
+}
+
+function bareLine(route, sheet, kind) {
   const { model } = sheet;
   model.hosts.set(route, { order: model.order, path: null, text: route.verb, line: true });
   const { path, outlines } = drawRoute(route, sheet);
@@ -334,6 +353,7 @@ export function paint(scene, s, words = null) {
     sizes: sizesOf(shown, camera, s), nodes: context.nodes, marks: context.scene.marks,
     s, camera, words, ground, every: [], at: (x, y, z = 0) => camera.at(x, y, z, s),
     model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
+    flows: new Map(), views: context.scene.views.filter((view) => view.form === 'gates'),
   };
   const drawing = { shapes: new Map(), labels: new Map() };
   const parts = { behind: [], bases: [], row: [], entry: [], plates: [], people: [] };
@@ -385,14 +405,6 @@ export function paint(scene, s, words = null) {
   const tokens = (context.tokens ?? []).map((token) => tokenSvg(token, sheet));
   on(['bench', 'process']).forEach(group);
   const over = ['between', 'over', 'hand'].flatMap((kind) => ways(routes[kind], 'line'));
-  // Gates stand shut on their flow in every picture that shows it.
-  const flows = new Map([...routes.floor, ...routes.walk, ...routes.between, ...routes.hand, ...routes.over]
-    .map((route) => [`${route.from}>${route.to}`, route]));
-  const gates = context.scene.views.filter((view) => view.form === 'gates' && flows.has(view.of)).map((view) => {
-    const drawn = shutGates(view, flows.get(view.of).way(s), sheet.at);
-    sheet.every.push(...drawn.points);
-    return drawn.svg;
-  });
   const notes = context.plates.filter((plate) => plate.note).flatMap((plate) => {
     const end = sheet.at(plate.x0, plate.y0, (plate.z0 + plate.z1) / 2);
     sheet.model.hosts.set(plate, { order: sheet.model.order, path: [end], text: plate.note, kind: 'end' });
@@ -403,8 +415,8 @@ export function paint(scene, s, words = null) {
   });
   const out = [
     ...under, ...open, ...parts.behind, ...lying, ...parts.bases, ...climbing, ...parts.row, ...legs,
-    ...parts.entry, ...parts.people, ...deck, ...carried, ...tokens, ...parts.plates, ...over, ...gates, ...notes,
+    ...parts.entry, ...parts.people, ...deck, ...carried, ...tokens, ...parts.plates, ...over, ...notes,
   ];
-  return { out, every: sheet.every, model: sheet.model, flows, ...drawing };
+  return { out, every: sheet.every, model: sheet.model, flows: sheet.flows, ...drawing };
 }
 

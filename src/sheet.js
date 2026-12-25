@@ -149,7 +149,7 @@ function applyRest(root, stop, drawing) {
   const stays = [...made, ...gated.map((view) => view.with)];
   for (const node of elements(root)) {
     const flow = gated.some((view) => node.attrs.get('data-from') === view.part && node.attrs.get('data-to') === view.with);
-    if (flow || stays.includes(node.attrs.get('data-part')) || stop.open.includes(node.attrs.get('data-gates'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());
+    if (flow || stays.includes(node.attrs.get('data-part'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());
   }
 }
 

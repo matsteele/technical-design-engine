@@ -179,7 +179,6 @@ function rest(svg, stop) {
   const gated = made.filter(view => view.dataset.with);          // the flow that gates stand on stays with its ends
   $$("[data-from]", svg).forEach(line => line.classList.toggle("stays", gated.some(view =>
     line.dataset.from === view.dataset.part && line.dataset.to === view.dataset.with)));
-  $$("[data-gates]", svg).forEach(g => g.classList.toggle("stays", gated.some(view => view.dataset.open === g.dataset.gates)));
 }
 /* A still keeps only the made views it opens, each with the one set it shows */
 function trim(svg) {
