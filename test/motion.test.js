@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
 import { MESSAGES, checkPage } from '../src/full.js';
 import { loadScene } from '../src/load.js';
-import { turnStyle } from '../src/motion.js';
 import { edit, mutate, read, run, sampleDesign, write } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
@@ -28,7 +27,7 @@ function built(folder) {
 }
 
 const PLAYING = `[...document.querySelectorAll('[data-turn]')].map((mark) => [
-  mark.closest('#stage') ? 'stage' : 'still', mark.getAnimations().length])`;
+  mark.closest('#stage') ? 'stage' : 'still', Number(mark.hasAttribute('data-turning'))])`;
 
 test('motion is turn, needs a mark, and warns where no process uses the part', () => {
   const part = { id: 'a', place: 'own', mark: 'tool', motion: 'turn' };
@@ -39,22 +38,10 @@ test('motion is turn, needs a mark, and warns where no process uses the part', (
   assert.throws(() => loadScene({ parts: [{ id: 'a', place: 'own', motion: 'turn' }] }), /no mark to turn/);
 });
 
-test('a turning mark is named only at the stops whose subject is a process that uses its part', () => {
-  const svg = ['run', 'other'].map((id) => `<g id="part-${id}" class="proc" data-place="process">`).join('')
-    + '<g class="art" data-turn="a" data-turn-by="run" style="transform-origin:1px 2px">';
-  const stops = [{ id: 'one', lit: ['a'] }, { id: 'two', lit: ['run', 'a'] }, { id: 'three', lit: ['run', 'other'] }];
-  const style = turnStyle(svg, stops);
-  assert.match(style, /data-stop="two"\] \.drawing \[data-turn="a"\]\{animation:design-turn 1\.8s/);
-  assert.doesNotMatch(style, /data-stop="(one|three)"/);
-  assert.match(style, /prefers-reduced-motion:no-preference/);
-  assert.equal(turnStyle(svg, stops.slice(0, 1)), '');
-});
-
 for (const look of [undefined, 'perspective']) {
   test(`the tool turns at its process's stop only, and passes the browser checks (${look ?? 'plain'})`, { skip },
     async () => {
       const page = built(turningDesign(look));
-      assert.match(page, /#stage\[data-stop="work"\] \.drawing \[data-turn="export-job"\]/);
       const found = await checkPage(page, { windows: [[1440, 900]] });
       const motion = found.find((entry) => entry.name === 'motion');
       assert.deepEqual(motion.failures, []);
@@ -64,8 +51,9 @@ for (const look of [undefined, 'perspective']) {
 
 test('motion: a tool that plays at another stop, or does not play at its own, fails', { skip }, async () => {
   const page = built(turningDesign());
-  for (const [to, what] of [['data-stop="all"', /turns at|stands still/], ['data-stop="nowhere"', /stands still/]]) {
-    const changed = mutate(page, 'data-stop="work"]', `${to}]`);
+  const rule = 'return lit.length ? $$("[data-turn]", svg)';
+  for (const [to, what] of [['return $$("[data-turn]", svg); lit', /turns at/], ['return []; lit', /stands still/]]) {
+    const changed = mutate(page, rule, `${to}${rule.slice('return lit'.length)}`);
     const motion = (await checkPage(changed, { windows: [[1440, 900]] })).find((entry) => entry.name === 'motion');
     assert.equal(motion.status, 'fail');
     assert.ok(motion.failures.every((line) => line.startsWith(MESSAGES.motion)));
@@ -76,7 +64,7 @@ test('motion: a tool that plays at another stop, or does not play at its own, fa
 test('the tool stands still in Scan, under reduced motion and in a drawing on its own', { skip }, async () => {
   const folder = turningDesign();
   built(folder);
-  assert.doesNotMatch(read(folder, 'made/drawing.svg'), /design-turn/);
+  assert.doesNotMatch(read(folder, 'made/drawing.svg'), /data-turning|design-turn/);
   await withChrome(async (newPage) => {
     for (const reducedMotion of [false, true]) {
       const page = await newPage({ width: 1440, height: 900, reducedMotion });

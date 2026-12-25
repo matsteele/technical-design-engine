@@ -128,6 +128,8 @@ In `scene.json`, beside `parts`:
   already shows. It never brings back one the picture left out.
 - **Few camera moves, and smooth ones.**
 
+With `"look": "perspective"` the page does the moving: it turns the building flat as a part comes apart and runs the same way back. Nothing of it is set in a design.
+
 ## 8. The sheet of stops and the cold reader
 
 Before any motion is built, `sheet` puts every stop of the storyboard on one sheet. The designer

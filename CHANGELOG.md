@@ -10,6 +10,9 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   a verb within 12 of its line, and outside systems drawn fainter, shut or lit.
 - The turning view's drawing carries, on each element, what it ends at where a stop opens something
   (`data-s-...`, `data-box0`). Stills, the sheet of stops and their frames use that end. Draw again.
+- One clock moves the drawing beside the text: in the turning view a stop that opens something moves from closed to
+  open and back, a change of mind turns round where it is, and newly lit things come on in turn, paths last. Jumps,
+  links, reduced motion and `?motion=off` show the end at once. A turning mark runs on the same clock.
 - Marks have new words: `expected` (a short fine dash), the tones `shade` and `wash`, the weight `hair` and a
   `small` dot.
 - A `mark` may be a list, drawn one over the other. A mark in `marks.json` may give lists for the top, front and

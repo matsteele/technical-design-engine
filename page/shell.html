@@ -63,7 +63,11 @@ body.scroll section{min-height:75vh}
 body.scroll #stage{display:block;width:57%;margin-right:2%;position:sticky;top:48px;height:calc(100vh - 56px)}
 body.scroll #stage svg{height:100%}
 body.scroll .still{display:none}
-@media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
+@media (prefers-reduced-motion:no-preference){#stage svg:not(.perspective) [data-open]{animation:appear .6s ease}}
+/* in the turning view the clock times an opened view */
+#stage .drawing.perspective g[data-made] text{transition:none}
+/* what a stop leaves out fades as the clock runs */
+@media (prefers-reduced-motion:no-preference){#stage .drawing.perspective g:is([data-part],[data-from]):not([data-made]){transition:opacity .6s}}
 @keyframes appear{from{opacity:0}}
 </style>
 <!-- FILL: theme -->
@@ -110,7 +114,7 @@ const stops = pictured.map(s => ({id: s.id, title: $("h2", s).textContent, ...JS
 // The two readings differ only when at least two sections have different pictures.
 const readings = Boolean(source) && new Set(pictured.map(s => s.dataset.picture)).size > 1;
 const canScroll = () => readings;
-let current = null, frame = 0;
+let current = null;
 
 /* A stop applied to a drawing, the same way sheet.py makes it */
 if (source) {
@@ -186,21 +190,7 @@ function copy(prefix) {
   box.innerHTML = html;
   return box.firstElementChild;
 }
-function move(svg, stop) {
-  light(svg, stop);
-  const to = viewBox(stop, svg);
-  cropNames(svg, stop, to, home);
-  cancelAnimationFrame(frame);
-  const from = svg.getAttribute("viewBox").split(" ").map(Number);
-  if (still.matches) return svg.setAttribute("viewBox", to.join(" "));
-  const start = performance.now();
-  const tick = now => {
-    const t = Math.min(1, Math.max(0, (now - start) / 600)), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-    svg.setAttribute("viewBox", from.map((v, i) => v + (to[i] - v) * e).join(" "));
-    if (t < 1) frame = requestAnimationFrame(tick);
-  };
-  frame = requestAnimationFrame(tick);
-}
+/* CLOCK */
 
 /* Stills in the Scan reading: a section's stop, or with data-picture the drawing at rest */
 const stills = [];
@@ -298,9 +288,10 @@ function follow() {
   const upto = sections.slice(0, sections.indexOf(inView()) + 1).reverse().find(s => s.dataset.picture);
   const stop = stops.find(t => t.id === upto?.id) || stops[0];
   if (stop === current) return;
+  const jump = !current || Math.abs(stops.indexOf(stop) - stops.indexOf(current)) > 1;
   current = stop;
   stage.dataset.stop = stop.id;
-  move($("svg", stage), stop);
+  move($("svg", stage), stop, jump);
 }
 function setMode(mode, target = inView()) {
   const scroll = mode === "scroll" && canScroll();
@@ -313,10 +304,7 @@ function setMode(mode, target = inView()) {
 }
 /* The stage changes shape with the window, and so does what its frame shows */
 new ResizeObserver(() => {
-  if (!current || !stage.firstChild) return;
-  const svg = $("svg", stage), box = viewBox(current, svg);
-  svg.setAttribute("viewBox", box.join(" "));
-  cropNames(svg, current, box, home);
+  if (current && stage.firstChild) move($("svg", stage), current, true);
 }).observe(stage);
 $("#modes").hidden = !readings;
 $$("#modes button").forEach(b => b.onclick = () => {

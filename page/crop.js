@@ -199,7 +199,7 @@ function holdLevels(drawing, stop, found, [wide, tall], high) {
   return {...found, frame: [left, y, across, height], levels: true};
 }
 
-/* A made view has one frame at every stop that opens it: the view with its part, and every part those stops
+/* A made view has one frame at every stop that opens a view of its part: the view with its part, and every part those stops
    light. It is never held back to show more of the drawing. Where the lit parts would make the view's names too
    small in the room there is, the frame keeps to the view and its part (`alone`). No name is drawn over 20 px:
    the frame grows instead. `room` is [wide, tall] in px; `tall` is Infinity for a still, which takes its height
@@ -217,7 +217,8 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
   if (!made.length) return null;
   const own = made.map(name => drawing.querySelector(`g[id="open-${name}"]`).dataset.part);
   const views = made.map(name => box(`g[id="open-${name}"]`));
-  const sharing = stops.filter(s => (s.open || []).some(name => made.includes(name)));
+  const partOf = name => drawing.querySelector(`g[id="open-${name}"][data-made]`)?.dataset.part;
+  const sharing = stops.filter(s => (s.open || []).some(name => own.includes(partOf(name))));
   const lit = sharing.flatMap(s => s.lit || []).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);
   const scale = ([, , w, h]) => Math.min(wide / w, tall / h);
   const all = frameRound(views.concat(lit), margin);

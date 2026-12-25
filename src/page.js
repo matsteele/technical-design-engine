@@ -10,7 +10,6 @@ import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
 import { LOOK, TURNING, pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
-import { turnStyle } from './motion.js';
 import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
@@ -68,13 +67,13 @@ function openingMeta({ opens, moved, font }) {
 export function renderPage(design) {
   const { sections, templates, refs } = renderText(design.files, design.states, design);
   const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
-  const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
+  const shipped = (name) => readFileSync(join(ENGINE_ROOT, 'page', name), 'utf8').replaceAll('\r\n', '\n');
+  // The stage's one clock, in the script before anything moves it.
+  const source = shipped('shell.html').replace('/* CLOCK */', () => shipped('move.js').trimEnd());
   const uses = { framesUsed: used.length > 0, summed: refs.sums.length > 0, trailed: refs.trails.length > 0 };
   const added = extended(source, extras(design.live, uses));
   const looked = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
-  const turning = turnStyle(design.drawing.svg, refs.stops);
-  const turned = turning ? extended(looked, { style: turning }) : looked;
-  const shell = design.font.length ? extended(turned, { style: fontStyle(design.font) }) : turned;
+  const shell = design.font.length ? extended(looked, { style: fontStyle(design.font) }) : looked;
   const { title, lede } = design.config;
   const { states, requirements } = design;
   const head = { states, requirements, refs, section: '', where: 'design.json', at: 'design.json', seen: null };

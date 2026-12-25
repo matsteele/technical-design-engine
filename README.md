@@ -304,6 +304,11 @@ Its drawing is the closed building. Each element that changes where a stop opens
 it ends at, as `data-s-` and the attribute's name (and `data-box0` for a box). A still of such a stop, in the page and
 in the sheet of stops, shows that end.
 
+In Scroll one clock moves it. A stop that opens something turns the building flat while its view comes on, and names
+come last. Leaving runs the same way back, faster. A new stop on the way turns the movement round from where it is. A
+link, a jump of more than one stop, reduced motion and `?motion=off` show the end at once. The stage carries
+`data-rest` while nothing moves, and the times are one table, `MOVE`, in the page's script.
+
 **Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
 
 | `shape` | Drawn |
