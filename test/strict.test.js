@@ -110,3 +110,11 @@ test('a pattern that matches no letters is one error that names it', () => {
       + 'write one that matches the words to ban']);
   }
 });
+
+test('a match in a group heading is excused at the text file\'s name', () => {
+  const folder = sampleDesign();
+  edit(folder, 'text.json', (text) => { text.group = 'Release v12'; });
+  edit(folder, 'design.json', (data) => ({ ...data, ban: [{ ...rule, except: [excused('text.json', 'v12')] }] }));
+  run(['build', folder]);
+  assert.equal(run(['check', folder]).status, 0);
+});

@@ -41,7 +41,8 @@ not use, below), `fail` (below), `names` (words with two capitals in a row that 
 
 A pattern is a JavaScript regular expression with the `u` flag, read over each whole string, in 2 s at most; `"case": true` makes it
 tell capitals apart. The title of a state in `states.json` is read too; a title that `live` fetches cannot be. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
-`at` (or `design.json`, `glossary.json`, `requirements.json` or `drawing`).
+`at`. Outside the sections, `at` names a file: `design.json`, `glossary.json`, `requirements.json`, `states.json`,
+or a text file by its name, for its group heading and the names of its trail. `drawing` names the words on the drawing.
 
 `"fail"` names warnings of the engine that fail the check in this design: `schema`, `parts`, `requirements`, `frames`,
 `pictures`, `lift`, `points` and `acronyms`, the names of the checks that warn. To excuse one warning, give the name
