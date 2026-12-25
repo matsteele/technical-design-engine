@@ -119,8 +119,7 @@ Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phras
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
 
 **Finding the way.** `group` in a text file names the stops it holds. With two or more names they stand in the bar,
-the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways. Scan also lists
-the groups and their stops at the top. In Scroll a column of dots beside the text holds the stops of the current
+the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways. In Scroll a column of dots beside the text holds the stops of the current
 group, each with its number and title on hover and focus. The arrows, Page Up and Down and Space step through the
 stops (Shift and Space back), Home and End go to the first and last, left and right change group. A stop taller than
 the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or in Scan.

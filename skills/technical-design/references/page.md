@@ -49,8 +49,7 @@ in plain software words (`#data`; an address that cannot be decoded counts as no
 `design.json` leads the old address to the new: `{"old": "stop"}` or `{"old": "stop/point"}`. No mini map: no
 second, smaller copy of the drawing.
 
-A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them and Scan
-lists their stops at the top. In Scroll the reader also steps through stops by dots and keys, so keep a stop's text
+A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them. In Scroll the reader also steps through stops by dots and keys, so keep a stop's text
 near one window high. The reader may widen the text by dragging the divider. A click on a part goes to the nearest point `about` it, so
 give each part a reader will ask about such a point.
 

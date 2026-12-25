@@ -8,7 +8,7 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
 The golden drawings with a state key or work in progress changed for the state signs below.
 
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
-  marked, and Scan lists the groups and their stops at the top.
+  marked.
 - Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text
   runs below. On a page that opens in Scan, a narrow window still does. `check --full` now looks at Scroll at 390 px as well, so it can
   fail on a design that passed before.
