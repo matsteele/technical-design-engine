@@ -8,7 +8,7 @@ import { loadViews } from './viewmodel.js';
 export const PLACES = ['base', 'built', 'own', 'behind', 'front'];
 const KEYS = {
   scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout'],
-  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'shape'],
+  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'shape', 'file'],
   flow: ['from', 'to', 'verb'],
   process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens'],
 };
@@ -36,7 +36,7 @@ export function loadScene(source, warnings = [], marks = BUILT_IN) {
     if (!PLACES.includes(p.place)) die(`unknown place '${p.place}' on '${p.id}' (use ${PLACES.join(', ')})`);
     if (p.place === 'built' && !p.extends?.length) warnings.push(`built part '${p.id}' extends nothing`);
     checkMark(p, marks);
-    checkShape(p);
+    checkShape(p, marks);
   }
   const loaded = { ...scene, parts, processes, flows, marks };
   checkReferences(loaded, ids);
@@ -69,8 +69,12 @@ function checkMark({ id, mark, place, shape }, marks) {
   if (place === 'front' && !shape) die(`'${id}' is a person, who carries no mark`);
 }
 
-function checkShape({ id, shape }) {
+function checkShape({ id, shape, file }, marks) {
   if (shape !== undefined && !SHAPES.includes(shape)) die(`'${id}' has the shape '${shape}', which is none of ${SHAPES.join(', ')}`);
+  if (file === undefined) return;
+  checkKeys(file, ['versions', 'mark'], `'file' on '${id}'`);
+  if (!Number.isInteger(file.versions) || file.versions < 2 || file.versions > 5) die(`'file' on '${id}' needs versions, from 2 to 5`);
+  if (file.mark !== undefined && !Object.hasOwn(marks, file.mark)) die(`'${id}' has a file with the mark '${file.mark}', which is neither built in nor in marks.json`);
 }
 
 function checkReferences({ parts, processes, flows, focus }, ids) {

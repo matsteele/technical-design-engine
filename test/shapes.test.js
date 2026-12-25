@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { loadScene } from '../src/load.js';
 import { renderScene } from '../src/scene.js';
 import { SHAPES } from '../src/shapes.js';
+import { edit, read, run, sampleDesign } from './support.js';
 import { coveredNames, readBack } from './turned.js';
 
 const part = (id, place, shape, more) => ({ id, name: id, place, ...(shape && { shape }), ...more });
@@ -83,4 +84,26 @@ test('the people stand one size on the screen', () => {
     const radii = ['a', 'b', 'c', 'd', 'e'].map((id) => Number(/<circle class="figure"[^>]*r="([\d.]+)"/.exec(inside(svg, id))[1]));
     assert.ok(Math.max(...radii) - Math.min(...radii) <= 0.11, `strength ${s}: ${radii}`);
   }
+});
+
+test('a file in versions shows only at a stop that lights it', () => {
+  const folder = sampleDesign();
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  const scene = JSON.parse(read(folder, 'scene.json'));
+  const id = scene.parts.find((p) => p.place === 'built').id;
+  edit(folder, 'scene.json', (data) => {
+    data.parts.find((p) => p.id === id).file = { versions: 3, mark: 'list' };
+    return data;
+  });
+  edit(folder, 'text.json', (data) => {
+    data.sections[0].picture = { lit: [`${id}.file`] };
+    return data;
+  });
+  const result = run(['build', folder]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(read(folder, 'made/drawing.svg').includes(`data-file="${id}.file" style="display:none"`));
+  assert.equal(run(['sheet', folder]).status, 0);
+  const stops = read(folder, 'made/sheet.html').match(new RegExp(`data-file="${id}\\.file"[^>]*>`, 'g'));
+  assert.equal(stops.filter((tag) => !tag.includes('display:none')).length, 1);
+  assert.ok(stops.length > 1);
 });

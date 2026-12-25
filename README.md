@@ -302,6 +302,9 @@ are drawn only with `"levels": true`.
 A part among the people that has a shape may carry a `mark`, which stands beside its figures. A line ends on the
 foot of a round shape, and the people are one size on the screen, that of the middle one of their row.
 
+A part may also hold a small file in versions, `"file": {"versions": 3, "mark": "list"}` (2 to 5). It is drawn over
+the part, the newest on top with the mark, only at a stop that lights it, as `"lit": ["part-id.file"]`.
+
 | Drawn | Read from |
 |---|---|
 | Fill at rest | `place`: `base` grey, `built` and `own` and a plate a pale top, `behind` and `front` white |

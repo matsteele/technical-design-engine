@@ -28,7 +28,7 @@ export function renderTurned(scene, options, warnings) {
   };
   const views = drawViews(scene, context.nodes, picture, { asked, faults, flat: false, projectFor });
   const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((s) => s.mark)));
-  const shaped = shown.some((node) => node.form);
+  const shaped = shown.some((node) => node.form || node.file);
   const art = shaped || shown.some((node) => node.mark) || (views.length && sheetMarks);
   const lid = shown.some((node) => node.place === 'process');
   const project = (x, y, z = 0) => camera.at(x, y, z, strength);

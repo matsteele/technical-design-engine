@@ -7,7 +7,7 @@ import { closedLook } from './views.js';
 import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
 import { figureOf, legsIn } from './turned-routes.js';
 import { PITCH, boxesOf, floorOutline, nameCorners, nameOf, sizesOf } from './turned-world.js';
-import { drawShape, footOf } from './shapes.js';
+import { drawShape, drawVersions, footOf } from './shapes.js';
 
 const LOOK_WIDE = 100; // the window of a closed look on a slab or a plate
 const CLEAR_NAME = 6; // a seam on a front stops this far short of the name
@@ -114,7 +114,7 @@ function penOf(node, sheet, out, points) {
   return {
     at,
     poly,
-    open: (name) => out.push(`<g class="${name}">`),
+    open: (name, more = '') => out.push(`<g class="${name}"${more}>`),
     close: () => out.push('</g>'),
     box(box) {
       const faces = facesOf(box, at);
@@ -123,8 +123,8 @@ function penOf(node, sheet, out, points) {
       // Face by face: a word must not lie across an edge inside the outline either.
       for (const [, corner] of faces) solid(corner);
     },
-    line(a, b) {
-      const [[x1, y1], [x2, y2]] = [at(...a), at(...b)];
+    line(a, b, onScreen = false) {
+      const [[x1, y1], [x2, y2]] = onScreen ? [a, b] : [at(...a), at(...b)];
       out.push(`<line class="seam" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`);
     },
     figure(x, y, z) {
@@ -164,6 +164,8 @@ function drawPart(node, whole) {
   for (const box of node.form ? boxes.slice(0, -1) : boxes) pen.box(box);
   if (node.form) drawShape(pen, node, sheet.marks);
   else if (node.shape === 'person') pen.figure((node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1);
+  // Hidden until a stop asks, so it covers nothing; the frame still has room for it.
+  if (node.file) drawVersions(penOf(node, { ...sheet, model: { ...model, solids: [] } }, out, points), node);
   const spec = nameOf(node);
   out.push(lookOf(node, spec, sheet));
   if (node.mark && !node.form) pen.mark(markOf(node, sheet), node.mark);

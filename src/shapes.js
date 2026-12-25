@@ -1,7 +1,7 @@
 // The part shapes of the turning view. Each draws inside its part's box, which stays its footprint for layout, names
 // and hiding. A shape writes the same elements at both strengths, so that one view can become the other: nothing
 // here asks the camera which faces show.
-import { TURNED, frontFace, topFace } from './kit.js';
+import { TURNED, escape, frontFace, topFace } from './kit.js';
 import { TURNED_FILLS } from './look.js';
 
 /** The height a shape needs, where the plain box of its row would be too low. */
@@ -211,6 +211,28 @@ const DRAW = {
 };
 
 export const drawShape = (pen, node, marks) => DRAW[node.form](pen, node, marks);
+
+/**
+ * A small file in versions over its part, the newest on top and carrying its mark. It is drawn only at a stop that
+ * lights it, as `part.file`; the page shows it then.
+ */
+export function drawVersions(pen, node) {
+  const { count, mark } = node.file;
+  const [cx, cy] = middles(node);
+  const half = Math.min(30, (node.x1 - node.x0) / 2 - 8);
+  const low = node.z1 + 10;
+  pen.open('versions', ` data-file="${escape(node.id)}.file" style="display:none"`);
+  for (const x of [cx - half, cx + half]) pen.line([x, cy - 14, node.z1], [x, cy - 14, low]);
+  for (let i = 0; i < count; i += 1) {
+    const newest = i === count - 1;
+    const sheet = { x0: cx - half, x1: cx + half, y0: cy - 14, y1: cy + 14, z0: low + i * 22, z1: low + i * 22 + 3 };
+    pen.box(sheet);
+    const face = topFace({ x0: sheet.x0 + 6, x1: sheet.x1 - 6, y0: sheet.y0 + 3, y1: sheet.y1 - 3, z: sheet.z1 }, pen.at);
+    if (newest && mark) pen.mark(face, mark);
+    else for (const v of [0.3, 0.6]) pen.line(face.at(0.1, v), face.at(0.7, v), true);
+  }
+  pen.close();
+}
 
 // A wall is edged in its own tone, so that no hair of the heavy stroke shows between two walls.
 const toned = (part, kind) => ['top', 'front', 'side'].map((face) => `.drawing.perspective ${part} .round polygon.wall.${face}`
