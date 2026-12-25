@@ -209,10 +209,10 @@ export function installProbe(messages) {
 
   window.probe = {
     ready: () => document.documentElement.dataset.ready !== undefined,
-    run: async (width, canScroll) => {
+    run: async (width) => {
       if (document.documentElement.dataset.ready === undefined) return { unfinished: messages.unfinished };
       const scanned = await scan(width);
-      const scrolled = canScroll ? await scroll(width) : null;
+      const scrolled = await scroll(width);
       return { scan: scanned, scroll: scrolled };
     },
   };

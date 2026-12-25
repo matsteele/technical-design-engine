@@ -41,7 +41,7 @@ at the stop of the part it is about.
 
 ## 3. Two readings, one text
 
-A young page opens in Scan. Once the drawing is mature, set `"opens": "scroll"`. Section ids are
+A young page opens in Scan. Scroll is read on a phone too, the drawing above the text. Once the drawing is mature, set `"opens": "scroll"`. Section ids are
 in plain software words (`#data`) and do not change once the link is shared. No mini map: no
 second, smaller copy of the drawing.
 

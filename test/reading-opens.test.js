@@ -15,13 +15,13 @@ test('opens takes "scan" or "scroll" only', () => {
   assert.match(built.stderr, /'opens' must be "scan" or "scroll"/);
 });
 
-test('the page opens in the named reading, in Scan at a section link and on a phone', { skip }, () => withChrome(async (newPage) => {
+test('the page opens in the named reading, in Scan at a section link and on a phone with no address', { skip }, () => withChrome(async (newPage) => {
   const folder = sampleDesign();
   edit(folder, 'design.json', (config) => ({ ...config, opens: 'scroll' }));
   assert.equal(run(['build', folder]).status, 0);
   const cases = [
     [1440, '', 'scroll'], [1440, '#data', 'scan'], [1440, '#scroll-data', 'scroll'], [1440, '#no-such-thing', 'scroll'],
-    [390, '', 'scan'], [390, '#scroll-data', 'scan'],
+    [390, '', 'scan'], [390, '#scroll-data', 'scroll'],
   ];
   for (const [width, hash, expected] of cases) {
     const page = await newPage({ width, height: 844 });

@@ -108,3 +108,22 @@ test('in Scan there are no dots and the keys are the browser\'s own', { skip }, 
   assert.equal(await page.evaluate('document.body.classList.contains("scroll")'), false);
   assert.deepEqual(page.errors, []);
 }));
+
+test('a narrow window reads Scroll with the drawing above the text, in the narrow frame of each stop', { skip },
+  () => withChrome(async (newPage) => {
+    const page = await opened(newPage, shop(), { width: 390, height: 844 });
+    assert.equal(await page.evaluate(`getComputedStyle(document.querySelector('#modes')).display`), 'flex');
+    await page.evaluate(`document.querySelector('[data-mode=scroll]').click()`);
+    await wait(page);
+    for (const stop of ['today', 'money', 'overview']) {
+      await page.evaluate(`document.getElementById('${stop}').scrollIntoView({behavior: 'instant'})`);
+      await wait(page);
+      assert.equal(await page.evaluate(at), stop);
+      const [drawing, text] = await page.evaluate(`[document.querySelector('#stage').getBoundingClientRect().bottom,
+        document.querySelector('#${stop} h2').getBoundingClientRect().top]`);
+      assert.ok(text >= drawing, `${stop}: the title is under the drawing`);
+    }
+    assert.equal(await press(page, 'ArrowDown', 'ArrowDown', 40), 'sheet');
+    assert.equal(await page.evaluate('document.documentElement.scrollWidth <= 390'), true);
+    assert.deepEqual(page.errors, []);
+  }));

@@ -65,7 +65,6 @@ body.scroll #stage svg{height:100%}
 body.scroll .still{display:none}
 @media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
 @keyframes appear{from{opacity:0}}
-@media (max-width:767px){#modes{display:none}}
 </style>
 <!-- FILL: theme -->
 <!-- /FILL -->
@@ -110,7 +109,7 @@ const pictured = sections.filter(s => s.dataset.picture);
 const stops = pictured.map(s => ({id: s.id, title: $("h2", s).textContent, ...JSON.parse(s.dataset.picture)}));
 // The two readings differ only when at least two sections have different pictures.
 const readings = Boolean(source) && new Set(pictured.map(s => s.dataset.picture)).size > 1;
-const canScroll = () => readings && !narrow.matches;
+const canScroll = () => readings;
 let current = null, frame = 0;
 
 /* A stop applied to a drawing, the same way sheet.py makes it */
@@ -271,8 +270,14 @@ function enlarge(figure, stop) {
 }
 
 /* Scan and Scroll, keeping the reader's section */
+/* A section is read once its top passes this line. In a narrow Scroll the drawing covers the top of the window. */
+function readingLine() {
+  if (!narrow.matches || !document.body.classList.contains("scroll")) return innerHeight * .4;
+  const covered = $("nav").offsetHeight + stage.offsetHeight;
+  return covered + (innerHeight - covered) * .4;
+}
 function inView() {
-  return sections.filter(s => !s.hidden && s.getBoundingClientRect().top <= innerHeight * .4).pop() || sections[0];
+  return sections.filter(s => !s.hidden && s.getBoundingClientRect().top <= readingLine()).pop() || sections[0];
 }
 function follow() {
   if (!document.body.classList.contains("scroll")) return;
@@ -305,8 +310,7 @@ addEventListener("scroll", follow, {passive: true});
 /* A made view may leave a lit part out in a narrow window, so the pictures are framed again when the width crosses over */
 narrow.addEventListener("change", () => {
   stills.forEach(([svg, stop]) => frameStill(svg, stop));
-  if (narrow.matches) setMode("scan");
-  else if (current && stage.firstChild) $("svg", stage).setAttribute("viewBox", viewBox(current, $("svg", stage)).join(" "));
+  if (document.body.classList.contains("scroll")) setMode("scroll");
 });
 function fromHash() {
   const hash = decodeURIComponent(location.hash.slice(1));
@@ -413,8 +417,8 @@ $$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
 const words = {exists: "exists", "in-progress": "in progress", "not-started": "not started"};
 $$("a.state").forEach(a => a.setAttribute("aria-label", `${a.textContent} (${words[a.dataset.state]})`));
 
-/* The reading the design opens in, where the address asks for no other. A narrow window stays in Scan. */
-if (!fromHash() && $('meta[name="design-opens"]')) setMode("scroll", null);
+/* The reading the design opens in, where the address asks for no other. A narrow window opens in Scan. */
+if (!fromHash() && !narrow.matches && $('meta[name="design-opens"]')) setMode("scroll", null);
 document.documentElement.dataset.ready = "";   // the checks read this: the script ran to its end
 </script>
 </body>

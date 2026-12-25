@@ -8,6 +8,9 @@ Nothing to change in a design. `page.html` differs, so build again.
 
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
+- Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text
+  runs below. A narrow window still opens in Scan. `check --full` now looks at Scroll at 390 px as well, so it can
+  fail on a design that passed before.
 - In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
 
 ## 0.5.0

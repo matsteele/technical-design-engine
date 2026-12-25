@@ -2,7 +2,7 @@
 
 The technical design engine turns a technical design, written as JSON text and a drawing, into one web page. The page reads two ways:
 **Scan**, with a still of the drawing under each section's title, and **Scroll**, with the drawing beside the text
-moving from stop to stop. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
+moving from stop to stop; under 768 px wide the drawing stays at the top and the text runs below it. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
 
 ## Start
 
@@ -22,7 +22,8 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
     {"engine": "0.5.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
-`opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
+`opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window with no
+reading asked for.
 Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
 capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
 

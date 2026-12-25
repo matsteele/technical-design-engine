@@ -5,9 +5,8 @@ import { join } from 'node:path';
 import { findChrome, withChrome } from './browser.js';
 import { installProbe } from './probe.js';
 
-/** Every window the page is looked at in. Below the narrow width the page has no Scroll reading. */
+/** Every window the page is looked at in, each in both readings. */
 const WINDOWS = [[1440, 900], [1280, 800], [1024, 768], [390, 844]];
-const NARROW_BELOW = 768;
 const LOADED_WAIT = 200;
 
 /** What each browser check says when it fails. The tests look for the same words. */
@@ -73,7 +72,7 @@ async function lookAt(newPage, path, [width, height], reducedMotion, into) {
   await page.evaluate(`(${installProbe})(${JSON.stringify(MESSAGES)})`);
   let found;
   try {
-    found = await page.evaluate(`probe.run(${width}, ${width >= NARROW_BELOW})`);
+    found = await page.evaluate(`probe.run(${width})`);
   } catch (error) {
     found = { unfinished: `${MESSAGES.unfinished} (${error.message})` };
   }
@@ -83,7 +82,7 @@ async function lookAt(newPage, path, [width, height], reducedMotion, into) {
     for (const name of BROWSER_CHECKS) into.fail(name, found.unfinished, size);
   } else {
     takeReading(into, found.scan, size, width);
-    if (found.scroll) takeReading(into, found.scroll, size, width);
+    takeReading(into, found.scroll, size, width);
   }
   await page.close();
 }

@@ -13,4 +13,11 @@ body.scroll #dots{display:flex}
 #dots button::before{content:"";display:block;width:7px;height:7px;margin:auto;border:1px solid var(--quiet);border-radius:50%}
 #dots button[aria-current=true]::before{background:var(--ink);border-color:var(--ink)}
 #dots [data-ref]{border-bottom:0}
-@media (max-width:767px){#groups{flex-basis:100%}}
+@media (max-width:767px){
+  #groups{flex-basis:100%}
+  body.scroll main{flex-direction:column;align-items:stretch}
+  body.scroll #stage{order:-1;width:100%;height:42vh;margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
+  body.scroll #text{width:auto;padding:0 20px 60vh}
+  body.scroll section{min-height:40vh;scroll-margin-top:calc(var(--bar,44px) + 42vh + 8px)}
+  body.scroll #dots{top:calc(var(--bar,44px) + 42vh + 12px);max-height:calc(58vh - var(--bar,44px) - 24px)}
+}
