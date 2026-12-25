@@ -68,13 +68,14 @@ export function renderPage(design) {
   const { sections, templates, refs } = renderText(design.files, design.states, design);
   const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
   const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
-  const added = extended(source, extras(design.live, used.length > 0));
+  const uses = { framesUsed: used.length > 0, summed: refs.sums.length > 0, trailed: refs.trails.length > 0 };
+  const added = extended(source, extras(design.live, uses));
   const looked = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
   const shell = design.font.length ? extended(looked, { style: fontStyle(design.font) }) : looked;
   const { title, lede } = design.config;
   const { states, requirements } = design;
-  const head = { states, requirements, refs, section: '', where: 'design.json', seen: null };
-  refs.visible.push({ text: title, where: 'design.json' });
+  const head = { states, requirements, refs, section: '', where: 'design.json', at: 'design.json', seen: null };
+  for (const list of [refs.visible, refs.read]) list.push({ text: title, where: 'design.json', at: 'design.json' });
   const html = fill(shell, {
     policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live,
       design.font.length > 0),
@@ -119,6 +120,8 @@ export function runBuild(folder) {
   const { design, html } = buildDesign(folder);
   const notice = versionNotice(design.config);
   if (notice) report([notice]);
+  const own = design.config.checks?.length;
+  if (own) report([`not run by build: the design's own checks (${own}); 'check' runs them`]);
   // A drawing the design keeps itself is not copied over what `draw` wrote.
   if (design.config.drawing.endsWith('.json')) writeInside(folder, 'made/drawing.svg', design.drawingSource);
   writeInside(folder, 'page.html', html);

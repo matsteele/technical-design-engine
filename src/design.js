@@ -94,7 +94,12 @@ function loadStates(design) {
   const data = parseJson(read(design, 'states.json'), 'states.json');
   const fail = (message) => { throw new DesignError(`states.json: ${message}`); };
   for (const [key, entry] of Object.entries(data)) {
-    for (const name of Object.keys(entry)) if (!['state', 'url'].includes(name)) fail(`unknown key '${name}' in '${key}'`);
+    for (const name of Object.keys(entry)) {
+      if (!['state', 'url', 'title', 'read'].includes(name)) fail(`unknown key '${name}' in '${key}'`);
+    }
+    for (const name of ['title', 'read']) {
+      if (entry[name] !== undefined && typeof entry[name] !== 'string') fail(`'${key}' has a ${name} that is not a string`);
+    }
     if (typeof entry.state !== 'string') fail(`'${key}' needs a state`);
     if (entry.url !== undefined && !/^https:\/\/[^\s"<>]+$/.test(entry.url)) fail(`'${key}' has a url that is not https`);
     design.states.set(key, entry);

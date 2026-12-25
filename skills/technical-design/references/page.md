@@ -69,6 +69,9 @@ design adds, and the rules it keeps, each with its reason.
 - A process is told in one order: purpose, inputs and their source, numbered steps, outputs
   and where they go, rules and checks.
 
+- Where a group holds two stops or more, the first shows its part shut and the next opens it.
+  `check` fails a first stop that opens a view (`shut`).
+
 **Left out**
 
 - Set-up sentences. If deleting a sentence loses no decision, number, source or constraint,
@@ -87,13 +90,15 @@ design adds, and the rules it keeps, each with its reason.
 - An acronym shows its expansion on hover, taken from the project's documents into
   `glossary.json`, or asked for, never supplied from memory.
 - **State is carried by the phrase that describes a part**, linked to its issue: exists, in
-  progress or not started. No status sentence and no status section.
+  progress or not started. No status sentence and no status section. A point's bullet sums its phrases' states.
 
 **Words**
 
 - Name the real thing: the service and the path, not "the acquisition component".
 - One word per thing, and one thing per word, in the text and on the drawing. Put each replaced
-  word under `ban` in `design.json`, so `check` finds it. A section's name must not also name a
+  word under `ban` in `design.json`, so `check` finds it, inside a link or a phrase that names a part too. `ban` also takes patterns,
+  and `fail` makes named warnings fail, each with excused exceptions (the engine's README). Use these before writing
+  a `checks` module. A section's name must not also name a
   part.
 - A term is explained where it first appears, in the system's own words.
 - Every record, log or hand-off a point names says where it lives and what writes it.
@@ -129,7 +134,7 @@ the drawing.
 
 The page follows the tracker. States are saved in `states.json`, and `"live"` in `design.json`
 shows the tracker's own state over the saved one, through the reader's own connection. Refresh
-the file before each publish.
+the file before each publish, with each item's `title` and the date in `read`, which hovering a phrase shows.
 
 Read a state by its name, on the issue the key really opens. Link a phrase only to the issue
 whose own work is that thing: an issue for part of it never makes it "exists". An issue closed
@@ -167,7 +172,10 @@ gets its own explorable estimate early.
 - **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
   not use), `names` (capitals that need no glossary entry), `moved` and `font` (a WOFF2 file of the
   design's own, 400 KB in all).
-- **A text file** is `{"sections": [...]}`. A section is `{"id", "title", "opener"?, "picture"?,
+- **`checks`** in `design.json` names modules of the design's own that `check` runs, for a rule the engine does not
+  know. They are programs: run `check` only on a design you trust. The engine's README gives their shape.
+- **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,
+  each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what
   is in frame, lit, opened and, with the layers look (`drawing.md`, section 11), lifted. `lit` and
@@ -177,16 +185,21 @@ gets its own explorable estimate early.
 | Item | Form |
 |---|---|
 | Point | `{"text", "lead"?, "id"?, "about"?, "mark"?, "source"?, "sub"?, "detail"?, "more"?}` |
-| Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "about"?, "more"?}` |
-| Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}`, `{"table": {"head", "rows", "caption"?}}` |
+| Question | `{"question", "options": [{"label", "leads_to"?, "suggested"?, "source"?}], "context"?, "affects"?, "read"?, "until"?, "settled_by"?, "mark"?, "source"?, "about"?, "more"?}` |
+| Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}` (section 9), `{"table": {"head", "rows", "caption"?}}` |
 
 - **A point.** With no `lead`, its first sentence is the bold lead. `about` lists only parts its
   text names. `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
   "sub": [strings]}`. `detail` shows under the point.
+- **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
+  stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence.
 - **A question** puts the suggested option first. `until` is the default until it is settled,
-  `settled_by` a role.
+  `settled_by` a role. The suggested option may carry
+  `source`, who or what suggested it (a role or a document, never a person). Options show closed until opened, so the
+  question's own words say what is at stake.
 - **A drawer** is one entry of `more`: `{"label", "blocks": [...]}`. A block is a string,
-  `{"list": [...]}`, `{"table": {...}}` or section 7's `frame`; `detail` takes all but `frame`.
+  `{"list": [...]}`, `{"table": {...}}` or section 7's `frame`; `detail` takes all but `frame`. A button over one
+  table or one list says how long it is.
 - **Inline forms**, in any string: `((phrase|part))` names a part, `[[phrase|KEY]]` carries a
   state from `states.json`, `{{phrase|R1+N2}}` marks requirements from `requirements.json`,
   `[text](#section/point-id)` links, and backticks are code.

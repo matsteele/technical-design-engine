@@ -4,7 +4,7 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
-Nothing to change in a design. `page.html` differs, so build again, and so does a drawing that has marks.
+Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
 
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
@@ -31,6 +31,23 @@ Nothing to change in a design. `page.html` differs, so build again, and so does 
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
+  They are programs, so run `check` only on a design you trust. `build` never runs them, and
+  says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
+- Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
+  full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
+- `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
+- A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
+  first stop that shows the part shut, and open it at the next.
+- A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`.
+- A question's options start closed, with how many there are. They are open in print and with scripts off.
+- The suggested option may carry `source`, shown beside it. A question may carry one too, shown as a point's is.
+- A point whose phrases have states has their sum as its bullet: a check, a half disc or a ring. With `live` it
+  follows the tracker and leaves canceled issues out. A `live` file of your own may answer `"canceled"`.
+- A state phrase gives the item's title and the date read on hover and focus: `title` and `read` in `states.json`,
+  optional, or what `live` answers. The Linear add-on now reads titles.
+- A drawer's button over one table or one list says so, with how many rows or items.
+- `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.
 
 ## 0.5.0
 
