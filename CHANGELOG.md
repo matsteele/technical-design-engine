@@ -4,6 +4,7 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- Fixed: the open ground's word keeps off the floor's black edge.
 - Fixed: the key under the drawing goes on to further lines, where many marks in use made the drawing very wide
   and the building tiny in it.
 - Fixed: in Scroll the stop dots stood across the bar at the top while the page's head was still in view.

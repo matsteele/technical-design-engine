@@ -80,14 +80,14 @@ function byEnd(text) {
 const edgesOf = (points) => points.map((p, i) => [p, points[(i + 1) % points.length]]);
 
 /** How much a rectangle meets: lines through it, names and words under it, boxes over it or cut by it. */
-function faults(rect, { model }, order, words) {
+function faults(rect, { model }, order, words, edge) {
   const quad = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]];
   // The floor's edge is better not crossed, but a word may lie over it. A flow is a pipe, so its stroke is as wide
   // as one; the floor's edges and the open ground's are thin.
   const [x0, y0, x1, y1] = [rect[0] - TUBE, rect[1] - TUBE, rect[2] + TUBE, rect[3] + TUBE];
   const wider = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   const crossed = model.strokes.filter((stroke) => meets(stroke.points, stroke.from && !stroke.thin ? wider : quad))
-    .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? 0.25 : 1), 0);
+    .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? edge : 1), 0);
   const named = model.names.filter((name) => meets(name.points, quad)).length;
   const covered = model.solids.filter((solid) => (solid.order > order ? meets(quad, solid.points)
     : edgesOf(solid.points).some((edge) => meets(edge, quad)))).length;
@@ -109,7 +109,8 @@ function choose(candidates, host, pictures, taken) {
     for (const [k, picture] of pictures.entries()) {
       const { order, path } = picture.model.hosts.get(host.key);
       const rect = wordRect(host.text, placeOf(path, candidate));
-      score += faults(rect, picture, order, taken[k]);
+      // The word of the open ground names what is inside it: the floor's black edge must not run through it.
+      score += faults(rect, picture, order, taken[k], host.key.label ? 1 : 0.25);
       if (score >= least) break;
       const own = distance(rect, path);
       const nearer = [...picture.model.hosts.values()].some((other) => other.line && other.path !== path
