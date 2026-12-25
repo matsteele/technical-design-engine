@@ -87,7 +87,7 @@ design adds, and the rules it keeps, each with its reason.
 
 - Name the real thing: the service and the path, not "the acquisition component".
 - One word per thing, and one thing per word, in the text and on the drawing. Put each replaced
-  word under `ban` in `design.json`, so `check` finds it. A section's name must not also name a
+  word under `ban` in `design.json`, so `check` finds it, inside a link or a phrase that names a part too. A section's name must not also name a
   part.
 - A term is explained where it first appears, in the system's own words.
 - Every record, log or hand-off a point names says where it lives and what writes it.

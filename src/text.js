@@ -1,5 +1,5 @@
 // Validated text files as the markup page/shell.html styles, plus everything the text names.
-import { escapeHtml, firstSentence, renderTokens, tokenize } from './inline.js';
+import { escapeHtml, firstSentence, readText, renderTokens, tokenize } from './inline.js';
 import { ITEM_KINDS } from './schema.js';
 
 // The mark that sums the states of a point's phrases: a shape and a word. page/live.js writes the same three.
@@ -13,14 +13,20 @@ const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : 
 export function renderText(files, states, { requirements = null, glossary = null } = {}) {
   const refs = {
     parts: [], links: [], states: [], visible: [], questions: [], sections: [], points: [], x: [], stops: [], marks: [], frames: [],
-    written: [], steps: [], sums: [], trails: [],
+    written: [], steps: [], sums: [], trails: [], read: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
   const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null, group: null };
   for (const { id, text } of requirements?.values() ?? []) {
-    refs.visible.push({ text, where: `requirements.json, '${id}'` });
+    const entry = { text, where: `requirements.json, '${id}'` };
+    refs.visible.push(entry);
+    refs.read.push(entry);
   }
-  for (const [term, text] of glossary ?? []) refs.visible.push({ text, where: `glossary.json, '${term}'` });
+  for (const [term, text] of glossary ?? []) {
+    const entry = { text, where: `glossary.json, '${term}'` };
+    refs.visible.push(entry);
+    refs.read.push(entry);
+  }
   const html = files.map(({ name, data }) => {
     countX(context, data, name);
     enterGroup(context, data.group);
@@ -39,7 +45,14 @@ function enterGroup(context, name) {
   if (name && name !== context.group?.name) context.group = { name, number: (context.group?.number ?? 0) + 1 };
 }
 
-export const inline = (context, text) => renderTokens(tokenize(text), context);
+/** The tokens of one whole string, noted as it is read before anything splits it. */
+function whole(context, text) {
+  const tokens = tokenize(text);
+  context.refs.read.push({ text: readText(tokens), where: context.where });
+  return tokens;
+}
+
+export const inline = (context, text) => renderTokens(whole(context, text), context);
 
 function countX(context, object, where) {
   for (const key of Object.keys(object.x ?? {})) context.refs.x.push({ key, where });
@@ -185,10 +198,10 @@ function stateSum(context, keys) {
 function renderPoint(context, point, numbered = '') {
   const stated = context.refs.states.length;
   const attributes = numbered + itemAttributes(context, point, point.mark ? [point.mark] : []);
-  const tokens = tokenize(point.text);
+  const tokens = whole(context, point.text);
   const name = point.id ?? tokens.map((token) => token.text).join('').slice(0, 40);
   context.refs.written.push({ text: point.text, source: point.source, point: name, section: context.section });
-  const [head, tail] = point.lead === undefined ? firstSentence(tokens) : [tokenize(point.lead), tokens];
+  const [head, tail] = point.lead === undefined ? firstSentence(tokens) : [whole(context, point.lead), tokens];
   let lead = renderTokens(head, context);
   if (point.source) lead = `<span data-ref="${escapeHtml(point.source)}">${lead}</span>`;
   const gap = point.lead === undefined ? '' : ' ';

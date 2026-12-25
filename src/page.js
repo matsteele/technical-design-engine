@@ -62,7 +62,7 @@ export function renderPage(design) {
   const { title, lede, opens } = design.config;
   const { states, requirements } = design;
   const head = { states, requirements, refs, section: '', where: 'design.json', seen: null };
-  refs.visible.push({ text: title, where: 'design.json' });
+  for (const list of [refs.visible, refs.read]) list.push({ text: title, where: 'design.json' });
   const html = fill(shell, {
     policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live),
     opens: opens === 'scroll' ? '<meta name="design-opens" content="scroll">' : '',

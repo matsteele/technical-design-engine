@@ -9,6 +9,8 @@ Build again: `page.html` and `made/sheet.html` differ.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
+- Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
+  full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
 - A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
   first stop that shows the part shut, and open it at the next.
 - A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`.

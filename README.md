@@ -321,7 +321,8 @@ Chrome is found through `CHROME_PATH`, then the usual places. A design is finish
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
 `views` (the limits above), `shut` (where a group holds two stops or more, its first opens no view), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
-of the main row), `words` (sources too), and the warnings `points` (a point of more than two sentences) and
+of the main row), `words` (the em-dash, the banned words and `ban`, read across each whole string, so a link or a part
+phrase hides none; code is left alone; sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).
 
 ## Exit codes

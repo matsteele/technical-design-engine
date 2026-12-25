@@ -21,10 +21,8 @@ const wordPattern = (word) => new RegExp(`(?<![\\w-])${word.replace(/[.*+?^${}()
 const repeated = (ids) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 const result = (looked, noun, failures = [], warnings = []) => ({ looked, noun, failures, warnings });
 
-function visibleStrings({ design, refs }) {
-  const drawn = (design.drawing?.texts ?? []).map((text) => ({ text, where: 'the drawing' }));
-  return [...refs.visible, ...drawn];
-}
+const drawnStrings = ({ design }) => (design.drawing?.texts ?? []).map((text) => ({ text, where: 'the drawing' }));
+const visibleStrings = (context) => [...context.refs.visible, ...drawnStrings(context)];
 
 function checkParts({ design, refs }) {
   const views = refs.stops.flatMap((stop) => stop.open);
@@ -38,7 +36,7 @@ function checkParts({ design, refs }) {
 
 function checkWords(context) {
   const patterns = [...BANNED, ...(context.design.config.ban ?? [])].map((word) => [word, wordPattern(word)]);
-  const strings = visibleStrings(context).filter((entry) => !entry.code);
+  const strings = [...context.refs.read, ...drawnStrings(context)];   // whole strings, so that markup hides nothing
   const sources = context.refs.written.filter((point) => point.source)
     .map(({ source, section, point }) => ({ text: source, where: `${section}, ${point}, source` }));
   strings.push(...sources);

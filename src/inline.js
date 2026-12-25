@@ -93,6 +93,13 @@ function requirement(token, context) {
   return tipped(tip, label(token.text, context), about);
 }
 
+/**
+ * What a reader sees of one string, marked up or not: the words of each form, in the sentence they stand in. Code
+ * is left as an empty pair of marks, which no banned word reaches across.
+ */
+export const readText = (tokens) => tokens.map((token) => (token.type === 'code' ? '``' : token.text.replace(/`[^`]*`/g, '``')))
+  .join('');
+
 /** Tokens as HTML. What they name goes into `refs`. */
 export function renderTokens(tokens, context) {
   const { states, refs, where, section } = context;
