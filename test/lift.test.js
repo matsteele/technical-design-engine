@@ -211,5 +211,5 @@ test('a hand-made drawing is told to be drawn again', () => {
   edit(folder, 'text.json', (text) => { text.sections[0].picture.lift = ['files']; });
   assert.match(run(['build', folder]).stderr, /'files' has no lift in the drawing: draw it again/);
   write(folder, 'drawing.svg', read(folder, 'drawing.svg').replace('class="drawing perspective"', 'class="drawing"'));
-  assert.match(run(['build', folder]).stderr, /made with the look: draw it again/);
+  assert.match(run(['build', folder]).stderr, /made under the perspective: draw it again under the perspective with this lift/);
 });

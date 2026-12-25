@@ -170,7 +170,7 @@ is about does nothing. In Scan, a still too small to read opens larger instead.
 | `parts` | Required: a list with at least one part |
 | `flows`, `processes` | Optional lists |
 | `views`, `layout` | Optional: opened views, and where one stands (below) |
-| `focus` | The id of the one part drawn darker (under the look, with a heavier line) |
+| `focus` | The id of the one part drawn darker (under the perspective, below, with a heavier line) |
 
 A part:
 
@@ -313,11 +313,12 @@ the sheet and in the drawing on its own. The `motion` check of `check --full` ho
 **Not drawn yet.** A record that leaves a step sideways with its reason; cloud, store and screen shapes; a shape of a project's own. Such a
 part stays a box, or you draw the view by hand.
 
-**The look.** `"look": "perspective"` in `design.json` draws the scene as a building seen from one place. It is the
-one look: take the key out for the plain drawing, which `init` writes. Any other value is an error, and so is
-`"layers"`, which was removed in 0.6. With `flat` the look is ignored, with a warning, and so is `lift`. A hand-made
-`drawing.svg` has the look it was drawn with (the class `perspective` on its `<svg>`), and only the lifts it was
-drawn with; one drawn with the removed look stops the build: draw it again. A scene that uses shapes, `links`,
+**The perspective.** `"look": "perspective"` in `design.json` draws the scene as a building seen from one place:
+the perspective. It is the one value of `look`; take the key out for the plain drawing, which `init` writes. Any other
+value is an error, and so is `"layers"`, which was removed in 0.6. With `flat` the perspective is ignored, with a
+warning, and so is `lift`. A hand-made `drawing.svg` stays as it was drawn, in the perspective (the class
+`perspective` on its `<svg>`) or plain, with only the lifts it was drawn with; one drawn with `layers` stops the build:
+draw it again. A scene that uses shapes, `links`,
 `"part": "shut"`, `gap` or another word only the perspective draws gets one warning without it, naming them.
 
 **Ways in, a bench and given places.** A part with `"place": "entry"` is a way in: it stands on
@@ -354,13 +355,13 @@ come last. Leaving runs the same way back, faster. A new stop on the way turns t
 link, a jump of more than one stop, reduced motion and `?motion=off` show the end at once. The stage carries
 `data-rest` while nothing moves, and the times are one table, `MOVE`, in the page's script.
 
-**An opened view** in the turning view is drawn in its own teal: `theme.css` may set `--sheet-top`, `--sheet-side`,
+**An opened view** under the perspective is drawn in its own teal: `theme.css` may set `--sheet-top`, `--sheet-side`,
 `--sheet-quiet`, `--mark`, `--mark-soft` and `--mark-wash`. State is ink, a ring for in progress and a dash for not
 started. A theme that sets `--state` colours the outline instead, and the sheets carry no ring. What stands round
 the subject of a stop fades: far where a view is open (names further), less where the stop lights a line or one part,
 not at all where the stop shows the whole building.
 
-**A stack** (turning view). `layers` and `steps` come apart as a stack of sheets, painted from the lowest up. A
+**A stack** (perspective). `layers` and `steps` come apart as a stack of sheets, painted from the lowest up. A
 box comes apart where it stands and is hidden while open. Of a process or a base, the stretch about its name comes
 apart and the rest stays. `"part": "shut"` on the view, on a process too, keeps the part whole and lifts thin sheets
 over it on ties. Names stand in one column right of the part, each on a short leader with a dot: a lit one larger,
@@ -408,7 +409,7 @@ The two ends of the flow stay in full.
 A link with an `id` is drawn only where a stop lights it, as `view.id`; one without shows with its sheets. A link to a
 sheet that is not on show is left out.
 
-**Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
+**Part shapes** (perspective). A part may say `"shape"`, and is drawn that way inside its own box:
 
 | `shape` | Drawn |
 |---|---|
@@ -427,16 +428,16 @@ foot of a round shape, and the people are one size on the screen, that of the mi
 A part may also hold a small file in versions, `"file": {"versions": 3, "mark": "list"}` (2 to 5). It is drawn over
 the part, the newest on top with the mark, only at a stop that lights it, as `"lit": ["part-id.file"]`.
 
-With the look a flow is a pipe: a collar on each part it joins and an arrow head, dashed where an end is
+Under the perspective a flow is a pipe: a collar on each part it joins and an arrow head, dashed where an end is
 `not-started`, in the subject's tint where a stop lights both its ends. `theme.css` may set `--pipe`,
 `--pipe-shade` and `--pipe-shine`.
 
 **A lift.** `"picture": {"lit": ["export-job", "worker"], "lift": ["export-job"]}` raises the part off its base,
 by its height up to 0.6 of its drawn depth and at least 24, over its footprint and three dotted ties. The row's
 lines into it, a line from an outside system with a head on it, and a plate over it with its legs and words are
-left out; people's lines end on the footprint. The `lift` check, and `build`, refuse a lift without the look,
+left out; people's lines end on the footprint. The `lift` check, and `build`, refuse a lift without the perspective,
 of anything but a `built` part with `extends`, of two parts, of a part the stop opens, or under a process the
-stop lights or opens. A hand-made `drawing.svg` holds what it was drawn with: draw it again with the look and
+stop lights or opens. A hand-made `drawing.svg` holds what it was drawn with: draw it again under the perspective with
 a new lift. `check` warns where the part and its base have the same `state`.
 
 **A drawing of your own.** `design.json` may name a `drawing.svg` in place of the scene. Start from

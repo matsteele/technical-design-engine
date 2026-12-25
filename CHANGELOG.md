@@ -4,37 +4,44 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
+
+To move up:
+
+- A design with `"look": "layers"` stops the build: that look was removed. Write `"perspective"` or take the key out (a
+  design with a `lift` needs `perspective`).
+- A `theme.css` written for `layers`: the perspective reads its `--path` and `--subject-*` too, and `--rest-*` for the
+  design at rest. `check` fails a theme under which a stop's subject does not stand out (`contrast`): set `--rest-*` as
+  well, or take those properties out.
+- A hand-made `drawing.svg` drawn with `layers` stops the build: draw it again.
+- A group of two stops or more whose first stop opens a view fails the new `shut` check: give it a first stop that shows
+  the part shut, and open it at the next.
+- A banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first full stop,
+  passed `words`. It is now read across the whole string, so `check` may fail where it passed.
+
+New:
+
 - Under 768 px an opened view leaves out the names of what a stop does not light, and no name of it is drawn under
   9 px.
-
 - A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened.
-
 - A `steps` view may take `"lay": "board"`: small piles on one lifted board, with a fork for `beside`.
-
 - A view may take `"form": "boards"`: upright boards on a shelf that turns to face the reader, for states that are
   compared, with `out` and `gap` on an item. They come out of their part, spread, and turn with the building.
-
-Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
-The golden drawings with a state key or work in progress changed for the state signs below.
-
-- The `"layers"` look is removed; `"look": "perspective"` is the one look. A design with `"look": "layers"` stops
-  the build: write `perspective` or take the key out, and draw a hand-made `drawing.svg` again. `init` writes no
-  look.
 - Under the perspective: a part may be `entry` (with `front_of`) or `bench`, and `layout.level` gives the places a
   decider approved. A flow may carry `tie`, `both` and `quiet`; a process's `to` may be a list, its `hands_on` may
   carry a mark and its `uses` a name. These last words and `front_of` are drawn only in a scene with an `entry` or
   `bench` part or a `layout.level`; elsewhere the build stops and names the word and the item.
 - Without the perspective, a scene that uses a word only it draws (`shape`, `links`, `gap` and the like) gets one
   warning that names them.
-- With the look, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each part and an
-  arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
+- Under the perspective, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each
+  part and an arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
   line, and is dashed where an end is not started. A leg that carries a result or a start is a pipe too, and no longer
   takes the accent. A plain drawing is unchanged.
-- The turning view's still picture: gaps only as wide as a verb needs, the floor 24 past what stands on it,
+- The perspective's still picture: gaps only as wide as a verb needs, the floor 24 past what stands on it,
   a verb within 12 of its line, and outside systems drawn fainter, shut or lit.
-- The turning view's drawing carries, on each element, what it ends at where a stop opens something
+- The perspective's drawing carries, on each element, what it ends at where a stop opens something
   (`data-s-...`, `data-box0`). Stills, the sheet of stops and their frames use that end. Draw again.
-- One clock moves the drawing beside the text: in the turning view a stop that opens something moves from closed to
+- One clock moves the drawing beside the text: under the perspective a stop that opens something moves from closed to
   open and back, a change of mind turns round where it is, and newly lit things come on in turn, paths last. Jumps,
   links, reduced motion and `?motion=off` show the end at once. A turning mark runs on the same clock.
 - Marks have new words: `expected` (a short fine dash), the tones `shade` and `wash`, the weight `hair` and a
@@ -65,45 +72,37 @@ The golden drawings with a state key or work in progress changed for the state s
 - In Scroll the address follows the reader, so a copied one shares the stop being read.
 - The key under the drawing names every mark in use beside its picture, and counts the states of an opened view's
   items. `words` and the other text checks read those names.
-- `"look": "perspective"` is accepted beside `"layers"`: the turning view, still being built. It has its own
-  layout: names on the fronts, clear of each other closed and settled, and the `ground` check reads it settled. Its own
-  softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
-  their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
-  with `"levels": true` in `design.json`.
+- `"look": "perspective"` draws the scene as a building seen from one place: the perspective. It has its own layout,
+  with names on the fronts, its own softer tints, closed views drawn in their own form, and a check, `contrast`. The
+  names of the levels are drawn only with `"levels": true` in `design.json`.
+- `init` writes a design without `look`.
 - Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
   `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
 - The skill: a page built another way is adopted first (`references/adopt.md`), and only a page that
   `check --publish` passed is published.
 - `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
   that scans for numbers cannot match one by chance.
-- A `person` part of the turning view may say `"figures": 2` (1 to 3).
-- In the turning view a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
+- A `person` part under the perspective may say `"figures": 2` (1 to 3).
+- Under the perspective a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
   `screen`, `person`, `team`, `judge` or `connector`. A part among the people that has a shape may carry a mark.
-  In the turning view a line ends on the foot of a round shape, and the people are one size on the screen.
-- `"file": {"versions": 3}` on a part of the turning view: a small file over it, shown at a stop that lights
+  Under the perspective a line ends on the foot of a round shape, and the people are one size on the screen.
+- `"file": {"versions": 3}` on a part under the perspective: a small file over it, shown at a stop that lights
   `part-id.file`.
-- Opened views of the turning view take a teal look of their own (`--sheet-top`, `--sheet-side`, `--sheet-quiet`,
+- Opened views under the perspective take a teal style of their own (`--sheet-top`, `--sheet-side`, `--sheet-quiet`,
   `--mark`, `--mark-soft`, `--mark-wash`), a theme that sets `--state` colours state on the sheets instead of the
   ring, and what stands round the subject of a stop fades.
-- In the turning view `layers` and `steps` are a stack: a box comes apart in place, a process or a base about its
+- Under the perspective `layers` and `steps` are a stack: a box comes apart in place, a process or a base about its
   name. New words: `"part": "shut"` on a view, `gap` in `layout.VIEW`, `keeps` and `beside` in `layers` too.
 - A stop may light a sheet inside an item as `view.item.sheet`; `"lit_mark"` on an item; an item may hold five
-  sheets (it was four), in every look.
-- `links` on a view of the turning view: `from`/`to` with `fan`, `gather` and `tie`, `through`, `leaves`,
+  sheets (it was four), with or without the perspective.
+- `links` on a view under the perspective: `from`/`to` with `fan`, `gather` and `tie`, `through`, `leaves`,
   `around` with `thick`, `case` and `row`, and `enlarge`; an `id` shows a link at one stop. Six to a view.
-- `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
-  They are programs, so run `check` only on a design you trust. `build` never runs them, and
-  says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
-- Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
-  full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
 - `must_keep` in `design.json`: sections and questions that must go on existing unless `moved` names them. `require`:
   fields that may not be empty, with excused exceptions.
 - A pattern in `ban` may carry `catches`, an example it must catch. A term in both `names` and `glossary.json` fails:
   take it out of one.
 - `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
 - `words` reads the title of each state in use, from `states.json`.
-- A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
-  first stop that shows the part shut, and open it at the next.
 - A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`: a written number
   goes on from a list before it in the group, or it fails.
 - A question's options start closed, with how many there are. They are open in print and with scripts off.

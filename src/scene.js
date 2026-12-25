@@ -849,7 +849,7 @@ function unseenWords({ parts, views, layout = {} }) {
 /** The SVG text of a loaded scene. */
 export function renderScene(scene, options = {}, warnings = []) {
   const { flat = false, step = 'processes', asked = {}, lifts = [], faults = [] } = options;
-  if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
+  if (options.look && flat) warnings.push("the perspective is ignored in a flat drawing");
   const turned = options.look === TURNING && !flat;
   if (!turned && scene.parts.some((p) => ['entry', 'bench'].includes(p.place))) { // only the turning view lays these out
     throw new DesignError(`scene: a part placed 'entry' or 'bench' needs "look": "perspective" in design.json`);

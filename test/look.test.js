@@ -54,7 +54,7 @@ test('a flat drawing ignores the look and says so', () => {
   const before = built(folder).drawing;
   const { drawing, warned } = built(withLook(folder));
   assert.equal(drawing, before);
-  assert.match(warned, /the look is ignored in a flat drawing/);
+  assert.match(warned, /the perspective is ignored in a flat drawing/);
 });
 
 const channel = (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);

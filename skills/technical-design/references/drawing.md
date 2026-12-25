@@ -13,8 +13,9 @@ on their own ground.
 - A process lies over the parts it uses; its result lands in one.
 - A person uses a part, never a process: the part they start it through shows who starts it.
 - A stop opens a part or shows the process over it, not both.
-- The thing designed is the focus, by tone and size. With the look (section 11), by size
-  and line weight: the fill belongs to what the stop is about.
+- The thing designed is the focus, by tone and size. Under the perspective (`"look": "perspective"` in
+  `design.json`, which draws the scene as a building seen from one place; section 10), by size and line weight: the
+  fill belongs to what the stop is about.
 - Lines join only things that are used but not extended.
 - Arrows to the people in front follow the order a result is handed on, not one arrow to each.
   Ask who prepares it for whom.
@@ -57,7 +58,7 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
 
 - An arrow carries a verb and runs one way: the way the data or the request moves. Arrows
   are clean, few and never crossed where a reorder avoids it.
-- With a look, a flow is a pipe joined to a part at both ends (`visual-library.md`, `flow`). Ties, leaders and the
+- Under the perspective, a flow is a pipe joined to a part at both ends (`visual-library.md`, `flow`). Ties, leaders and the
   links inside an opened view stay thin lines.
 - A way in that people use stands between them and the row (`place: entry`); what only processes use stands with
   them on their own floor (`place: bench`). Type no places: `layout.level` is for an arrangement already approved.
@@ -166,10 +167,10 @@ decider approved after seeing it is kept unless they say otherwise.
 
 For a page being adopted, the same list covers the text, the behaviour and the checks (`adopt.md`).
 
-## 10. The look
+## 10. Style and the perspective
 
 - An architect's drawing: line work and few tones.
-- The outline shows state. The lit outline, or with the look the fill, shows what the
+- The outline shows state. The lit outline, or under the perspective the fill, shows what the
   stop is about. Never use one for both.
 - A dashed outline means only "not started", and a half disc before a name "in progress". A dotted hairline is a tie: the same thing in two
   places, such as an opened view over its part. A tie is never an outline.
@@ -187,7 +188,7 @@ For a page being adopted, the same list covers the text, the behaviour and the c
   `keeps` narrows a sheet, `layout.VIEW.gap` with `why` sets the space between sheets. Light an inside sheet as
   `view.item.sheet`; give an item `lit_mark` where its face changes while it is lit. A view's `links` draw lines, pins, records that
   leave, cases and lifted details between its sheets (README); give a link an `id` to show it at one stop only.
-- Under it a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`, `screen`,
+- Under the perspective a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`, `screen`,
   `person`, `team`, `judge` or `connector`. A group of people may carry a `mark`, its own object.
   `"file": {"versions": 3}` on a part is a small file in versions, shown at a stop that lights `part-id.file`.
 
@@ -200,8 +201,8 @@ to quiet a guard.
 ## 11. Layers of ideas
 
 For `full`. A stop often carries more than one idea: what is there, what is new, what crosses
-it, what is handed on. The look gives each its own form: `"look": "perspective"` in
-`design.json`. `init` leaves it out; add it by hand.
+it, what is handed on. The perspective gives each its own form. `init` leaves `"look": "perspective"` out; add it to
+`design.json` by hand.
 
 **First name the ideas in the stop**, as a short list, before drawing. Most stops have two or
 three. A stop with five is two stops.

@@ -53,12 +53,12 @@ export function missingParts({ drawing, requirements }, refs) {
 
 const NOT_LIFTABLE = "cannot be lifted: only a built part that extends a base can";
 // A hand-made drawing holds the look and the lifts it was drawn with, whatever design.json says now.
-const AGAIN = 'draw it again with the look and this lift';
+const AGAIN = 'draw it again under the perspective with this lift';
 
 /** What one stop asks of a lift that a drawing cannot give. */
 function stopLiftFaults(drawing, stop, where, byHand) {
   if (!drawing.look) {
-    return [byHand ? `${where}: 'lift' needs a drawing made with the look: ${AGAIN}` : `${where}: 'lift' needs "look": "perspective"`];
+    return [byHand ? `${where}: 'lift' needs a drawing made under the perspective: ${AGAIN}` : `${where}: 'lift' needs "look": "perspective"`];
   }
   if (stop.lift.length > 1) return [`${where}: a stop lifts one part, not ${stop.lift.length}`];
   return stop.lift.flatMap((id) => {
