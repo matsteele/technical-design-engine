@@ -78,3 +78,17 @@ test('at 390 the names of a view on its way out keep their size', { skip }, () =
   assert.ok(before);
   assert.equal(after, before);
 }));
+
+test('at 390 compared lines keep their names where another board is lit', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    scene.views.push(structuredClone(BILL));
+    sections.push({ id: 'booked', title: 'booked', picture: { open: ['bill'], lit: ['bill.booked'] }, body: [{ text: 'In.' }] });
+  });
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  assert.equal(run(['build', folder]).status, 0);
+  const page = await newPage({ width: 390, height: 844, reducedMotion: true });
+  await page.goto(join(folder, 'page.html'), '#scroll/booked');
+  await until(page, "document.querySelector('#stage').hasAttribute('data-rest')");
+  const names = (await page.evaluate(NAMES)).map(([name]) => name);
+  assert.deepEqual(names.sort(), ['Booked in', 'Charged', 'Extra', 'Quoted', 'work']);
+}));

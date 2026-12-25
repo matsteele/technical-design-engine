@@ -12,8 +12,8 @@ Each version says what a design must change to move up to it.
 
 - Where a stop's frame cuts the key under the drawing, the whole key is hidden, not a piece of it.
 
-- Under 768 px an opened view leaves out the names of what a stop does not light, and no name of it is drawn under
-  9 px.
+- Under 768 px an opened view leaves out the names of what a stop does not light, save those of compared lines, and
+  no name of it is drawn under 9 px.
 
 - A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened.
 

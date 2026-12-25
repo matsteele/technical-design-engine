@@ -61,7 +61,7 @@ function compared(P, level) {
 
 /** What stands on a board's face besides its mark: its name, and the names of compared lines. */
 function namesOn(item, P, wide, level, cls) {
-  const say = (place, text, more) => lying(P, wide, place, text, [cls, more].filter(Boolean).join(' '));
+  const say = (place, text, ...more) => lying(P, wide, place, text, [cls, ...more].filter(Boolean).join(' '));
   const own = item.name ? say([0.5, NAMED], item.name) : '';
   if (!item.gap) return own;
   const { high, low, name = '' } = item.gap;
@@ -69,9 +69,9 @@ function namesOn(item, P, wide, level, cls) {
   const middle = (level + (LOW.at(-1)[1] + HIGH.at(-1)[1]) / 2) * BOARD.mark;
   return [
     own,
-    high ? say([0.38, item.name ? (level + 0.37) * BOARD.mark : NAMED], high, 'high') : '',
-    low ? say([0.38, (level - 0.22) * BOARD.mark], low) : '',
-    ...lines.map((text, i) => say([0.855, middle + (((lines.length - 1) / 2 - i) * 15) / BOARD.high], text, 'beside')),
+    high ? say([0.38, item.name ? (level + 0.37) * BOARD.mark : NAMED], high, 'compared', 'high') : '',
+    low ? say([0.38, (level - 0.22) * BOARD.mark], low, 'compared') : '',
+    ...lines.map((text, i) => say([0.855, middle + (((lines.length - 1) / 2 - i) * 15) / BOARD.high], text, 'compared', 'beside')),
   ].join('');
 }
 
