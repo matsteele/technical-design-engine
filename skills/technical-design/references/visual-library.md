@@ -230,6 +230,7 @@ every entry uses one:
 - **Use when:** one individual supplies or reads something.
 - **Not for:** a team or an organization.
 - **Borrows from:** C4 person; UML actor.
+- **Drawn:** `"shape": "person"` in the turning view; `"figures": 2` (1 to 3) stands that many beside its mark.
 - **Place:** a part: `front`, whether they supply something or read the result.
 
 ### `team-table`

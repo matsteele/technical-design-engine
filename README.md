@@ -299,7 +299,7 @@ are drawn only with `"levels": true`.
 | `person`, `team`, `judge` | one figure; figures behind a table; three behind a higher bench with a seal |
 | `connector` | the part's `mark` standing, or a plain face, cabled to a block |
 
-A part among the people that has a shape may carry a `mark`, which stands beside its figures. A line ends on the
+A part among the people that has a shape may carry a `mark`, which stands beside its figures. A `person` may say `"figures": 2` (1 to 3) to stand that many, with no table. A line ends on the
 foot of a round shape, and the people are one size on the screen, that of the middle one of their row.
 
 A part may also hold a small file in versions, `"file": {"versions": 3, "mark": "list"}` (2 to 5). It is drawn over
