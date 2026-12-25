@@ -88,6 +88,9 @@ export function patternFailures(rules, strings) {
       return [`design.json: 'ban': the pattern '${pattern}' did not finish in ${LIMIT_MS / 1000} s at ${where}: "${text}": `
         + 'write one with no repeat inside a repeat'];
     }
+    if (found.some((matches) => matches.some(([, match]) => !match))) {
+      return [`design.json: 'ban': the pattern '${pattern}' matches no letters: write one that matches the words to ban`];
+    }
     const used = new Set();
     const reason = why ? ` (${why})` : '';
     const failures = strings.flatMap(({ text, where, at }, i) => found[i]

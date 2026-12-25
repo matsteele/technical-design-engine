@@ -102,3 +102,11 @@ test('a pattern that does not finish fails the check, naming the string it stuck
   assert.equal(found.failures.length, 1);
   assert.match(found.failures[0], /the pattern '\(a\+\)\+\$' did not finish in 2 s at .*"a{38}!"/);
 });
+
+test('a pattern that matches no letters is one error that names it', () => {
+  for (const pattern of ['\\bv(?=x)|\\b', '(?=v12)']) {
+    const found = words([{ pattern, except: [excused('process', 'v12')] }], [POINT]);
+    assert.deepEqual(found.failures, [`design.json: 'ban': the pattern '${pattern}' matches no letters: `
+      + 'write one that matches the words to ban']);
+  }
+});
