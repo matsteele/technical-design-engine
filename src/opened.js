@@ -94,6 +94,7 @@ export function restStyle(P) {
     `${faded('open')} text{opacity:${REST_NAME}}`,
     `${faded('path')} text{fill:${PATH_NAME}}`,
     `@media (prefers-color-scheme:dark){${faded('path')} text{fill:var(--ink,#e6e8ea)}}`,
-    `@media (prefers-reduced-motion:no-preference){${P}>*{transition:opacity ${REST_MS}ms}}`,
+    // Only on the stage: a still is read the moment it is drawn.
+    `@media (prefers-reduced-motion:no-preference){#stage ${P}>*{transition:opacity ${REST_MS}ms}}`,
   ].join('\n');
 }
