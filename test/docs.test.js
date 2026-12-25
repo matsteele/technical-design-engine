@@ -60,7 +60,7 @@ test('the rules about the drawing do not contradict what it does', () => {
 
 test('the skill gives one rule for a publish, and each of its rules once', () => {
   const main = doc('skills/technical-design/SKILL.md').replace(/\s+/g, ' ');
-  assert.match(main, /Every publish runs `check --publish`, about ten seconds/);
+  assert.match(main, /Every publish runs `check --publish` .*about ten seconds/);
   assert.match(main, /Where Chrome is missing, run `check` alone.*not checked in a browser/);
   assert.doesNotMatch(main, /Every publish runs `check` and/);
   assert.doesNotMatch(skill('review.md'), /`check` passes, and its warnings/);

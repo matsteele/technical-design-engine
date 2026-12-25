@@ -26,10 +26,10 @@ Pictures are for the decider's reaction. Build each step on stated defaults, sho
 on to the next. Stop only when the decider must pick between pictures or has moved a box.
 Going back a step is normal: say which.
 
-From step 4, show each step on the design's one private page. Every publish runs `check --publish`,
-about ten seconds, and the quick list (`references/review.md`, sections 1, 3, 4 and 5). Where Chrome
-is missing, run `check` alone, run the house's guards by hand, and say in the reply that the page was
-not checked in a browser. With no tool to publish a page, say so and give the built file.
+From step 4, show each step on the design's one private page. Every publish runs `check --publish`
+(the engine's checks, then the house's guards; about ten seconds) and the quick list
+(`references/review.md`, sections 1, 3, 4 and 5). Where Chrome is missing, run `check` alone, run the
+house's guards by hand, and say in the reply that the page was not checked in a browser. With no tool to publish a page, say so and give the built file.
 
 | # | Step | Path | Who | What the decider sees | Open |
 |---|---|---|---|---|---|
