@@ -6,9 +6,8 @@ import {
 import { SHAPE_HIGH, SHAPE_WIDE } from './shapes.js';
 import { f0, f1, fixed, sum } from './fmt.js';
 import {
-  artStyle, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
+  artStyle, K, M, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
 } from './kit.js';
-import { levelNames } from './levels.js';
 import { PIPE, pipe } from './pipe.js';
 import { layPlaced, placed, placedWords } from './placed.js';
 import {

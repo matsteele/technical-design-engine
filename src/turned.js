@@ -1,10 +1,8 @@
 // The turning view: a design with "look": "perspective", as a building seen in perspective from one place.
 import { f1 } from './fmt.js';
-import { escape } from './kit.js';
 import { levelNames } from './levels.js';
 import { colouredState } from './opened.js';
 import { turnedStyle } from './look.js';
-import { bounds } from './lines.js';
 import { artStyle } from './kit.js';
 import {
   FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame, keyArt, keyed,

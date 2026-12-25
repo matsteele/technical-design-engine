@@ -109,7 +109,7 @@ const readings = Boolean(source) && new Set(pictured.map(s => s.dataset.picture)
 const canScroll = () => readings;
 let current = null;
 
-/* A stop applied to a drawing, the same way sheet.py makes it */
+/* A stop applied to a drawing, the same way sheet.js makes it */
 if (source) {
   $$('g[id^="part-"]', source).forEach(g => g.dataset.part = g.id.slice(5));
   $$('g[id^="open-"]', source).forEach(g => g.dataset.open = g.id.slice(5));
@@ -163,7 +163,7 @@ function light(svg, stop) {
     g.style.visibility = covered.includes(g.dataset.part) ? "hidden" : "";
   });
   $$("[data-file]", svg).forEach(g => g.style.display = (stop.lit || []).includes(g.dataset.file) ? "" : "none");
-  $$("[data-from] > path.way", svg).forEach(way => {           // a path surface, where both ends are lit
+  $$("[data-from] > path.way", svg).forEach(way => {           // a pipe is lit where both its ends are
     const {from, to} = way.parentElement.dataset;
     way.classList.toggle("on", [from, ...to.split(" ")].every(id => (stop.lit || []).includes(id)));
   });
