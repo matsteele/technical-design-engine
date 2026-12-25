@@ -180,7 +180,9 @@ gets its own explorable estimate early.
   "body": [...]}`. On `full` a section is one stop.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what
   is in frame, lit, opened and, with the look (`drawing.md`, section 11), lifted. `lit` and
-  `about` also take an item of an opened view, `view.item`.
+  `about` also take an item of an opened view, `view.item`. `lit` and `view` take a line's name, `from>to`;
+  `"keep": [parts]` keeps parts, pale, beside an opened view, and `"narrow": [parts and views]` is what a phone's
+  frame holds.
 - **`body`** lists items in page order:
 
 | Item | Form |

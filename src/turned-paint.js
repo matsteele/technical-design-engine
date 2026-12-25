@@ -242,6 +242,7 @@ function lineGroup(route, sheet, kind) {
   const gates = sheet.views.filter((view) => view.of === name).map((view) => {
     const drawn = shutGates(view, route.way(sheet.s), sheet.at);
     sheet.every.push(...drawn.points);
+    sheet.model.shut.push({ flow: route, outline: hull(drawn.points) }); // no word may lie on them
     return drawn.svg;
   }).join('');
   const group = bareLine(route, sheet, kind);
@@ -352,7 +353,7 @@ export function paint(scene, s, words = null) {
   const sheet = {
     sizes: sizesOf(shown, camera, s), nodes: context.nodes, marks: context.scene.marks,
     s, camera, words, ground, every: [], at: (x, y, z = 0) => camera.at(x, y, z, s),
-    model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
+    model: { order: 0, solids: [], shut: [], names: [], strokes: [], hosts: new Map() },
     flows: new Map(), views: context.scene.views.filter((view) => view.form === 'gates'),
   };
   const drawing = { shapes: new Map(), labels: new Map() };

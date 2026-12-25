@@ -12,7 +12,7 @@ body.grouped #text{padding-bottom:60vh}
 figure.still.zoom .drawing g.goes{cursor:zoom-in;filter:none}
 .drawing .away,.drawing text.cropped{pointer-events:none}
 li.reached{background:var(--panel);outline:2px solid var(--lit)}
-#dots{display:none;position:fixed;left:0;top:calc(var(--bar,48px) + 16px);max-height:calc(100vh - var(--bar,48px) - 32px);
+#dots{display:none;position:fixed;left:0;top:calc(var(--under,var(--bar,48px)) + 16px);max-height:calc(100vh - var(--under,var(--bar,48px)) - 32px);
   flex-direction:column;overflow-y:auto;z-index:2}
 body.scroll #dots{display:flex}
 #dots button{flex:none;width:16px;height:16px;padding:0;border:0;background:none}

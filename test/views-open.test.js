@@ -51,7 +51,8 @@ test('views fails on each other limit', () => {
   assert.match(failsViews((scene) => { scene.views[1].items[0].name = 'x'.repeat(29); }), new RegExp(VIEWS.name));
   assert.match(failsViews((scene) => { scene.views[1].items[1].beside = true; }), new RegExp(VIEWS.pairs));
   const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, mark: 'tick' }));
-  assert.match(failsViews((scene) => { scene.views[0].items[0].inside = six; }), new RegExp(VIEWS.sheets));
+  const seven = [...six, { id: 'g', mark: 'tick' }];
+  assert.match(failsViews((scene) => { scene.views[0].items[0].inside = seven; }), new RegExp(VIEWS.sheets));
   const wide = 'Wwwwwwwwwwwwwwwwwwwwwwwwwwww';
   assert.match(failsViews((scene) => { scene.views[0].items[1].name = wide; }), new RegExp(VIEWS.wide));
   const tall = (scene) => {

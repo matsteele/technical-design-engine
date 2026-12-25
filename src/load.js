@@ -11,7 +11,7 @@ const KEYS = {
   part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'motion', 'shape', 'file',
     'figures', 'front_of'],
   flow: ['from', 'to', 'verb', 'tie', 'both', 'quiet'],
-  process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens'],
+  process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens', 'mark'],
 };
 const TOKEN = /^[A-Za-z0-9_.-]+$/;
 
@@ -42,6 +42,7 @@ export function loadScene(source, warnings = [], library = BUILT_IN) {
     checkShape(p, marks);
     checkMotion(p, processes, warnings);
   }
+  processes.forEach((q) => checkMark(q, marks));
   processes.filter((q) => q.token !== undefined).forEach((q) => {
     const wrong = wrongMark(marks, q.token);
     if (wrong !== undefined) die(`'${q.id}' hands on with the mark '${wrong}', which is neither built in nor in marks.json`);

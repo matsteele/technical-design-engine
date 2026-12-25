@@ -364,7 +364,8 @@ an unlit one small and grey. `keeps` narrows a sheet in length and depth, in `la
 sheets `beside` each other may each give their own (from 0.2). `"layout": {"jobs": {"gap": 72, "why": "..."}}`
 sets the space between every two sheets; `"at"` still puts a view `right` or `left` of its part. A lit sheet
 shows hairlines past its corners, left out under 768 px. There the names of what is not lit are left
-out too, save the names of compared lines, and no name of an opened view is drawn under 9 px. Such a view may be 460 units wide and high.
+out too, save the names of compared lines, and no name of an opened view is drawn under 9 px. Such a view may be
+500 units wide and 460 high, and one item may hold six sheets.
 A stop may light a sheet inside an item by name, `jobs.today.slots`: only the named ones rise, five at most; with
 the item alone, all rise. An item's `"lit_mark"` shows in place of its `mark` where the item itself is lit, and
 then raises no sheet on its own; `[]` is a clear face. An unlit item with an empty name keeps its mark, pale.
@@ -456,6 +457,12 @@ a new lift. `check` warns where the part and its base have the same `state`.
 `[x, y, width, height]`. Where the frame is closer than the whole drawing, a name its edge runs through is
 hidden, unless it is about something the stop shows (in `view`, `lit` or `open`; for a line's word, either
 end). That one fails `cut`: widen the frame with `picture.box`, or add the part to `view`.
+
+A lit line, or a lit file `part.file`, keeps the parts it belongs to in the picture.
+
+`lit` also takes a line by its name, `from>to`, and a view of gates by its id; `view` takes those too. Under an
+opened view `picture.keep` lists parts that stay, pale, where they would be left out, and `picture.narrow` lists
+the parts and opened views a phone's frame (under 768 px) holds in place of the wide one.
 
 **`states.json`**: the saved state behind each `[[...]]`: `exists`, `in-progress` or `not-started`.
 
