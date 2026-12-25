@@ -12,9 +12,19 @@ const SPOKES = [['poly', [[0.2, 0.3], [0.8, 0.2], [0.86, 0.66]], 'soft'], ['dot'
   ['box', 0.6, 0.3, 0.7, 0.5, 0.3], ['person', 0.9, 0.8], ['arrow', [[0.4, 0.5], [0.6, 0.5]], 'bold']];
 const count = (svg) => svg.match(/<g class="art">/g)?.length ?? 0;
 
-test('there are ten built-in marks, and none is dashed', () => {
-  assert.deepEqual(Object.keys(BUILT_IN).sort(),
-    ['card', 'cells', 'chart', 'list', 'seal', 'sliders', 'span', 'table', 'tick', 'timeline']);
+test('a project keeps its own mark where a later built-in has the same name', () => {
+  assert.deepEqual([...allMarks({ tool: SPOKES }).tool], SPOKES);
+  assert.equal(allMarks({ grid: SPOKES }).wave, BUILT_IN.wave);
+});
+
+test('every built-in mark is one a project could write, and none is dashed', () => {
+  const later = ['grid', 'events', 'settle', 'fork', 'wave', 'bands', 'scatter', 'plug', 'tool', 'slots', 'forecast'];
+  for (const name of later) assert.deepEqual([...allMarks({ [name]: BUILT_IN[name] })[name]], BUILT_IN[name]);
+});
+
+test('there are twenty-one built-in marks', () => {
+  assert.deepEqual(Object.keys(BUILT_IN).sort(), ['bands', 'card', 'cells', 'chart', 'events', 'forecast', 'fork', 'grid',
+    'list', 'plug', 'scatter', 'seal', 'settle', 'slots', 'sliders', 'span', 'table', 'tick', 'timeline', 'tool', 'wave'].sort());
   assert.ok(!JSON.stringify(BUILT_IN).includes('dashed'));
 });
 
@@ -23,7 +33,7 @@ test('draw writes every mark on a tilted face, a project\'s own among them', () 
   write(folder, 'marks.json', JSON.stringify({ spokes: SPOKES }));
   assert.equal(run(['draw', folder]).status, 0);
   const sheet = read(folder, 'made/marks.svg');
-  assert.equal(count(sheet), 11);
+  assert.equal(count(sheet), 22);
   assert.equal(readDrawing(sheet.replace('<g transform', '<g id="part-x" data-box="0 0 1 1" transform')).parts.size, 1);
 });
 

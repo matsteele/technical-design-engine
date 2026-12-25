@@ -2,7 +2,12 @@
 // Numbers are shares of the face: 0 to 1 along it, 0 to 1 towards its far edge, and, where given, 0 to 1 up.
 import { DesignError } from './config.js';
 
-export const BUILT_IN = {
+const AXES = ['line', [[0.1, 0.9], [0.1, 0.12], [0.92, 0.12]], 'thin'];
+const WAVE = Array.from({ length: 25 }, (_, i) => (
+  [Number((0.1 + (0.8 * i) / 24).toFixed(3)), Number((0.5 + 0.26 * Math.sin((i / 24) * 4 * Math.PI)).toFixed(3))]
+));
+
+const FIRST_TEN = {
   sliders: [
     ['line', [[0.12, 0.8], [0.88, 0.8]]], ['line', [[0.12, 0.5], [0.88, 0.5]]], ['line', [[0.12, 0.2], [0.88, 0.2]]],
     ['dot', 0.3, 0.8, 'ink'], ['dot', 0.68, 0.5, 'ink'], ['dot', 0.46, 0.2, 'ink'],
@@ -46,6 +51,58 @@ export const BUILT_IN = {
     ['rect', 0.6, 0.12, 0.7, 0.9, 'ink'], ['line', [[0.16, 0.92], [0.16, 0.12], [0.84, 0.12]]],
   ],
 };
+
+// Added later: a project that already has a mark of one of these names keeps its own.
+const LATER = {
+  grid: [
+    ['rect', 0.1, 0.1, 0.9, 0.9], ...[0.3, 0.5, 0.7].map((u) => ['line', [[u, 0.1], [u, 0.9]], 'thin']),
+    ...[0.37, 0.63].map((v) => ['line', [[0.1, v], [0.9, v]], 'thin']),
+  ],
+  events: [
+    ['line', [[0.12, 0.3], [0.88, 0.3]]],
+    ...[0.22, 0.34, 0.62, 0.74].map((u) => ['line', [[u, 0.3], [u, 0.7]], 'bold']),
+  ],
+  settle: [
+    AXES, ['line', [[0.1, 0.14], [0.18, 0.44], [0.27, 0.6], [0.38, 0.7], [0.5, 0.75], [0.64, 0.78], [0.9, 0.79]], 'bold'],
+    ['line', [[0.1, 0.8], [0.9, 0.8]], 'expected'],
+  ],
+  fork: [
+    ['line', [[0.1, 0.12], [0.92, 0.12]], 'thin'], ['line', [[0.12, 0.42], [0.4, 0.44], [0.64, 0.56], [0.86, 0.8]], 'bold'],
+    ['line', [[0.12, 0.42], [0.4, 0.4], [0.64, 0.35], [0.86, 0.3]]], ['dot', 0.12, 0.42, 'paper'],
+    ['line', [[0.92, 0.3], [0.92, 0.8]], 'thin'],
+  ],
+  wave: [['line', WAVE, 'bold'], ['line', [[0.1, 0.5], [0.9, 0.5]], 'thin']],
+  bands: [
+    ['rect', 0.14, 0.66, 0.86, 0.9, 'soft'], ['rect', 0.14, 0.38, 0.86, 0.66, 'wash'],
+    ['rect', 0.14, 0.1, 0.86, 0.38, 'paper'], ['line', [[0.14, 0.66], [0.86, 0.66]], 'thin'],
+    ['line', [[0.14, 0.38], [0.86, 0.38]], 'thin'], ['rect', 0.14, 0.1, 0.86, 0.9],
+  ],
+  scatter: [
+    AXES, ['line', [[0.14, 0.2], [0.86, 0.8]]],
+    ...[[0.22, 0.36], [0.34, 0.3], [0.44, 0.56], [0.56, 0.44], [0.66, 0.74], [0.78, 0.62]]
+      .map(([u, v]) => ['dot', u, v, 'paper']),
+  ],
+  plug: [
+    ['rect', 0.14, 0.34, 0.46, 0.66, 'soft'], ['line', [[0.46, 0.42], [0.6, 0.42]], 'bold'],
+    ['line', [[0.46, 0.58], [0.6, 0.58]], 'bold'],
+    ['poly', [[0.66, 0.3], [0.86, 0.3], [0.86, 0.7], [0.66, 0.7], [0.66, 0.62], [0.74, 0.62], [0.74, 0.38], [0.66, 0.38]], 'paper'],
+  ],
+  tool: [
+    ['poly', [[0.16, 0.3], [0.24, 0.2], [0.6, 0.46], [0.7, 0.4], [0.84, 0.5], [0.74, 0.56], [0.78, 0.66], [0.9, 0.62],
+      [0.88, 0.78], [0.72, 0.86], [0.58, 0.78], [0.54, 0.6]], 'soft'],
+    ['dot', 0.22, 0.27, 'paper'],
+  ],
+  slots: [
+    ['rect', 0.1, 0.28, 0.3, 0.72, 'soft'], ['rect', 0.4, 0.28, 0.6, 0.72, 'soft'],
+    ['rect', 0.7, 0.28, 0.9, 0.72, 'expected'],
+  ],
+  forecast: [
+    AXES, ['poly', [[0.5, 0.42], [0.9, 0.5], [0.9, 0.86]], 'wash'],
+    ['line', [[0.1, 0.3], [0.3, 0.44], [0.5, 0.42]], 'bold'], ['line', [[0.5, 0.42], [0.7, 0.56], [0.9, 0.68]], 'expected'],
+  ],
+};
+
+export const BUILT_IN = { ...FIRST_TEN, ...LATER };
 
 const TONES = ['paper', 'soft', 'shade', 'ink', 'wash'];
 const WEIGHTS = ['hair', 'thin', 'bold'];
@@ -99,7 +156,7 @@ export function allMarks(own) {
   if (typeof own !== 'object' || own === null || Array.isArray(own)) fail('must be an object of marks');
   const read = Object.entries(own).map(([name, entry]) => {
     if (!NAME.test(name)) fail(`the name '${name}' may hold only letters, digits, _ and -`);
-    if (Object.hasOwn(BUILT_IN, name)) fail(`'${name}' is a built-in mark`);
+    if (Object.hasOwn(FIRST_TEN, name)) fail(`'${name}' is a built-in mark`);
     return [name, ownMark(entry, (message) => fail(`'${name}'${message.startsWith(':') ? '' : ' '}${message}`))];
   });
   return { ...BUILT_IN, ...Object.fromEntries(read) };

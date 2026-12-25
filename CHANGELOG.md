@@ -10,6 +10,8 @@ Nothing to change in a design.
   `small` dot.
 - A `mark` may be a list, drawn one over the other. A mark in `marks.json` may give lists for the top, front and
   side of a block. New primitive `round`.
+- Eleven more built-in marks: `grid`, `events`, `settle`, `fork`, `wave`, `bands`, `scatter`, `plug`, `tool`,
+  `slots`, `forecast`. A `marks.json` that already has one of these names keeps its own.
 - `"look": "perspective"` is accepted beside `"layers"`: the turning view, still being built. It has its own
   layout: names on the fronts, clear of each other closed and settled, and the `ground` check reads it settled. Its own
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on

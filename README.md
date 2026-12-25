@@ -162,7 +162,8 @@ A plate's own length does not count: its sheets have a set length over its name.
 
 **Marks.** A small picture on a face: `"mark": "tick"` on a part or an item. If the drawing reads without it, it
 is a mark; if not, make it an item. Built in: `sliders`, `list`, `card`, `seal`, `cells`, `timeline`, `span`,
-`tick`, `table`, `chart`. A project adds its own in `marks.json`, in shares of the face: 0 to 1 along it, 0 to 1
+`tick`, `table`, `chart`, `grid`, `events`, `settle`, `fork`, `wave`, `bands`, `scatter`, `plug`, `tool`, `slots`,
+`forecast`. A project adds its own in `marks.json`, in shares of the face: 0 to 1 along it, 0 to 1
 towards its far edge, and a third number up.
 
     {"spokes": [["poly", [[0.2, 0.3], [0.8, 0.2], [0.86, 0.66]], "soft"], ["dot", 0.5, 0.5],
@@ -176,7 +177,8 @@ cylinder given by its middle, its radius as a share of the width and its height.
 be `small`. There is no free dash, because a dash on an outline means "not started". For what is projected,
 planned, empty or taken away, write `expected` on a `line`, `poly` or `rect`: a short fine dash in the mark's own
 colour. It is a word of a mark only.
-A colour, a screen coordinate, text, or the name of a built-in mark is an error.
+A colour, a screen coordinate, text, or the name of one of the first ten built-in marks is an error. A project's
+own `grid` or later built-in name replaces ours.
 
 `"mark": ["list", "tick"]` draws several, one over the other. A mark that goes round a block is written as
 `{"top": [...], "front": [...], "side": [...]}`, `front` and `side` optional, each a list in shares of its face;
