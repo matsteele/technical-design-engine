@@ -28,7 +28,12 @@ const ATTRIBUTE = {
   'data-at': (value, places) => rewrite(value, places, (i) => i >= 2),
 };
 
+/** The turning view writes where a number ends as `data-s-` and the attribute, or `data-box0`: the same rule. */
+const ruleFor = (name) => (name === 'data-box0' ? 'data-box' : name.replace(/^data-s-/, ''));
+
 export function printCoordinates(svg, places) {
-  return svg.replace(/<[A-Za-z][^>]*>/g, (tag) => tag.replace(/ ([\w-]+)="([^"]*)"/g,
-    (all, name, value) => (Object.hasOwn(ATTRIBUTE, name) ? ` ${name}="${ATTRIBUTE[name](value, places)}"` : all)));
+  return svg.replace(/<[A-Za-z][^>]*>/g, (tag) => tag.replace(/ ([\w-]+)="([^"]*)"/g, (all, name, value) => {
+    const rule = ruleFor(name);
+    return Object.hasOwn(ATTRIBUTE, rule) ? ` ${name}="${ATTRIBUTE[rule](value, places)}"` : all;
+  }));
 }

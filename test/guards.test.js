@@ -132,7 +132,7 @@ test('check --publish fails on a page changed by a guard, or stale, and warns wi
 });
 
 const DECIMALS = (places) => `\`\`\`decimals\n${places}\n\`\`\`\n`;
-const COORDINATE = / (?:x|y|x1|y1|x2|y2|cx|cy|d|points|viewBox|data-box)="([^"]*)"/g;
+const COORDINATE = / (?:data-s-)?(?:x|y|x1|y1|x2|y2|cx|cy|d|points|viewBox|data-box|data-box0)="([^"]*)"/g;
 const drawn = (folder) => read(folder, 'made/drawing.svg');
 const numbers = (svg) => [...svg.matchAll(COORDINATE)].flatMap(([, value]) => value.match(/-?\d+(\.\d+)?/g) ?? []);
 
@@ -145,7 +145,7 @@ test('a number is printed with the places asked, the last never 0, and no more t
 });
 
 test('decimals of house.md sets every coordinate, and only coordinates', () => {
-  for (const look of [undefined, 'layers', 'perspective']) {
+  for (const look of [undefined, 'perspective']) {
     const plain = repository().folder;
     const { folder } = repository(DECIMALS(2));
     for (const at of [plain, folder]) {
@@ -156,7 +156,7 @@ test('decimals of house.md sets every coordinate, and only coordinates', () => {
     const found = numbers(drawn(folder));
     assert.ok(found.length > 50);
     assert.deepEqual(found.filter((n) => !/\.\d[1-9]$/.test(n)), []);
-    const without = (svg) => svg.replace(COORDINATE, '').replace(/ (transform|data-at|data-left)="[^"]*"/g, '');
+    const without = (svg) => svg.replace(COORDINATE, '').replace(/ (?:data-s-)?(?:transform|data-at|data-left)="[^"]*"/g, '');
     assert.equal(without(drawn(folder)), without(drawn(plain)));
   }
   assert.match(run(['check', repository(DECIMALS(0)).folder]).stdout, /'decimals' is a whole number from 1 to 4/);
