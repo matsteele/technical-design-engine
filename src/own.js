@@ -9,10 +9,12 @@ async function findings(path, given) {
   if (!existsSync(path)) throw new Error('not in the design folder');
   const { default: check } = await import(pathToFileURL(path).href);
   if (typeof check !== 'function') throw new Error('has no default export that is a function');
-  const found = await check(given);
-  if (!Array.isArray(found)) throw new Error('returned no list');
+  const { looked, findings: found } = (await check(given)) ?? {};
+  if (!Array.isArray(found)) throw new Error('returned no {looked, findings} with a list of findings');
   if (!found.every(isFinding)) throw new Error('returned a finding without a "where" and a "says" string');
-  return found.map(({ where, says }) => `${where}: ${says}`);
+  // A check that looked at nothing, over a renamed key or an empty list, must not read as a pass.
+  if (!Number.isInteger(looked) || looked < 1) throw new Error(`looked at nothing: "looked" is ${looked}`);
+  return { looked, noun: 'looked at', failures: found.map(({ where, says }) => `${where}: ${says}`) };
 }
 
 /**
@@ -25,7 +27,7 @@ export async function ownChecks(names, given) {
     const result = { name, status: 'not run', failures: [], warnings: [] };
     if (given.page) {
       try {
-        result.failures = await findings(inside(given.folder, name), given);
+        Object.assign(result, await findings(inside(given.folder, name), given));
       } catch (error) {
         result.failures = [`${name}: ${error?.message ?? error}`];
       }

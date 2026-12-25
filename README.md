@@ -30,12 +30,16 @@ capitals in a row that need no glossary entry, such as `"names": ["API"]`), `che
 runs them after its own, in the order named; `build` and the other commands never do. **They are programs, with all
 the rights of whoever runs `check`: run `check` only on a design you trust.** Each exports one function:
 
-    export default async ({ folder, design, page }) => [{ where: 'text.json, owners', says: 'no owner is named' }];
+    export default async ({ folder, design, page }) => ({
+      looked: 4,
+      findings: [{ where: 'text.json, owners', says: 'no owner is named' }],
+    });
 
 `folder` is the design folder's full path. `design` is what was loaded: `config`, `files` (each `{name, data}`),
-`drawing`, `states`, `requirements` and `glossary`. `page` is `{html, refs}`, the build of the current sources. An empty
-list passes; each entry, with a `where` and a `says` string, fails. So does a module that is missing, throws, or
-returns anything else. Without a page to look at, they are not run. A module that wants another program calls it
+`drawing`, `states`, `requirements` and `glossary`. `page` is `{html, refs}`, the build of the current sources.
+`looked` is how many things the check read, and `findings` what is wrong with them, each a `where` and a `says`
+string. A finding fails. So does a `looked` of zero or none, since a check that looked at nothing has not passed, and
+a module that is missing, throws, or returns anything else. `build` says that they were not run. Without a page to look at, they are not run. A module that wants another program calls it
 itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it says so), name it `.mjs`.
 
 **`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.

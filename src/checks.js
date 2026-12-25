@@ -224,7 +224,7 @@ function checkDesign(folder) {
 function format({ name, status, looked, noun, failures, warnings }) {
   const count = status === 'not run' || looked === undefined ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
   return [
-    `${status.padEnd(8)}${name.padEnd(13)}${count}`.trimEnd(),
+    `${status.padEnd(8)}${name.padEnd(12)} ${count}`.trimEnd(),
     ...[...failures, ...warnings].map((message) => `          ${message}`),
   ];
 }
