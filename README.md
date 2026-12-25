@@ -337,8 +337,8 @@ end). That one fails `cut`: widen the frame with `picture.box`, or add the part 
 
     {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1", "title": "Write the export", "read": "24 Dec 2026"}}
 
-`title` and `read` are optional. Hovering or focusing the phrase shows the item's title and when it was read, where
-there is one to show.
+`title` and `read` are optional. Hovering or focusing the phrase shows the item's title, with no state and no date;
+`read`, the day the file was read, is for the author and is not shown.
 
 **`requirements.json`**: what `{{...}}` names. A mark shows the id and text on hover and focus, and lights
 `part`, which is optional.

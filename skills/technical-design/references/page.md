@@ -135,7 +135,7 @@ the drawing.
 
 The page follows the tracker. States are saved in `states.json`, and `"live"` in `design.json`
 shows the tracker's own state over the saved one, through the reader's own connection. Refresh
-the file before each publish, with each item's `title` and the date in `read`, which hovering a phrase shows.
+the file before each publish, with each item's `title`, which hovering a phrase shows, and the date in `read`, which the page does not show.
 
 Read a state by its name, on the issue the key really opens. Link a phrase only to the issue
 whose own work is that thing: an issue for part of it never makes it "exists". An issue closed

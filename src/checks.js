@@ -39,8 +39,8 @@ function checkParts({ design, refs }) {
 
 /** What states.json holds of each state in use and the page shows on hover. A title that `live` fetches is not here. */
 const stateStrings = ({ design, refs }) => [...new Set(refs.states.map((phrase) => phrase.key))].flatMap((key) => {
-  const { title, read } = design.states.get(key) ?? {};
-  return [title, read].filter(Boolean).map((text) => ({ text, where: `states.json, '${key}'`, at: 'states.json' }));
+  const title = design.states.get(key)?.title;
+  return title ? [{ text: title, where: `states.json, '${key}'`, at: 'states.json' }] : [];
 });
 
 function checkWords(context) {

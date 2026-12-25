@@ -50,7 +50,7 @@ The golden drawings with a state key or work in progress changed for the state s
   all three. A dashed outline still says not started.
 - A point whose phrases have states has their sum as its bullet: a check, a half disc or a ring. With `live` it
   follows the tracker and leaves canceled issues out. A `live` file of your own may answer `"canceled"`.
-- A state phrase gives the item's title and the date read on hover and focus: `title` and `read` in `states.json`,
+- A state phrase gives the item's title on hover and focus, and no state or date: `title` in `states.json`,
   optional, or what `live` answers. The Linear add-on now reads titles.
 - A drawer's button over one table or one list says so, with how many rows or items.
 - `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.
