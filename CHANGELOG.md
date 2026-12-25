@@ -4,6 +4,7 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- Fixed: the word of a flow with gates stands just under or over them, and no word lies on shut gates.
 - Fixed: the open ground's word keeps off the floor's black edge.
 - Fixed: the key under the drawing goes on to further lines, where many marks in use made the drawing very wide
   and the building tiny in it.
