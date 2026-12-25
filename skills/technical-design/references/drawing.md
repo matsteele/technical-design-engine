@@ -83,6 +83,9 @@ does. Open `visual-library.md` now.
 - **Data is drawn as what it is**: map layers for layers, stamps on a record, a cube for an
   array.
 
+The drawing's key names every mark in use, under its own name: give a mark in `marks.json` a name a reader
+understands.
+
 ## 6. Opened views
 
 An opened view rises from its part, which stays in sight and named, so the reader knows where

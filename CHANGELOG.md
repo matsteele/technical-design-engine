@@ -4,7 +4,7 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
-Nothing to change in a design. `page.html` differs, so build again.
+Nothing to change in a design. `page.html` differs, so build again, and so does a drawing that has marks.
 
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
@@ -17,6 +17,8 @@ Nothing to change in a design. `page.html` differs, so build again.
 - `"moved"` in `design.json`: an old address leads to the new one.
 - `"font"` in `design.json`: the design's own WOFF2 font, embedded in the page and the drawing on it. `check --full`
   fails a name that such a font makes wider than its part.
+- The key under the drawing names every mark in use beside its picture, and counts the states of an opened view's
+  items. `words` and the other text checks read those names.
 
 ## 0.5.0
 
