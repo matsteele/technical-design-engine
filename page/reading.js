@@ -184,8 +184,9 @@
       }
     }
     function show(point) {
-      if (document.body.classList.contains("scroll")) bringPoint(point);
-      else point.scrollIntoView({behavior: "instant", block: "center"});
+      // In Scroll its scroll margin puts it just above the reading line, so that its section's stop is shown
+      const block = document.body.classList.contains("scroll") ? "start" : "center";
+      point.scrollIntoView({behavior: "instant", block});
       point.classList.add("reached");
       setTimeout(() => point.classList.remove("reached"), 2000);
     }

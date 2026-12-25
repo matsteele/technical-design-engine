@@ -24,6 +24,7 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 
 `opens` is `"scan"` (the default) or `"scroll"`. With `"scan"`, a link to a section opens Scan, and so does a narrow window. With `"scroll"`, a link to a section or
 point and a narrow window open in Scroll, at that stop, unless the reader has picked Scan by its button in this visit.
+A link to a point leaves it in sight: under the bar, and in Scroll just above the reading line.
 An address may name the reading, whatever `opens` says: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
 works).
 In Scroll the address follows the reader: once the page rests, it holds the stop being read, with the reading left out

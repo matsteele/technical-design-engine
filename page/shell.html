@@ -271,10 +271,11 @@ function enlarge(figure, stop) {
 
 /* Scan and Scroll, keeping the reader's section */
 /* A section is read once its top passes this line. In a narrow Scroll the drawing covers the top of the window. */
+const readAt = Number(getComputedStyle(document.documentElement).getPropertyValue("--read-at"));
 function readingLine() {
-  if (!narrow.matches || !document.body.classList.contains("scroll")) return innerHeight * .4;
-  const covered = $("nav").offsetHeight + stage.offsetHeight;
-  return covered + (innerHeight - covered) * .4;
+  const under = narrow.matches && document.body.classList.contains("scroll");
+  const covered = under ? $("nav").offsetHeight + stage.offsetHeight : 0;
+  return covered + (innerHeight - covered) * readAt;
 }
 function inView() {
   return sections.filter(s => !s.hidden && s.getBoundingClientRect().top <= readingLine()).pop() || sections[0];
@@ -294,13 +295,8 @@ function setMode(mode, target = inView()) {
   $$("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === (scroll ? "scroll" : "scan")));
   if (scroll && !stage.firstChild) stage.append(copy("stage"));
   target?.scrollIntoView({behavior: "instant", block: "start"});
-  if (scroll && target?.matches("li")) bringPoint(target);
   current = null;
   follow();
-}
-/* In Scroll a point comes to rest just above the reading line, so that its section's stop is shown */
-function bringPoint(point) {
-  scrollBy({top: point.getBoundingClientRect().top - readingLine() + 8, behavior: "instant"});
 }
 /* The stage changes shape with the window, and so does what its frame shows */
 new ResizeObserver(() => {

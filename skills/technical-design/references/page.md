@@ -43,7 +43,8 @@ at the stop of the part it is about.
 
 A young page opens in Scan. Scroll is read on a phone too, the drawing above the text. `#scan/stop` or
 `#scroll/stop` sends a reader to one reading. In Scroll the address holds the stop
-being read, ready to copy. Once the drawing is mature, set `"opens": "scroll"`. Section ids are
+being read, ready to copy. A link to a point leaves it in
+sight. Once the drawing is mature, set `"opens": "scroll"`. Section ids are
 in plain software words (`#data`) and do not change once the link is shared. Where one must, `moved` in
 `design.json` leads the old address to the new: `{"old": "stop"}` or `{"old": "stop/point"}`. No mini map: no
 second, smaller copy of the drawing.

@@ -12,6 +12,8 @@ Nothing to change in a design. `page.html` differs, so build again, and so does 
   runs below. On a page that opens in Scan, a narrow window still does. `check --full` now looks at Scroll at 390 px as well, so it can
   fail on a design that passed before.
 - In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
+- A link or an address that leads to a point leaves it in sight: under the bar, and in Scroll just above the reading
+  line.
 - A divider between text and drawing that the reader can drag, kept in their browser.
 - A click on a part of the drawing goes to the nearest point about it.
 - `"moved"` in `design.json`: an old address leads to the new one.

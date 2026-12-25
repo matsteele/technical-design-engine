@@ -1,4 +1,8 @@
-section{scroll-margin-top:calc(var(--bar,44px) + 8px)}
+/* Where the target of an address comes to rest, so that the browser's own jump to it and the page's agree: under
+   the bar, and a point in Scroll just above the reading line, --read-at down what --above leaves of the window. */
+:root{--read-at:.4;--above:0px}
+section,#text li{scroll-margin-top:calc(var(--bar,44px) + 8px)}
+body.scroll #text li{scroll-margin-top:calc(var(--above) + (100vh - var(--above)) * var(--read-at) - 8px)}
 body.scroll #stage{top:var(--bar,48px);height:calc(100vh - var(--bar,48px) - 8px)}
 #groups{flex:1 1 200px;min-width:0;overflow-x:auto;scrollbar-width:thin}
 #groups button{flex:none;white-space:nowrap}
@@ -30,10 +34,11 @@ body.scroll #divider{display:block;position:sticky;top:var(--bar,48px);align-sel
   nav{gap:6px 10px;padding-left:8px;padding-right:8px}
   body.scroll nav{padding-left:8px}
   nav button{font-size:13px;padding:3px 7px}
+  body.scroll{--stage-high:42vh;--above:calc(var(--bar,44px) + var(--stage-high))}
   #groups{order:1;flex-basis:100%}
   body.scroll main{flex-direction:column;align-items:stretch}
-  body.scroll #stage{order:-1;width:100%;height:42vh;margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
+  body.scroll #stage{order:-1;width:100%;height:var(--stage-high);margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
   body.scroll #text{width:auto;padding:0 20px 60vh}
-  body.scroll section{min-height:40vh;scroll-margin-top:calc(var(--bar,44px) + 42vh + 8px)}
-  body.scroll #dots{top:calc(var(--bar,44px) + 42vh + 12px);max-height:calc(58vh - var(--bar,44px) - 24px)}
+  body.scroll section{min-height:40vh;scroll-margin-top:calc(var(--above) + 8px)}
+  body.scroll #dots{top:calc(var(--above) + 12px);max-height:calc(100vh - var(--above) - 24px)}
 }
