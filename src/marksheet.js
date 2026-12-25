@@ -1,7 +1,7 @@
 // `made/marks.svg`: every mark a design can name, each on the top face of a sheet, under its name.
 import { f0, f1 } from './fmt.js';
 import {
-  M, artStyle, drawMark, escape, pointList, topFace,
+  M, artStyle, drawBlockMark, drawMark, escape, pointList, topFace,
 } from './kit.js';
 import { STYLE } from './scene.js';
 
@@ -10,13 +10,15 @@ const [COLUMNS, ACROSS, DOWN] = [5, 184, 84];
 
 function sheet(name, primitives, i) {
   const [x, y] = [(i % COLUMNS) * ACROSS, Math.floor(i / COLUMNS) * DOWN];
-  const top = topFace({ x0: 0, x1: WIDE, y0: 0, y1: DEEP, z: HIGH });
+  const block = { x0: 0, x1: WIDE, y0: 0, y1: DEEP, z0: 0, z1: HIGH };
+  const top = topFace({ ...block, z: HIGH });
+  const art = primitives.front || primitives.side ? drawBlockMark(block, primitives) : drawMark(top, primitives);
   const [left, right] = [top.at(0, 0), top.at(1, 0)];
   const down = ([a, b]) => [a, b + HIGH * M];
   return `<g transform="translate(${f0(x)},${f0(y)})">`
     + `<polygon class="front" points="${pointList([left, right, down(right), down(left)])}"/>`
     + `<polygon class="top" points="${pointList([left, right, top.at(1, 1), top.at(0, 1)])}"/>`
-    + `${drawMark(top, primitives)}<text class="small" x="${f1(WIDE / 2)}" y="24">${escape(name)}</text></g>`;
+    + `${art}<text class="small" x="${f1(WIDE / 2)}" y="24">${escape(name)}</text></g>`;
 }
 
 export function markSheet(marks) {

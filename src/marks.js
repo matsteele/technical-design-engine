@@ -57,8 +57,10 @@ const NAME = /^[A-Za-z0-9_-]+$/;
 /** Each primitive: how many points it lists (at least), or how many numbers it takes. */
 export const PRIMITIVES = {
   line: { points: 2 }, poly: { points: 3 }, arrow: { points: 2 },
-  rect: { numbers: 4 }, box: { numbers: 5 }, dot: { numbers: 2 }, person: { numbers: 2 },
+  rect: { numbers: 4 }, box: { numbers: 5 }, dot: { numbers: 2 }, person: { numbers: 2 }, round: { numbers: 4 },
 };
+
+const SIDES = ['front', 'side']; // the faces of a block a mark may draw on besides its top
 
 const share = (value) => typeof value === 'number' && value >= 0 && value <= 1;
 const isPoint = (value) => Array.isArray(value) && (value.length === 2 || value.length === 3) && value.every(share);
@@ -95,12 +97,51 @@ export function allMarks(own) {
   if (own === undefined) return BUILT_IN;
   const fail = (message) => { throw new DesignError(`marks.json: ${message}`); };
   if (typeof own !== 'object' || own === null || Array.isArray(own)) fail('must be an object of marks');
-  for (const [name, entries] of Object.entries(own)) {
+  const read = Object.entries(own).map(([name, entry]) => {
     if (!NAME.test(name)) fail(`the name '${name}' may hold only letters, digits, _ and -`);
     if (Object.hasOwn(BUILT_IN, name)) fail(`'${name}' is a built-in mark`);
-    if (!Array.isArray(entries) || !entries.length) fail(`'${name}' must be a list of primitives`);
-    const fault = entries.map(primitiveFault).find(Boolean);
-    if (fault) fail(`'${name}': ${fault}`);
+    return [name, ownMark(entry, (message) => fail(`'${name}'${message.startsWith(':') ? '' : ' '}${message}`))];
+  });
+  return { ...BUILT_IN, ...Object.fromEntries(read) };
+}
+
+/**
+ * One mark of marks.json: a list of primitives, drawn on a top face, or `{top, front, side}` for a mark that goes
+ * round a block. A mark is its top's list, which carries the lists of its other faces.
+ */
+function ownMark(entry, fail) {
+  const block = typeof entry === 'object' && entry !== null && !Array.isArray(entry);
+  if (block && Object.keys(entry).some((key) => !['top', ...SIDES].includes(key))) {
+    fail(`may name only the faces top, ${SIDES.join(' and ')}`);
   }
-  return { ...BUILT_IN, ...own };
+  const faces = block ? ['top', ...SIDES.filter((face) => entry[face] !== undefined)] : [null];
+  const lists = faces.map((face) => (face ? entry[face] : entry));
+  if (lists.some((list) => !Array.isArray(list) || !list.length)) fail('must be a list of primitives');
+  const fault = lists.flat(1).map(primitiveFault).find(Boolean);
+  if (fault) fail(`: ${fault}`);
+  return Object.assign([...lists[0]], Object.fromEntries(faces.slice(1).map((face) => [face, entry[face]])));
+}
+
+/** The first of a mark, or of a list of marks, that there is not; undefined when all are there. */
+export function wrongMark(marks, value) {
+  const names = Array.isArray(value) ? value : [value];
+  if (!names.length) return '[]';
+  return names.find((name) => typeof name !== 'string' || !Object.hasOwn(marks, name));
+}
+
+/**
+ * The one name under which a mark, or a list of marks drawn one over the other, is drawn. A list's drawing is
+ * added to `marks`, which must be the caller's own.
+ */
+export function joinMarks(marks, value) {
+  if (!Array.isArray(value) || value.length === 1) return String(value);
+  const parts = value.map((name) => marks[name]);
+  const joined = parts.flat(1);
+  for (const face of SIDES) {
+    const drawn = parts.flatMap((mark) => mark[face] ?? []);
+    if (drawn.length) joined[face] = drawn;
+  }
+  const name = value.join('+');
+  marks[name] = joined;
+  return name;
 }

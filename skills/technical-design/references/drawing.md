@@ -103,7 +103,7 @@ In `scene.json`, beside `parts`:
   point with `"about": ["jobs.today"]`. With no item lit, all stand open.
 - `mark`, on a part or an item, is a built-in (`list`, `table`, `tick`) or the project's own,
   from `marks.json`. In a mark, `expected` draws what is projected, planned, empty or taken away, and `wash` a
-  range or case over a thing.
+  range or case over a thing. `mark` may be a list, drawn one over the other.
 - The README and `sample/` have the rest: returns, forks, sheets inside an item, every mark, the
   limits.
 

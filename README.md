@@ -167,14 +167,20 @@ towards its far edge, and a third number up.
 
     {"spokes": [["poly", [[0.2, 0.3], [0.8, 0.2], [0.86, 0.66]], "soft"], ["dot", 0.5, 0.5],
                 ["line", [[0.5, 0.14], [0.44, 0.84]], "thin"], ["rect", 0.1, 0.2, 0.4, 0.8],
-                ["box", 0.6, 0.3, 0.7, 0.5, 0.3], ["person", 0.9, 0.8], ["arrow", [[0.4, 0.5], [0.6, 0.5]], "bold"]]}
+                ["box", 0.6, 0.3, 0.7, 0.5, 0.3], ["person", 0.9, 0.8], ["arrow", [[0.4, 0.5], [0.6, 0.5]], "bold"],
+                ["round", 0.3, 0.6, 0.03, 0.4]]}
 
-The seven primitives are `line`, `poly`, `rect`, `dot`, `box`, `person` and `arrow`. Trailing words set a tone
+The eight primitives are `line`, `poly`, `rect`, `dot`, `box`, `person`, `arrow` and `round`, a small upright
+cylinder given by its middle, its radius as a share of the width and its height. Trailing words set a tone
 (`paper`, `soft`, `shade`, `ink`, or the see-through `wash`) and a weight (`hair`, `thin`, `bold`). A dot may also
 be `small`. There is no free dash, because a dash on an outline means "not started". For what is projected,
 planned, empty or taken away, write `expected` on a `line`, `poly` or `rect`: a short fine dash in the mark's own
 colour. It is a word of a mark only.
 A colour, a screen coordinate, text, or the name of a built-in mark is an error.
+
+`"mark": ["list", "tick"]` draws several, one over the other. A mark that goes round a block is written as
+`{"top": [...], "front": [...], "side": [...]}`, `front` and `side` optional, each a list in shares of its face;
+where only the top is drawn, its list is used.
 
 **Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
 part stays a box, or you draw the view by hand.

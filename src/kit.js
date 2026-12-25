@@ -108,11 +108,19 @@ export const frontFace = ({ x0, x1, y, z0, z1 }, to = project) => ({
   wide: x1 - x0, deep: z1 - z0, at: (u, v, h = 0) => to(x0 + u * (x1 - x0), y - h * (z1 - z0), z0 + v * (z1 - z0)),
 });
 
-/** The middle of a face, where a mark goes. */
-function middleOf(face) {
-  const share = Math.min(1, (MARK_ASPECT * face.deep) / face.wide);
-  return (u, v, h) => face.at((1 - share) / 2 + u * share, v, h);
+/** The right side of a box: u back along it, v up it, h out of it to the right. */
+export const sideFace = ({ x1, y0, y1, z0, z1 }, to = project) => ({
+  wide: y1 - y0, deep: z1 - z0, at: (u, v, h = 0) => to(x1 + h * (z1 - z0), y0 + u * (y1 - y0), z0 + v * (z1 - z0)),
+});
+
+/** The stretch of a face `share` of it wide, in its middle: what a mark is drawn on. It keeps its size. */
+function stretch(face, share = 1) {
+  const at = (u, v, h) => face.at((1 - share) / 2 + u * share, v, h);
+  return Object.assign(at, { wide: face.wide * share, deep: face.deep });
 }
+
+/** The middle of a face, where a mark goes. */
+const middleOf = (face) => stretch(face, Math.min(1, (MARK_ASPECT * face.deep) / face.wide));
 
 const attrs = (words) => (words.length ? ` class="${words.join(' ')}"` : '');
 const polygon = (points, words) => `<polygon${attrs(words)} points="${pointList(points)}"/>`;
@@ -138,6 +146,31 @@ function smallBox(at, [u0, v0, u1, v1, h], words) {
   return faces.map((points) => polygon(points, toned)).join('');
 }
 
+const ROUND_STEPS = 12;
+const ROUND_RINGS = [0.62, 0.3]; // of its height
+const TURNS = 48; // how finely the two sides of a round thing are looked for
+
+/**
+ * A small upright cylinder: its wall, two rings round it and its lid. r is a share of the width, h of the depth.
+ * The same elements with the same counts of points in every projection.
+ */
+function round(at, [u, v, r, h], words) {
+  const deep = (r * at.wide) / at.deep;
+  const on = (angle, level) => at(u + r * Math.cos(angle), v + deep * Math.sin(angle), level);
+  const angles = Array.from({ length: TURNS }, (_, i) => (i * 2 * Math.PI) / TURNS);
+  const across = angles.map((angle) => on(angle, h)[0]);
+  const from = angles[across.indexOf(Math.min(...across))];
+  const to = angles[across.indexOf(Math.max(...across))];
+  // Of the two ways from one side to the other, the one nearer the reader is the lower one on the screen.
+  const one = (to - from + 2 * Math.PI) % (2 * Math.PI);
+  const way = [one, one - 2 * Math.PI].sort((a, b) => on(from + b / 2, h)[1] - on(from + a / 2, h)[1])[0];
+  const arc = (level) => Array.from({ length: ROUND_STEPS + 1 }, (_, i) => on(from + (way * i) / ROUND_STEPS, level));
+  const toned = words.some((word) => !['hair', 'thin', 'bold'].includes(word)) ? words : [...words, 'paper'];
+  return polygon([...arc(0), ...arc(h).reverse()], toned)
+    + ROUND_RINGS.map((share) => polyline(arc(h * share), ['thin'])).join('')
+    + polygon(angles.filter((_, i) => i % 4 === 0).map((angle) => on(angle, h)), toned);
+}
+
 /** One primitive of a mark as SVG, on a face. */
 const DRAW = {
   line: (at, [points], words) => polyline(points.map((p) => at(...p)), words),
@@ -148,6 +181,7 @@ const DRAW = {
   },
   rect: (at, [u0, v0, u1, v1], words) => polygon([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], words),
   box: smallBox,
+  round,
   dot: (at, [u, v], words) => {
     const [x, y] = at(u, v);
     const radius = words.includes('small') ? SMALL_DOT : DOT;
@@ -162,9 +196,19 @@ const DRAW = {
 
 const taken = (kind) => (PRIMITIVES[kind].points ? 1 : PRIMITIVES[kind].numbers);
 
+const drawn = (at, primitives) => primitives
+  .map(([kind, ...rest]) => DRAW[kind](at, rest.slice(0, taken(kind)), rest.slice(taken(kind)))).join('');
+
 /** A mark drawn in the middle of a face. */
-export function drawMark(face, primitives) {
-  const at = middleOf(face);
-  const body = primitives.map(([kind, ...rest]) => DRAW[kind](at, rest.slice(0, taken(kind)), rest.slice(taken(kind))));
-  return `<g class="art">${body.join('')}</g>`;
+export const drawMark = (face, primitives) => `<g class="art">${drawn(middleOf(face), primitives)}</g>`;
+
+/**
+ * A mark on the whole of a block's faces: its right side, its top and its front, each with the list the mark
+ * has for it. `block` is {x0, x1, y0, y1, z0, z1}, `to` the projection.
+ */
+export function drawBlockMark(block, mark, to = project) {
+  const top = topFace({ ...block, z: block.z1 }, to);
+  const front = frontFace({ ...block, y: block.y0 }, to);
+  const faces = [[sideFace(block, to), mark.side], [top, mark], [front, mark.front]];
+  return `<g class="art">${faces.map(([face, list]) => (list ? drawn(stretch(face), list) : '')).join('')}</g>`;
 }

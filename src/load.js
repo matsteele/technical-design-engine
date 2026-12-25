@@ -1,6 +1,6 @@
 // A scene in, checked and filled in: its keys, ids and references, and what each process and person is to the parts.
 import { DesignError } from './config.js';
-import { BUILT_IN } from './marks.js';
+import { BUILT_IN, joinMarks, wrongMark } from './marks.js';
 import { homeWarnings, listed, resolveRoles } from './roles.js';
 import { loadViews } from './viewmodel.js';
 
@@ -16,7 +16,8 @@ const TOKEN = /^[A-Za-z0-9_.-]+$/;
 const die = (message) => { throw new DesignError(`scene: ${message}`); };
 
 /** Check a parsed scene and fill in names. Returns a copy; warnings go into `warnings`. */
-export function loadScene(source, warnings = [], marks = BUILT_IN) {
+export function loadScene(source, warnings = [], library = BUILT_IN) {
+  const marks = { ...library }; // lists of marks are added to it
   checkKeys(source, KEYS.scene, 'the scene');
   const scene = structuredClone(source);
   const parts = scene.parts ?? [];
@@ -62,10 +63,13 @@ function checkItem(item, ids) {
   ids.add(item.id);
 }
 
-function checkMark({ id, mark, place }, marks) {
+function checkMark(part, marks) {
+  const { id, mark, place } = part;
   if (mark === undefined) return;
-  if (!Object.hasOwn(marks, mark)) die(`'${id}' has the mark '${mark}', which is neither built in nor in marks.json`);
+  const wrong = wrongMark(marks, mark);
+  if (wrong !== undefined) die(`'${id}' has the mark '${wrong}', which is neither built in nor in marks.json`);
   if (place === 'front') die(`'${id}' is a person, who carries no mark`);
+  part.mark = joinMarks(marks, mark);
 }
 
 function checkReferences({ parts, processes, flows, focus }, ids) {
