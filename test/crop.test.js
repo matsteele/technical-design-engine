@@ -121,3 +121,17 @@ test('the key shows whole or not at all, at every stop', { skip }, () => withChr
     assert.ok(new Set(key).size === 1 && !key.includes('cut'), `${id}: ${key}`);
   }
 }));
+
+test('a page without scripts shows the drawing, and no button that does nothing', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'));
+  assert.equal(run(['build', folder]).status, 0);
+  const page = await newPage({ width: 390, height: 844 });
+  await page.call('Emulation.setScriptExecutionDisabled', { value: true });
+  await page.goto(join(folder, 'page.html'));
+  const { result } = await page.call('Runtime.evaluate', { returnByValue: true, expression: `[
+    document.querySelector('#drawing > svg').getBoundingClientRect().width,
+    document.querySelector('nav').checkVisibility(), document.documentElement.scrollWidth <= innerWidth]` });
+  const [wide, bar, fits] = result.value;
+  assert.ok(wide > 300, `the drawing is ${wide} px wide`);
+  assert.deepEqual([bar, fits], [false, true]);
+}));

@@ -94,3 +94,8 @@ body.scroll #divider{display:block;position:sticky;top:var(--bar,48px);align-sel
   body.scroll #dots{top:calc(var(--above) + 12px);max-height:calc(100vh - var(--above) - 24px)}
 }
 </style>
+<style>
+nav{display:none}
+#drawing[hidden]{display:block!important;padding:0 20px 40px}
+#drawing svg{display:block;width:100%;max-width:1200px;height:auto;margin:0 auto}
+</style>
