@@ -6,6 +6,8 @@ Each version says what a design must change to move up to it.
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
 
+- The turning view's still picture: gaps only as wide as a verb needs, the floor 24 past what stands on it,
+  a verb within 12 of its line, and outside systems drawn fainter, shut or lit.
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
 - Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text
