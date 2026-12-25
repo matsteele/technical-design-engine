@@ -920,16 +920,25 @@ export function keyed(scene, shown, shapes, flat) {
 export const keyArt = (marks) => marks
   .map(([, primitives]) => drawMark(frontFace({ x0: 0, x1: 22, y: 0, z0: 0, z1: 14 }), primitives)).join('');
 
-/** The marks in use, after the states on the key's line: each one's picture, then its name. Returns {svg, end}. */
-function markKey(marks, from, y) {
-  let x = from;
+const KEY_ROW = 20;
+const KEY_WIDE = 900; // a narrower drawing still has a key this wide
+
+/**
+ * The marks in use, after the states on the key's line: each one's picture, then its name. Past `right` they go on
+ * a next line from `left`, so that many marks do not widen the drawing. Returns {svg, end, low}.
+ */
+function markKey(marks, from, top, { left, right }) {
+  let [x, y, end] = [from, top, from];
   const svg = marks.map(([name, primitives]) => {
+    const long = 27 + width(name, 12, false);
+    if (x > left && x + long > right) [x, y] = [left, y + KEY_ROW];
     const face = frontFace({ x0: x, x1: x + 22, y: 0, z0: -(y + 7), z1: -(y - 7) });
     const entry = `<g class="key">${drawMark(face, primitives)}<text class="band" x="${f0(x + 27)}" y="${f0(y)}">${escape(name)}</text></g>`;
-    x += 27 + width(name, 12, false) + 16;
+    end = Math.max(end, x + long);
+    x += long + 16;
     return entry;
   });
-  return { svg, end: x - 16 };
+  return { svg, end, low: y };
 }
 
 // What a part, an opened view and the turning view write for work in progress: a ring, made a half disc here.
@@ -968,10 +977,10 @@ export function frame({ flat, step, shown, states, marks, shapes, every, below, 
   if (words.length || marks.length) {
     y1 += 26;
     const said = stateKey(words.length ? [['exists', 'Solid: exists.'], ...words] : [], x0, y1);
-    const pictured = markKey(marks, words.length ? said.end + 24 : x0, y1);
+    const pictured = markKey(marks, words.length ? said.end + 24 : x0, y1, { left: x0, right: Math.max(x1, x0 + KEY_WIDE) });
     bands.push(...said.svg, ...pictured.svg);
     x1 = Math.max(x1, said.end, marks.length ? pictured.end : x0);
-    y1 += 8;
+    y1 = pictured.low + 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
   return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look}` : ''}"${composed ? ' data-composition="lid"' : ''}${given ? ' data-placed=""' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `

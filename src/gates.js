@@ -11,6 +11,7 @@ export const GATE = {
   open: { wide: 52, high: 64, step: 38, lift: 118 },
   thick: 2,
   lead: 28, // of the lifted line, before the first gate and past the last
+  lower: [96, 76, 60], // and the lifts tried where the first would cover a part
   stem: 16, // from the highest gate to the lowest name
   row: 18, // from one name to the next above it
 };
@@ -103,7 +104,7 @@ function stem(item, foot, y, shown, cls) {
  */
 export function gatesPicture(view, path, pose, context) {
   const open = pose === 'open';
-  const size = open ? GATE.open : GATE.shut;
+  const size = open ? { ...GATE.open, lift: context.lift ?? GATE.open.lift } : GATE.shut;
   const place = middleOf(path);
   const P = frameOf(place, context.project);
   const count = view.items.length;

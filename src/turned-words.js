@@ -70,6 +70,21 @@ function alongPath(paths, text) {
       .map(([dx, dy]) => ({ stretch, share, dx, dy }))))));
 }
 
+/** Places just past the gates shut on this line, under them and over them: where its word may find room. */
+function pastGates(pictures, host) {
+  const found = pictures[0].model.shut.find(({ flow }) => flow === host.key);
+  if (!found) return [];
+  const path = pictures[0].model.hosts.get(host.key).path;
+  const xs = found.outline.map(([x]) => x);
+  const ys = found.outline.map(([, y]) => y);
+  const middle = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const lies = (stretch) => distance([...middle, ...middle], path.slice(stretch, stretch + 2));
+  const stretch = path.slice(1).map((_, i) => i).sort((a, b) => lies(a) - lies(b))[0];
+  const [x, y] = placeOf(path, { stretch, share: 0.5, dx: 0, dy: 0 });
+  return [Math.max(...ys) + HIGH / 2 + 3, Math.min(...ys) - HIGH / 2 - 3].flatMap((at) => (
+    [0, -24, 24].map((across) => ({ stretch, share: 0.5, dx: middle[0] + across - x, dy: at - y }))));
+}
+
 /** A plate's note: left of its end, then a step above or below that, then further out. */
 function byEnd(text) {
   const half = width(text, SIZE, false) / 2 + 2;
@@ -80,18 +95,29 @@ function byEnd(text) {
 const edgesOf = (points) => points.map((p, i) => [p, points[(i + 1) % points.length]]);
 
 /** How much a rectangle meets: lines through it, names and words under it, boxes over it or cut by it. */
-function faults(rect, { model }, order, words) {
+function faults(rect, { model }, order, words, edge) {
   const quad = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]];
   // The floor's edge is better not crossed, but a word may lie over it. A flow is a pipe, so its stroke is as wide
   // as one; the floor's edges and the open ground's are thin.
   const [x0, y0, x1, y1] = [rect[0] - TUBE, rect[1] - TUBE, rect[2] + TUBE, rect[3] + TUBE];
   const wider = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   const crossed = model.strokes.filter((stroke) => meets(stroke.points, stroke.from && !stroke.thin ? wider : quad))
-    .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? 0.25 : 1), 0);
+    .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? edge : 1), 0);
   const named = model.names.filter((name) => meets(name.points, quad)).length;
   const covered = model.solids.filter((solid) => (solid.order > order ? meets(quad, solid.points)
     : edgesOf(solid.points).some((edge) => meets(edge, quad)))).length;
   return 2 * (crossed + named + covered) + 3 * words.filter((other) => overlap(other, rect)).length;
+}
+
+/**
+ * What shut gates add to a word's faults: more than standing a little further from its line, which the word of the
+ * gates' own flow may have to. That word must then not land on a name instead.
+ */
+function onGates([x0, y0, x1, y1], { model }, host) {
+  const quad = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const gates = model.shut.filter(({ outline }) => meets(quad, outline)).length;
+  const own = model.shut.some(({ flow }) => flow === host.key);
+  return 10 * gates + (own ? 10 * model.names.filter((name) => meets(name.points, quad)).length : 0);
 }
 
 /** How far a rectangle is from the nearest point of a path. */
@@ -101,7 +127,7 @@ function distance([x0, y0, x1, y1], path) {
 }
 
 /** The first candidate clear in every view and nearest its own line there; else the clearest. */
-function choose(candidates, host, pictures, taken) {
+function choose(candidates, host, pictures, taken, gated) {
   let best;
   let least = Infinity;
   for (const candidate of candidates) {
@@ -109,7 +135,8 @@ function choose(candidates, host, pictures, taken) {
     for (const [k, picture] of pictures.entries()) {
       const { order, path } = picture.model.hosts.get(host.key);
       const rect = wordRect(host.text, placeOf(path, candidate));
-      score += faults(rect, picture, order, taken[k]);
+      // The word of the open ground names what is inside it: the floor's black edge must not run through it.
+      score += faults(rect, picture, order, taken[k], host.key.label ? 1 : 0.25) + (gated ? onGates(rect, picture, host) : 0);
       if (score >= least) break;
       const own = distance(rect, path);
       const nearer = [...picture.model.hosts.values()].some((other) => other.line && other.path !== path
@@ -136,7 +163,10 @@ export function wordsOf(stage) {
     if (!text) continue;
     const paths = pictures.map((picture) => picture.model.hosts.get(key).path);
     const candidates = kind === 'end' ? byEnd(text) : alongPath(paths, text);
-    const found = choose(candidates, { key, text, line }, pictures, taken);
+    const host = { key, text, line };
+    const past = pastGates(pictures, host); // the word of a line with gates stands just under or over them
+    // Gates take no room: whether the word has a place, which may move the layout, is asked without them.
+    const found = { ...choose(past.length ? past : candidates, host, pictures, taken, true), clear: choose(candidates, host, pictures, taken, false).clear };
     if (!found.clear) {
       warnings.push(`no clear place for '${text}'`);
       short.add(key);

@@ -40,6 +40,16 @@ function seenArea(svg, [x, y, width, height]) {
   return {left: x - (wide - width) / 2, right: x + (width + wide) / 2, top: y - (tall - height) / 2, bottom: y + (height + tall) / 2};
 }
 
+/* A phone's window holds only what the stop's `narrow` lists, where it has one */
+function ownFrame(stop) {
+  return stop.narrow?.length && matchMedia("(max-width:767px)").matches;
+}
+
+/* The parts a stop lights: by their own id, as the ends of a lit line `from>to`, or as the part of a lit file */
+function litParts(stop) {
+  return (stop.lit || []).flatMap(id => id.includes(">") ? id.split(">") : [id.replace(/\.file$/, "")]);
+}
+
 /* The parts a name is about: the groups it stands in, or for a line's word the ends of its line */
 function aboutIds(text) {
   const line = text.closest("[data-from], [data-ends]");         // data-ends: a hand drawing's way, as before
@@ -54,7 +64,8 @@ function aboutIds(text) {
 function stopIds(svg, stop) {
   const view = Array.isArray(stop.view) ? stop.view : [], open = stop.open || [];
   const opened = open.map(name => svg.querySelector(`g[data-open="${name}"]`)?.dataset.part);
-  return new Set([...view, ...(stop.lit || []), ...(stop.lift || []), ...open, ...opened].filter(Boolean));
+  const shown = ownFrame(stop) ? stop.narrow : [...view, ...(stop.lit || [])];
+  return new Set([...shown, ...(stop.lift || []), ...open, ...opened].filter(Boolean));
 }
 
 /* Does any corner of the letters of a name fall outside `seen`? Both are in the drawing's own units. */
@@ -92,13 +103,14 @@ function dataBox(group) {
 /* The parts to leave out: each one that is not lit and that the view crosses or whose name the frame would
    cut, and a lit one the narrow frame cuts. A base keeps its slab and loses only its name. A process's plate
    over an opened part is in its way however short the view: the plate and the view are not shown together. */
-function partsAway(svg, kept, views, crossed, seen) {
+function partsAway(svg, kept, stays, views, crossed, seen) {
   const gone = new Set();
   for (const part of svg.querySelectorAll("g[data-part]:not([data-open])")) {
     const id = part.dataset.part, names = [...part.querySelectorAll("text")];
     const cut = names.some(t => !holds(seen, areaOf(svg, t)));
     if (views.has(id) || (kept.has(id) && !cut)) continue;
-    if (part.classList.contains("slab")) names.filter(t => cut || crossed(areaOf(svg, t))).forEach(t => t.classList.add("cropped"));
+    if (stays.has(id)) names.filter(t => cut || crossed(areaOf(svg, t))).forEach(t => t.classList.add("cropped"));
+    else if (part.classList.contains("slab")) names.filter(t => cut || crossed(areaOf(svg, t))).forEach(t => t.classList.add("cropped"));
     else if (cut || crossed(dataBox(part)) || (part.dataset.uses || "").split(" ").some(used => views.has(used))) {
       part.classList.add("away");
       gone.add(id);
@@ -128,13 +140,14 @@ function clearAround(svg, stop, seen) {
   const sheets = open.flatMap(view => [...view.querySelectorAll("g.item")])
     .filter(g => g.getBoundingClientRect().width).map(g => areaOf(svg, g));
   const crossed = area => sheets.some(sheet => crossing(sheet, area));
-  const views = new Set(open.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean))), kept = new Set(stop.lit || []);
-  const gone = partsAway(svg, kept, views, crossed, seen);
+  const views = new Set(open.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean))), kept = new Set([...(stop.lit || []), ...litParts(stop)]);
+  const gone = partsAway(svg, kept, new Set(stop.keep || []), views, crossed, seen);
   const names = open.flatMap(view => [...view.querySelectorAll("text")])
     .filter(t => t.getBoundingClientRect().width).map(t => areaOf(svg, t));
   for (const line of svg.querySelectorAll("[data-from]")) {
     const to = (line.dataset.to || "").split(" ").filter(Boolean);
-    const struck = ![line.dataset.from, ...to].some(id => kept.has(id)) && runsThrough(line, names);
+    const lit = [line.dataset.from, ...to, ...to.map(end => `${line.dataset.from}>${end}`)].some(id => kept.has(id));
+    const struck = !lit && runsThrough(line, names);
     if (struck || gone.has(line.dataset.from) || (to.length && to.every(id => gone.has(id)))) line.classList.add("away");
   }
   for (const text of svg.querySelectorAll("text")) {
@@ -231,7 +244,7 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
     .concat([...others, ...(others.length ? own : [])].map(id => box(`g[id="part-${id}"]`)).filter(Boolean));
   const partOf = name => drawing.querySelector(`g[id="open-${name}"][data-made]`)?.dataset.part;
   const sharing = stops.filter(s => (s.open || []).some(name => own.includes(partOf(name))));
-  const lit = sharing.flatMap(s => s.lit || []).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);
+  const lit = sharing.flatMap(litParts).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);
   const scale = ([, , w, h]) => Math.min(wide / w, tall / h);
   const all = frameRound(views.concat(lit), margin);
   const alone = lit.length > 0 && scale(all) * smallest < least;
@@ -252,6 +265,7 @@ function stopFrame(drawing, stop, stops, home, room, narrow, high) {
 
 function restFrame(drawing, stop, stops, home, room, narrow) {
   if (stop.box) return {frame: stop.box, alone: false};
+  if (narrow && stop.narrow?.length) return {frame: narrowFrame(drawing, stop.narrow), alone: false};
   const made = madeFrame(drawing, stop, stops, room, narrow);
   if (made) return made;
   const view = !stop.view || stop.view === "all" ? [] : stop.view;
@@ -260,6 +274,12 @@ function restFrame(drawing, stop, stops, home, room, narrow) {
     .concat((stop.open || []).map(id => box(`g[id="open-${id}"]`))).filter(Boolean);
   if (!boxes.length || stop.view === "all" || !stop.view) return {frame: home, alone: false};
   return {frame: frameRound(boxes, 30, home), alone: false};
+}
+
+/* A phone's own frame: round the views and parts the stop's `narrow` lists, the opened view where both bear the id */
+function narrowFrame(drawing, ids) {
+  const box = selector => drawing.querySelector(selector)?.dataset.box.split(/[\s,]+/).map(Number);
+  return frameRound(ids.map(id => box(`g[id="open-${id}"]`) ?? box(`g[id="part-${id}"]`)).filter(Boolean), 16);
 }
 
 /* The frame round some boxes; with `whole`, never so close that context is lost */
@@ -274,7 +294,8 @@ function cropNames(svg, stop, frame, whole) {
   if (!svg.getBoundingClientRect().width) return;               // not on show: asked again when it is
   const seen = seenArea(svg, frame), shown = stopIds(svg, stop), closer = !holdsAll(frame, whole);
   for (const text of svg.querySelectorAll("text")) {
-    text.classList.toggle("cropped", closer && !aboutIds(text).some(id => shown.has(id)) && crosses(svg, text, seen));
+    const held = ownFrame(stop) && text.closest("[data-from]"); // a phone's own frame may hold one end of a line
+    text.classList.toggle("cropped", closer && (held || !aboutIds(text).some(id => shown.has(id))) && crosses(svg, text, seen));
   }
   clearAround(svg, stop, seen);
   liftAway(svg, stop);

@@ -23,7 +23,18 @@ New:
 
 - Under 768 px an opened view leaves out the names of what a stop does not light, and no name of it is drawn under
   9 px.
-- A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened.
+- A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened,
+  less high where they would stand on a part.
+- Fixed: the word of a flow with gates stands just under or over them, and no word lies on shut gates.
+- Fixed: the open ground's word keeps off the floor's black edge.
+- Fixed: the key under the drawing goes on to further lines, where many marks in use made the drawing very wide
+  and the building tiny in it.
+- Fixed: in Scroll the stop dots stood across the bar at the top while the page's head was still in view.
+- `check --full` waits longer on a page of many stops: it used to give up at 30 seconds and fail every browser check.
+- A stop's picture may say `keep` (parts that stay beside an opened view) and `narrow` (what a phone's frame
+  holds). `lit` and `view` take a line's name, `from>to`. Under an opened view the ends of a lit line and the part
+  of a lit file stay in the picture.
+- Fixed: a part whose view came apart at one stop stayed hidden at a next stop that opened it `"part": "shut"`. A process may carry its own `mark`.
 - A `steps` view may take `"lay": "board"`: small piles on one lifted board, with a fork for `beside`.
 - A view may take `"form": "boards"`: upright boards on a shelf that turns to face the reader, for states that are
   compared, with `out` and `gap` on an item. They come out of their part, spread, and turn with the building.
@@ -93,8 +104,8 @@ New:
   ring, and what stands round the subject of a stop fades.
 - Under the perspective `layers` and `steps` are a stack: a box comes apart in place, a process or a base about its
   name. New words: `"part": "shut"` on a view, `gap` in `layout.VIEW`, `keeps` and `beside` in `layers` too.
-- A stop may light a sheet inside an item as `view.item.sheet`; `"lit_mark"` on an item; an item may hold five
-  sheets (it was four), with or without the perspective.
+- A stop may light a sheet inside an item as `view.item.sheet`; `"lit_mark"` on an item; an item may hold six
+  sheets (it was four), with or without the perspective. An opened view under the perspective may be 500 units wide.
 - `links` on a view under the perspective: `from`/`to` with `fan`, `gather` and `tie`, `through`, `leaves`,
   `around` with `thick`, `case` and `row`, and `enlarge`; an `id` shows a link at one stop. Six to a view.
 - `must_keep` in `design.json`: sections and questions that must go on existing unless `moved` names them. `require`:

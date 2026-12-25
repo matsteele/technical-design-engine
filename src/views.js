@@ -9,7 +9,7 @@ import { BOARDS_LIMITS, LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
 import { boardsPicture } from './drawn-boards.js';
 import { layPicture } from './drawn-lay.js';
-import { gatesPicture } from './gates.js';
+import { GATE, gatesPicture } from './gates.js';
 import { stackPictures } from './drawn-stack.js';
 
 const NAME_GAP = 16; // from the widest sheet to the column of names
@@ -345,9 +345,16 @@ export function drawGates(view, route, options) {
   const [part, other] = view.of.split('>');
   // Shut, they stand where the camera has them: at the drawing's strength (`out`), then settled (`row`).
   const at = { shut: 1, out: 1, row: 0, open: 0 };
-  return posedView(view, { of: part, with: other }, options, BOARDS_LIMITS, (pose, lit) => gatesPicture(view, route.way(at[pose]), pose, {
-    project: (x, y, z) => options.camera.at(x, y, z, at[pose]), marks: options.marks, lit,
-  }));
+  const picture = (lift) => (pose, lit) => gatesPicture(view, route.way(at[pose]), pose, {
+    project: (x, y, z) => options.camera.at(x, y, z, at[pose]), marks: options.marks, lit, lift,
+  });
+  // As high as the live picture has them, or lower where that would stand on a part.
+  const clear = (lift) => {
+    const points = litSets(options.sets).flatMap(([, lit]) => picture(lift)('open', lit).points);
+    return !options.avoid.some(([, shape]) => hits(bounds(points), shape));
+  };
+  const lift = [GATE.open.lift, ...GATE.lower].find(clear);
+  return posedView(view, { of: part, with: other }, options, BOARDS_LIMITS, picture(lift));
 }
 
 /**

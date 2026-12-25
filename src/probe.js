@@ -83,11 +83,24 @@ export function installProbe(messages) {
     // A part that comes apart is the view: it is hidden while the view is open.
     for (const { made, part, apart } of opened) if (made && !apart && !partShows(part, () => true)) missing.push(part);
     const alone = svg.hasAttribute('data-alone'); // the frame keeps to the view and its part
+    const held = innerWidth < NARROW_BELOW && stop.narrow; // a phone's own frame holds only what it lists
     for (const id of stop.lit || []) {
+      const file = svg.querySelector(`[data-file="${id}"]`);
+      if (file) {
+        if (!held && !onShow(file)) missing.push(id);
+        continue;
+      }
+      const gates = svg.querySelector(`g[data-gates="${id}"]`);
+      if (id.includes('>') || gates) { // a line, or gates shut on one: on show wherever the frame holds its building
+        const [from, to] = id.split('>');
+        const drawn = gates ? [gates] : $$(`[data-from="${from}"]`, svg).filter((line) => line.dataset.to?.split(' ').includes(to));
+        if (!alone && !held && !drawn.some((line) => onShow(line) && overlaps(line.getBoundingClientRect(), frame))) missing.push(id);
+        continue;
+      }
       const item = $$(`g[data-item="${id}"], g[data-key="${id}"]`, svg);
       if (item.length) { // a sheet of a view, or a link of one
         if (!item.some((g) => (g.classList.contains('lit-item') || g.classList.contains('linked')) && inFrame(g, frame))) missing.push(id);
-      } else if (!alone && !opened.some((o) => (!o.made || o.apart) && o.part === id)) {
+      } else if (!alone && (!held || held.includes(id)) && !opened.some((o) => (!o.made || o.apart) && o.part === id)) {
         if (!partShows(id, (g) => g.classList.contains('lit'))) missing.push(id);
       }
     }

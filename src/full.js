@@ -23,7 +23,10 @@ export const MESSAGES = {
   unfinished: 'the page script did not finish',
 };
 export const BROWSER_CHECKS = ['cut', 'overlap', 'sideways', 'stops', 'hover', 'console', 'names', 'motion'];
-const NAMES_AT = [1440, 390]; // the windows the names of opened views are measured in
+const NAMES_AT = [1440, 390];
+// Scroll walks every stop and waits for the stage to rest, so a long page is given longer to answer.
+const PROBE_LEAST = 30_000;
+const PROBE_PER_STOP = 6_000; // the windows the names of opened views are measured in
 const NOUNS = {
   cut: 'names', overlap: 'names', sideways: 'readings', stops: 'pictures', hover: 'hovers', console: 'loads', names: 'names', motion: 'marks',
 };
@@ -78,7 +81,7 @@ async function lookAt(newPage, path, [width, height], reducedMotion, into) {
   await page.evaluate(`(${installProbe})(${JSON.stringify(MESSAGES)})`);
   let found;
   try {
-    found = await page.evaluate(`probe.run(${width})`);
+    found = await page.evaluate(`probe.run(${width})`, PROBE_PER_STOP * into.stops + PROBE_LEAST);
   } catch (error) {
     found = { unfinished: `${MESSAGES.unfinished} (${error.message})` };
   }
@@ -99,6 +102,7 @@ export async function checkPage(html, { windows = WINDOWS, chrome = findChrome()
   const path = join(folder, 'page.html');
   writeFileSync(path, html);
   const into = collector();
+  into.stops = html.split(' data-picture="').length - 1;
   try {
     await withChrome(async (newPage) => {
       for (const reducedMotion of [false, true]) {

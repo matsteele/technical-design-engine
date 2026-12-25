@@ -192,7 +192,8 @@ function dropLeaving(state) {
   for (const view of state.leaving) {
     view.style.display = "none";
     const part = partOf(state.svg, view);
-    if (part && !views(state.svg).some(other => other.dataset.part === view.dataset.part)) part.style.visibility = "";
+    const stands = other => other.dataset.part === view.dataset.part && other.hasAttribute("data-apart");
+    if (part && !views(state.svg).some(stands)) part.style.visibility = "";
   }
   state.leaving = [];
 }

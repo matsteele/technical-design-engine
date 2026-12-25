@@ -112,7 +112,7 @@ In `scene.json`, beside `parts`:
   part, under the perspective: four at most. An item may say `out`, the level (0.1 to 0.7) at which its run leaves
   it for the next board, and `gap` `{"low", "high", "name"}`: two compared lines from one start on that board, the
   space between them filled and named. `"lay": "board"` on `steps` sets them as small piles on
-  one lifted board over a part, where each step is a set of files or records. `gates` stand on a flow, `"of": "from>to"`, for what the system checks as something passes:
+  one lifted board over a part, where each step is a set of files or records. `gates` stand on a flow, `"of": "from>to"`, and lift less where they would stand on a part, for what the system checks as something passes:
   four at most. A stop asks with `"open": ["jobs"], "lit": ["jobs.today"]`, a
   point with `"about": ["jobs.today"]`. With no item lit, all stand open.
 - `mark`, on a part or an item, is a built-in (`list`, `table`, `tick`) or the project's own,
