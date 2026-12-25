@@ -2,7 +2,7 @@
 
 The technical design engine turns a technical design, written as JSON text and a drawing, into one web page. The page reads two ways:
 **Scan**, with a still of the drawing under each section's title, and **Scroll**, with the drawing beside the text
-moving from stop to stop. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
+moving from stop to stop; under 768 px wide the drawing stays at the top and the text runs below it. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
 
 ## Start
 
@@ -22,9 +22,27 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
     {"engine": "0.5.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
-`opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
-Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
+`opens` is `"scan"` (the default) or `"scroll"`: the reading the page first loads in, on a narrow window too, and at the
+stop where the address names a section or point. A link followed while reading keeps the reading the reader is in.
+A link to a point leaves it in sight: under the bar, and in Scroll just above the reading line.
+An address that cannot be decoded counts as none.
+An address may name the reading, whatever `opens` says, and a link to it changes the reading: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
+works).
+In Scroll the address follows the reader: once the page rests, it holds the stop being read, with the reading left out
+where it is the page's own, so a copied address shares that stop. It adds nothing to the history.
+Also optional: `moved` (below), `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
 capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
+
+`moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
+`#old-address`, with or without a reading, goes to the new one. A target may name a reading (`"scan/stop"`), which
+holds where the address names none. A target that does not exist fails the build.
+
+`font` is the design's own font, embedded in the page: `"font": {"file": "fonts/x.woff2", "name": "Inter",
+"weight": "400 700"}`, or a list of these for more weights; the first name is the page's font. The files are WOFF2,
+inside the design folder, 400 KB in all. The drawing places and sizes its boxes from a table of Helvetica's letter
+widths, which the font does not change: in a wider font a name can run past its part, meet another name or be cut.
+`check --full` measures the names as the font draws them: `cut` and `overlap` as always, and `names` also fails a
+name that runs past its part in this font and would not in Helvetica. Shorten the name or take a narrower font.
 
 **`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.
 
@@ -39,6 +57,19 @@ shows each. `more` on a point, question or para makes a button that opens a draw
 
 Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
+
+**Finding the way.** `group` in a text file names the stops it holds. With two or more names they stand in the bar,
+the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways. Scan also lists
+the groups and their stops at the top. In Scroll a column of dots beside the text holds the stops of the current
+group, each with its number and title on hover and focus. The arrows, Page Up and Down and Space step through the
+stops (Shift and Space back), Home and End go to the first and last, left and right change group. A stop taller than
+the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or in Scan.
+
+The text takes 37% of the width. A reader may drag the divider, or move it with the arrow keys when it has focus; the
+width is kept in the reader's browser, and a double click sets it back.
+
+A click on a part of the drawing goes to the nearest point `about` it, one of the stop on show first. A part no point
+is about does nothing. In Scan, a still too small to read opens larger instead.
 
 **`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
 
@@ -86,6 +117,10 @@ A process:
 | `to` | The part its result lands in, or the process it hands on to |
 | `state` | As for a part; where absent, that of the least built part it uses |
 | `opens` | As for a part |
+
+**The key.** One line under the drawing says what is used in it: the states, where a part or item is not built or not
+finished, and every mark, its picture beside its name. A mark's name is read by the reader, so name a mark of your own
+for what it means.
 
 **Places.** Each direction means one thing. Along the row is the order of the flow. The base below is what the
 row stands on. Outside systems are behind it, people in front of it, and up is a process or an opened part.

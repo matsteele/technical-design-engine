@@ -4,8 +4,28 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
-Nothing to change in a design.
+Nothing to change in a design. `page.html` differs, so build again, and so does a drawing that has marks.
 
+- A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
+  marked, and Scan lists the groups and their stops at the top.
+- Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text
+  runs below. On a page that opens in Scan, a narrow window still does. `check --full` now looks at Scroll at 390 px as well, so it can
+  fail on a design that passed before.
+- In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
+- A link or an address that leads to a point leaves it in sight: under the bar, and in Scroll just above the reading
+  line.
+- A link followed while reading keeps the reading the reader is in. Only an address that names a reading, or the
+  first load, decides it.
+- An address that cannot be decoded, such as `#100%`, counts as none: it no longer stops the page's script.
+- A divider between text and drawing that the reader can drag, kept in their browser.
+- A click on a part of the drawing goes to the nearest point about it.
+- `"moved"` in `design.json`: an old address leads to the new one.
+- `"font"` in `design.json`: the design's own WOFF2 font, embedded in the page and the drawing on it. `check --full`
+  fails a name that such a font makes wider than its part.
+- With `"opens": "scroll"`, a page opened at a stop or point and a narrow window open in Scroll too. An address may name the reading: `#scan/stop`, `#scroll/stop/point`.
+- In Scroll the address follows the reader, so a copied one shares the stop being read.
+- The key under the drawing names every mark in use beside its picture, and counts the states of an opened view's
+  items. `words` and the other text checks read those names.
 - `"look": "perspective"` is accepted beside `"layers"`: the turning view, still being built. It has its own
   layout: names on the fronts, clear of each other closed and settled, and the `ground` check reads it settled. Its own
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on

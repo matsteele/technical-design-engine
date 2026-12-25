@@ -1,4 +1,4 @@
-// The optional scripts a page carries. A design that uses none has none of their code.
+// The scripts added to the shell. A design that uses no optional one has none of their code.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
@@ -25,10 +25,11 @@ export function loadLive(folder, { live }) {
   return defined;
 }
 
-/** {script, style} to add to the shell's own, for a design that has `live` or mock-ups in use. */
+/** {script, style} to add to the shell's own: for every page, and for a design that has `live` or mock-ups in use. */
 export function extras(live, framesUsed) {
-  const script = [shipped('page', 'crop.js')];
+  const script = [shipped('page', 'crop.js'), shipped('page', 'reading.js')];
   if (live) script.push(`{\n${live}\n${shipped('page', 'live.js')}}`);
   if (framesUsed) script.push(shipped('page', 'frame.js'));
-  return { script: script.join('\n'), style: framesUsed ? shipped('page', 'frame.css') : '' };
+  const style = [shipped('page', 'reading.css'), framesUsed ? shipped('page', 'frame.css') : ''].join('');
+  return { script: script.join('\n'), style };
 }

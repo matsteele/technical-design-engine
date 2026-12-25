@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { extras } from './addons.js';
 import { CallError, DesignError, ENGINE_ROOT, inside, loadConfig, versionNotice } from './config.js';
 import { drawScene, loadDesign, readMarks, textsOf } from './design.js';
+import { fontStyle } from './fonts.js';
 import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
 import { LOOK, TURNING, pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
-import { badFrames, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
+import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
 function fill(shell, regions) {
@@ -43,13 +44,23 @@ function liveSources(live) {
 }
 
 /** The content policy, with the hash of the page's one script and of the scripts of its mock-ups. */
-function policy(shell, frameHashes, live) {
+function policy(shell, frameHashes, live, ownFont) {
   const script = /<script>([\s\S]*?)<\/script>/.exec(shell)[1];
   const { scripts, connects } = liveSources(live);
   const hashes = [`'sha256-${createHash('sha256').update(script).digest('base64')}'`, ...frameHashes, ...scripts];
   const connect = connects.length ? `connect-src ${connects.join(' ')}; ` : '';
   return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hashes.join(' ')}; ${connect}`
-    + `style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">`;
+    + `style-src 'unsafe-inline'; img-src data:; ${ownFont ? 'font-src data:; ' : ''}form-action 'none'; base-uri 'none'">`;
+}
+
+/** What the page's script reads of design.json: the reading it opens in, and the addresses that moved. */
+function openingMeta({ opens, moved, font }) {
+  const meta = (name, content) => `<meta name="${name}" content="${escapeHtml(content)}">`;
+  return [
+    opens === 'scroll' ? meta('design-opens', 'scroll') : '',
+    Object.keys(moved ?? {}).length ? meta('design-moved', JSON.stringify(moved)) : '',
+    font ? meta('design-font', 'own') : '',
+  ].filter(Boolean).join('\n');
 }
 
 /** The page of a design that loaded without errors: {html, refs}. */
@@ -58,14 +69,16 @@ export function renderPage(design) {
   const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
   const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
   const added = extended(source, extras(design.live, used.length > 0));
-  const shell = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
-  const { title, lede, opens } = design.config;
+  const looked = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
+  const shell = design.font.length ? extended(looked, { style: fontStyle(design.font) }) : looked;
+  const { title, lede } = design.config;
   const { states, requirements } = design;
   const head = { states, requirements, refs, section: '', where: 'design.json', seen: null };
   refs.visible.push({ text: title, where: 'design.json' });
   const html = fill(shell, {
-    policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live),
-    opens: opens === 'scroll' ? '<meta name="design-opens" content="scroll">' : '',
+    policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live,
+      design.font.length > 0),
+    opens: openingMeta(design.config),
     title: `<title>${escapeHtml(title)}</title>`,
     theme: design.theme ? `<style>\n${design.theme}\n</style>` : '',
     head: `<h1>${escapeHtml(title)}</h1>\n<p>${inline(head, lede)}</p>`,
@@ -95,7 +108,8 @@ function buildDesign(folder) {
   stop(stopsOnErrors(design));
   const { html, refs } = renderPage(design);
   stop([
-    ...missingParts(design, refs), ...liftFaults(design, refs), ...brokenLinks(refs), ...badStates(design, refs),
+    ...missingParts(design, refs), ...liftFaults(design, refs), ...brokenLinks(refs), ...badMoves(design, refs),
+    ...badStates(design, refs),
     ...unknownRequirements(design, refs), ...badFrames(design, refs),
   ]);
   return { design, html, refs };

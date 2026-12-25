@@ -91,6 +91,29 @@ export function installProbe(messages) {
     return missing;
   }
 
+  /** With a font of the design's own: the names that run past the faces of their part or sheet, and in the usual
+      font would not. */
+  function outgrown(svg) {
+    if (!document.querySelector('meta[name="design-font"]')) return [];
+    const holder = 'g[data-part]:not([data-open]), g[data-item]';
+    return $$('text', svg).filter((text) => {
+      const group = text.closest(holder);
+      const faces = group && $$(':scope > polygon, :scope > .body > polygon', group);
+      if (!faces?.length || !onShow(text)) return false;
+      const past = () => {
+        const name = bounds(corners(text));
+        const face = faces.map((each) => each.getBoundingClientRect());
+        return name.left < Math.min(...face.map((b) => b.left)) - PAST
+          || name.right > Math.max(...face.map((b) => b.right)) + PAST;
+      };
+      if (!past()) return false;
+      text.style.fontFamily = 'Helvetica, Arial, sans-serif';
+      const usually = past();
+      text.style.fontFamily = '';
+      return !usually;
+    }).map((text) => `"${named(text)}"`);
+  }
+
   /** The names of the made views on show, and those too small to read. */
   function viewNames(svg) {
     const all = $$('g[data-made] text', svg).filter(onShow);
@@ -114,7 +137,7 @@ export function installProbe(messages) {
     const overlap = all.flatMap((a, i) => all.slice(i + 1)
       .filter((b) => touching(a.corners, b.corners)).map((b) => `"${a.text}" on "${b.text}"`));
     const stops = unshown(svg, stop).map((id) => `'${id}'`);
-    return { looked: all.length, cut, overlap, stops, names: viewNames(svg) };
+    return { looked: all.length, cut, overlap, stops, names: viewNames(svg), wider: outgrown(svg) };
   }
 
   /** Hover every phrase of `sections` and name each stressed part the picture beside it does not show. */
@@ -209,10 +232,10 @@ export function installProbe(messages) {
 
   window.probe = {
     ready: () => document.documentElement.dataset.ready !== undefined,
-    run: async (width, canScroll) => {
+    run: async (width) => {
       if (document.documentElement.dataset.ready === undefined) return { unfinished: messages.unfinished };
       const scanned = await scan(width);
-      const scrolled = canScroll ? await scroll(width) : null;
+      const scrolled = await scroll(width);
       return { scan: scanned, scroll: scrolled };
     },
   };

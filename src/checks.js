@@ -9,7 +9,7 @@ import { groundFaults } from './ground.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { renderPage, writeInside } from './page.js';
 import {
-  badFrames, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
+  badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
 import { renderText } from './text.js';
 import { viewFaults } from './viewcheck.js';
@@ -101,6 +101,11 @@ function checkPictures({ design, refs }) {
   return result(refs.stops.length, 'stops', [], warnings);
 }
 
+function checkLinks({ design, refs }) {
+  const moved = Object.keys(design.config.moved ?? {}).length;
+  return result(refs.links.length + moved, 'links', [...brokenLinks(refs), ...badMoves(design, refs)]);
+}
+
 function checkFresh({ design, page }) {
   const path = inside(design.folder, 'page.html');
   const current = existsSync(path) ? readFileSync(path, 'utf8') : null;
@@ -161,7 +166,7 @@ const CHECKS = [
   ['words', ['text'], true, checkWords],
   ['fresh', ['text', 'drawing'], true, checkFresh],
   ['ids', ['text'], false, checkIds],
-  ['links', ['text'], false, ({ refs }) => result(refs.links.length, 'links', brokenLinks(refs))],
+  ['links', ['text'], false, checkLinks],
   ['keys', ['text'], false, checkKeys],
   ['requirements', ['text'], false, checkRequirements],
   ['states', ['text'], false, ({ design, refs }) => result(refs.states.length, 'phrases', badStates(design, refs))],
