@@ -40,6 +40,10 @@ shows each. `more` on a point, question or para makes a button that opens a draw
 Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
 
+**Finding the way.** `group` in a text file names the stops it holds. With two or more names they stand in the bar,
+the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways. Scan also lists
+the groups and their stops at the top.
+
 **`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
 
     {"focus": "export-job",

@@ -2,6 +2,13 @@
 
 Each version says what a design must change to move up to it.
 
+## Unreleased
+
+Nothing to change in a design. `page.html` differs, so build again.
+
+- A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
+  marked, and Scan lists the groups and their stops at the top.
+
 ## 0.5.0
 
 Nothing to change in a design: without the new keys the drawing is byte for byte as before. `page.html` and

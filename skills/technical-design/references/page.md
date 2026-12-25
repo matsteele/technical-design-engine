@@ -45,6 +45,9 @@ A young page opens in Scan. Once the drawing is mature, set `"opens": "scroll"`.
 in plain software words (`#data`) and do not change once the link is shared. No mini map: no
 second, smaller copy of the drawing.
 
+A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them and Scan
+lists their stops at the top.
+
 ## 4. The text
 
 Each stop or section says what its part is and does, what exists today against what the
