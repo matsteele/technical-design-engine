@@ -107,3 +107,20 @@ test('a file in versions shows only at a stop that lights it', () => {
   assert.equal(stops.filter((tag) => !tag.includes('display:none')).length, 1);
   assert.ok(stops.length > 1);
 });
+
+test('a person shape stands as many figures as it says, with no table, clear of its mark', () => {
+  const scene = shop();
+  Object.assign(scene.parts.find((p) => p.id === 'rider'), { figures: 3, mark: 'list' });
+  const group = inside(draw(scene), 'rider');
+  assert.equal(group.match(/<circle class="figure"/g).length, 3);
+  assert.equal(group.match(/<polygon class="top"/g).length, 1);
+  assert.deepEqual(coveredNames(readBack(draw(structuredClone(scene), 0))), []);
+});
+
+test('figures belong to a person shape, one to three of them', () => {
+  for (const [id, figures] of [['rider', 4], ['rider', 0], ['mechanics', 2]]) {
+    const scene = shop();
+    scene.parts.find((p) => p.id === id).figures = figures;
+    assert.throws(() => draw(scene), /is 1, 2 or 3, and only for the shape 'person'/);
+  }
+});

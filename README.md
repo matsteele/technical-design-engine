@@ -282,16 +282,31 @@ A plate's own length does not count: its sheets have a set length over its name.
 
 **Marks.** A small picture on a face: `"mark": "tick"` on a part or an item. If the drawing reads without it, it
 is a mark; if not, make it an item. Built in: `sliders`, `list`, `card`, `seal`, `cells`, `timeline`, `span`,
-`tick`, `table`, `chart`. A project adds its own in `marks.json`, in shares of the face: 0 to 1 along it, 0 to 1
+`tick`, `table`, `chart`, `grid`, `events`, `settle`, `fork`, `wave`, `bands`, `scatter`, `plug`, `tool`, `slots`,
+`forecast`. A project adds its own in `marks.json`, in shares of the face: 0 to 1 along it, 0 to 1
 towards its far edge, and a third number up.
 
     {"spokes": [["poly", [[0.2, 0.3], [0.8, 0.2], [0.86, 0.66]], "soft"], ["dot", 0.5, 0.5],
                 ["line", [[0.5, 0.14], [0.44, 0.84]], "thin"], ["rect", 0.1, 0.2, 0.4, 0.8],
-                ["box", 0.6, 0.3, 0.7, 0.5, 0.3], ["person", 0.9, 0.8], ["arrow", [[0.4, 0.5], [0.6, 0.5]], "bold"]]}
+                ["box", 0.6, 0.3, 0.7, 0.5, 0.3], ["person", 0.9, 0.8], ["arrow", [[0.4, 0.5], [0.6, 0.5]], "bold"],
+                ["round", 0.3, 0.6, 0.03, 0.4]]}
 
-The seven primitives are `line`, `poly`, `rect`, `dot`, `box`, `person` and `arrow`. Trailing words set a tone
-(`paper`, `soft`, `ink`) and a weight (`thin`, `bold`). There is no dash, because a dash means "not started".
-A colour, a screen coordinate, text, or the name of a built-in mark is an error.
+The eight primitives are `line`, `poly`, `rect`, `dot`, `box`, `person`, `arrow` and `round`, a small upright
+cylinder given by its middle, its radius as a share of the width and its height. Trailing words set a tone
+(`paper`, `soft`, `shade`, `ink`, or the see-through `wash`) and a weight (`hair`, `thin`, `bold`). A dot may also
+be `small`. There is no free dash, because a dash on an outline means "not started". For what is projected,
+planned, empty or taken away, write `expected` on a `line`, `poly` or `rect`: a short fine dash in the mark's own
+colour. It is a word of a mark only.
+A colour, a screen coordinate, text, or the name of one of the first ten built-in marks is an error. A project's
+own `grid` or later built-in name replaces ours.
+
+`"mark": ["list", "tick"]` draws several, one over the other. A mark that goes round a block is written as
+`{"top": [...], "front": [...], "side": [...]}`, `front` and `side` optional, each a list in shares of its face;
+where only the top is drawn, its list is used.
+
+`"motion": "turn"` on a part with a mark turns it 22 degrees and back, in the Scroll reading only, at a stop that
+lights a process that uses the part and no process that does not. It is still under reduced motion, in Scan, on
+the sheet and in the drawing on its own. The `motion` check of `check --full` holds that.
 
 **Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
 part stays a box, or you draw the view by hand.
@@ -326,7 +341,7 @@ are drawn only with `"levels": true`.
 | `person`, `team`, `judge` | one figure; figures behind a table; three behind a higher bench with a seal |
 | `connector` | the part's `mark` standing, or a plain face, cabled to a block |
 
-A part among the people that has a shape may carry a `mark`, which stands beside its figures. A line ends on the
+A part among the people that has a shape may carry a `mark`, which stands beside its figures. A `person` may say `"figures": 2` (1 to 3) to stand that many, with no table. A line ends on the
 foot of a round shape, and the people are one size on the screen, that of the middle one of their row.
 
 A part may also hold a small file in versions, `"file": {"versions": 3, "mark": "list"}` (2 to 5). It is drawn over
@@ -434,7 +449,7 @@ may be `{"state": "exists", "title": "..."}`, whose title is shown on hover.
 The browser checks, at 1440x900, 1280x800, 1024x768 and 390x844, with and without reduced motion: `cut` (a name
 cut by the frame), `overlap` (name on name; hidden names count in neither), `sideways` (the page scrolls sideways), `stops` (each stop shows its
 lit and open parts in both readings), `hover` (hovering text stresses only what the picture shows), `console` and `names` (a name of an opened view
-under 11 px at 1440 wide, or 9 px at 390).
+under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scroll, at its process's stops).
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
