@@ -4,7 +4,7 @@ import {
 } from './floor.js';
 import { f0, f1, fixed, sum } from './fmt.js';
 import {
-  ART_STYLE, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
+  artStyle, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
 } from './kit.js';
 import { levelNames } from './levels.js';
 import { liftable, raiseLifted } from './lift.js';
@@ -837,7 +837,7 @@ export function renderScene(scene, options = {}, warnings = []) {
   const lid = !flat && shown.some((node) => node.place === 'process');
   const composed = whole && !flat && shown.some((node) => ['process', 'front'].includes(node.place));
   const style = [STYLE, floor.length && FLOOR_STYLE, lid && PLATE_STYLE, looked && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && ART_STYLE, context.look && layersStyle()].filter(Boolean).join('\n');
+    views.length && VIEW_STYLE, art && artStyle(out.join('')), context.look && layersStyle()].filter(Boolean).join('\n');
   return frame({ flat, step, shown, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look });
 }
 

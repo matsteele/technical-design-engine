@@ -51,7 +51,23 @@ for (const [what, marks, message] of WRONG) {
 
 test('a dash is refused, and the message says why and what to use', () => {
   assert.throws(() => allMarks({ a: [['line', [[0, 0], [1, 1]], 'dashed']] }), (error) => error.message.endsWith(NO_DASH));
-  assert.match(NO_DASH, /not started.*use thin/);
+  assert.match(NO_DASH, /not started.*write expected/);
+});
+
+test('expected is a short dash on a line, polygon or rectangle, and nowhere else', () => {
+  const scene = { parts: [{ id: 'a', place: 'own', mark: 'own' }] };
+  const draw = (entries) => renderScene(loadScene(scene, [], allMarks({ own: entries })));
+  const svg = draw([['line', [[0, 0], [1, 1]], 'expected'], ['rect', 0, 0, 1, 1, 'wash'], ['dot', 0.5, 0.5, 'small']]);
+  assert.match(svg, /<polyline class="expected"/);
+  assert.match(svg, /\.expected\{stroke-dasharray:3 2\.5/);
+  assert.match(svg, /\.wash\{[^}]*fill-opacity/);
+  assert.match(svg, /<circle [^>]*r="1\.5"/);
+  assert.doesNotMatch(draw([['line', [[0, 0], [1, 1]], 'thin']]), /expected|wash|\.shade|\.hair/);
+  assert.match(draw([['poly', [[0, 0], [1, 0], [1, 1]], 'shade'], ['line', [[0, 0], [1, 1]], 'hair']]), /\.shade\{[\s\S]*\.hair\{/);
+  for (const bad of [['dot', 0, 0, 'expected'], ['arrow', [[0, 0], [1, 1]], 'expected'], ['box', 0, 0, 1, 1, 1, 'expected']]) {
+    assert.throws(() => allMarks({ a: [bad] }), /'expected' is for a line, poly, rect/);
+  }
+  assert.throws(() => loadScene({ parts: [{ id: 'a', place: 'own', state: 'expected' }] }), /word of a mark, not a state/);
 });
 
 test('schema fails the design, and a part that names no mark there is', () => {

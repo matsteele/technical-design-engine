@@ -60,6 +60,7 @@ export const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&
 
 const MARK_ASPECT = 3; // a mark is drawn in the middle of a face, no wider than this many times its depth
 const DOT = 2.6;
+const SMALL_DOT = 1.5;
 const HEAD = 6;
 
 /** Styles of the marks, written into a drawing that has one. */
@@ -68,6 +69,34 @@ export const ART_STYLE = `.drawing g.art *{fill:none;stroke:var(--ink,#23272b);s
 .drawing g.art .thin{stroke-width:.8} .drawing g.art .bold{stroke-width:2.4}
 .drawing .focus g.art *{stroke:var(--focus-ink,#fff)} .drawing .focus g.art .paper{fill:var(--focus-top,#465463)}
 .drawing .focus g.art .soft{fill:var(--focus-side,#2b343f)} .drawing .focus g.art .ink{fill:var(--focus-ink,#fff)}`;
+
+// The rules of the newer words, each written only into a drawing whose marks use it.
+const LIT_ART = '.drawing g.view .lit-item g.art';
+const FOCUS_ART = '.drawing .focus g.art';
+const WORD_STYLE = {
+  shade: [
+    '.drawing g.art .shade{fill:var(--mark-shade,color-mix(in srgb,var(--side,#d5d5cf) 65%,var(--ink,#23272b)))}',
+    `${FOCUS_ART} .shade{fill:color-mix(in srgb,var(--focus-ink,#fff) 40%,var(--focus-top,#465463))}`,
+    `${LIT_ART} .shade{fill:color-mix(in srgb,var(--lit,#c25a00) 70%,var(--paper,#fff))}`,
+  ],
+  wash: [
+    '.drawing g.art .wash{fill:var(--side,#d5d5cf);fill-opacity:.4}',
+    `${FOCUS_ART} .wash{fill:var(--focus-side,#2b343f);fill-opacity:.5}`,
+    `${LIT_ART} .wash{fill:var(--lit,#c25a00);fill-opacity:.2}`,
+  ],
+  hair: ['.drawing g.art .hair{stroke-width:.25}'],
+  expected: [
+    '.drawing g.art .expected{stroke-dasharray:3 2.5;stroke-width:.8}',
+    '.drawing g.art .expected.bold{stroke-dasharray:6 3.5;stroke-width:2.4}',
+    '.drawing g.art polygon.expected{stroke-dasharray:2.5 2}',
+  ],
+};
+
+/** The styles a drawing with marks needs, by the words its marks use. */
+export function artStyle(markup) {
+  const used = (word) => new RegExp(`<(?:polygon|polyline|circle|path) class="(?:[^"]* )?${word}[ "]`).test(markup);
+  return [ART_STYLE, ...Object.entries(WORD_STYLE).filter(([word]) => used(word)).flatMap(([, rules]) => rules)].join('\n');
+}
 
 /** A top face of a box: u along it, v towards its far edge, h up, as a share of its depth. */
 export const topFace = ({ x0, x1, y0, y1, z }, to = project) => ({
@@ -121,7 +150,8 @@ const DRAW = {
   box: smallBox,
   dot: (at, [u, v], words) => {
     const [x, y] = at(u, v);
-    return `<circle${attrs(words)} cx="${f1(x)}" cy="${f1(y)}" r="${DOT}"/>`;
+    const radius = words.includes('small') ? SMALL_DOT : DOT;
+    return `<circle${attrs(words.filter((word) => word !== 'small'))} cx="${f1(x)}" cy="${f1(y)}" r="${radius}"/>`;
   },
   person: (at, [u, v], words) => {
     const [x, y] = at(u, v);

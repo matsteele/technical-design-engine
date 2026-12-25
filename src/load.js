@@ -54,6 +54,7 @@ function checkItem(item, ids) {
   if (!item.id) die(`a part or process has no id: ${JSON.stringify(item)}`);
   if (!TOKEN.test(item.id)) die(`id '${item.id}' may hold only letters, digits, _ . -`);
   if (item.state !== undefined && !TOKEN.test(item.state)) die(`state '${item.state}' on '${item.id}' is not one word`);
+  if (item.state === 'expected') die(`'${item.id}': expected is a word of a mark, not a state (use not-started)`);
   for (const key of ['name', 'in', 'hands_on', 'verb']) {
     if (item[key] !== undefined && typeof item[key] !== 'string') die(`'${key}' on '${item.id}' must be a string`);
   }

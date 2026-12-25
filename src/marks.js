@@ -47,9 +47,11 @@ export const BUILT_IN = {
   ],
 };
 
-const TONES = ['paper', 'soft', 'ink'];
-const WEIGHTS = ['thin', 'bold'];
-export const NO_DASH = 'a dash means "not started" and nothing else in the drawing, so a mark has none: use thin';
+const TONES = ['paper', 'soft', 'shade', 'ink', 'wash'];
+const WEIGHTS = ['hair', 'thin', 'bold'];
+const DASHABLE = ['line', 'poly', 'rect']; // what may be `expected`
+export const NO_DASH = 'a dash means "not started" and nothing else in the drawing, so a mark has none: for what is '
+  + 'projected, planned, empty or taken away write expected';
 const NAME = /^[A-Za-z0-9_-]+$/;
 
 /** Each primitive: how many points it lists (at least), or how many numbers it takes. */
@@ -80,8 +82,10 @@ function primitiveFault(entry) {
 
 function wordsFault(kind, words) {
   if (words.includes('dashed')) return NO_DASH;
-  const wrong = words.find((word) => ![...TONES, ...WEIGHTS].includes(word));
+  const wrong = words.find((word) => ![...TONES, ...WEIGHTS, 'expected', 'small'].includes(word));
   if (wrong !== undefined) return `'${wrong}' is not a tone or a weight`;
+  if (words.includes('expected') && !DASHABLE.includes(kind)) return `'expected' is for a ${DASHABLE.join(', ')}, not a '${kind}'`;
+  if (words.includes('small') && kind !== 'dot') return `'small' is the smaller size of a dot, not of a '${kind}'`;
   const twice = [TONES, WEIGHTS].some((group) => words.filter((word) => group.includes(word)).length > 1);
   return twice ? `'${kind}' has two tones or two weights` : null;
 }

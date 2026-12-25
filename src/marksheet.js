@@ -1,7 +1,7 @@
 // `made/marks.svg`: every mark a design can name, each on the top face of a sheet, under its name.
 import { f0, f1 } from './fmt.js';
 import {
-  ART_STYLE, M, drawMark, escape, pointList, topFace,
+  M, artStyle, drawMark, escape, pointList, topFace,
 } from './kit.js';
 import { STYLE } from './scene.js';
 
@@ -23,7 +23,8 @@ export function markSheet(marks) {
   const entries = Object.entries(marks);
   const wide = COLUMNS * ACROSS + 24;
   const high = Math.ceil(entries.length / COLUMNS) * DOWN + 24;
+  const sheets = entries.map(([name, primitives], i) => sheet(name, primitives, i)).join('\n');
   return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="-12 -44 ${wide} ${high}" width="${wide}" `
-    + `height="${high}">\n<style>${STYLE}\n${ART_STYLE}</style>\n`
-    + `${entries.map(([name, primitives], i) => sheet(name, primitives, i)).join('\n')}\n</svg>\n`;
+    + `height="${high}">\n<style>${STYLE}\n${artStyle(sheets)}</style>\n`
+    + `${sheets}\n</svg>\n`;
 }

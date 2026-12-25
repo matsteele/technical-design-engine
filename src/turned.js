@@ -3,7 +3,7 @@ import { escape } from './kit.js';
 import { levelNames } from './levels.js';
 import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
-import { ART_STYLE } from './kit.js';
+import { artStyle } from './kit.js';
 import {
   FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame,
 } from './scene.js';
@@ -31,7 +31,7 @@ export function renderTurned(scene, options, warnings) {
   const lid = shown.some((node) => node.place === 'process');
   const project = (x, y, z = 0) => camera.at(x, y, z, strength);
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && ART_STYLE, turnedStyle()].filter(Boolean).join('\n');
+    views.length && VIEW_STYLE, art && artStyle([...picture.out, ...views].join('')), turnedStyle()].filter(Boolean).join('\n');
   // The names of the levels only where the design asks for them.
   const named = levels ? levelNames(shown, picture.every, { project }) : [];
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));

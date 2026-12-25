@@ -170,7 +170,10 @@ towards its far edge, and a third number up.
                 ["box", 0.6, 0.3, 0.7, 0.5, 0.3], ["person", 0.9, 0.8], ["arrow", [[0.4, 0.5], [0.6, 0.5]], "bold"]]}
 
 The seven primitives are `line`, `poly`, `rect`, `dot`, `box`, `person` and `arrow`. Trailing words set a tone
-(`paper`, `soft`, `ink`) and a weight (`thin`, `bold`). There is no dash, because a dash means "not started".
+(`paper`, `soft`, `shade`, `ink`, or the see-through `wash`) and a weight (`hair`, `thin`, `bold`). A dot may also
+be `small`. There is no free dash, because a dash on an outline means "not started". For what is projected,
+planned, empty or taken away, write `expected` on a `line`, `poly` or `rect`: a short fine dash in the mark's own
+colour. It is a word of a mark only.
 A colour, a screen coordinate, text, or the name of a built-in mark is an error.
 
 **Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
