@@ -170,6 +170,8 @@ gets its own explorable estimate early.
 - **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
   not use), `names` (capitals that need no glossary entry), `moved` and `font` (a WOFF2 file of the
   design's own, 400 KB in all).
+- **`must_keep`** in `design.json` names sections and questions that must go on existing unless `moved` names them,
+  and **`require`** the fields that may not be empty, with exceptions and their reasons. The engine's README shows both.
 - **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). `check --publish` runs
   them on the checked page and writes `made/publish.json`. The engine's README gives the block.
 - **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,

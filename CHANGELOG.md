@@ -39,6 +39,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   that scans for numbers cannot match one by chance.
 - Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
   full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
+- `must_keep` in `design.json`: sections and questions that must go on existing unless `moved` names them. `require`:
+  fields that may not be empty, with excused exceptions.
 - `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
 - A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
   first stop that shows the part shut, and open it at the next.

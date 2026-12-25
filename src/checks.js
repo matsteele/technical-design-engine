@@ -9,6 +9,7 @@ import { groundFaults } from './ground.js';
 import { publish as certify, withdraw } from './guards.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { houseGuards } from './house.js';
+import { keptFaults, requiredFaults } from './kept.js';
 import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
@@ -214,6 +215,18 @@ const CHECKS = [
 // Only a turned drawing has a contrast to hold.
 const TURNED_CHECKS = [['contrast', ['drawing'], false, checkContrast]];
 
+// Asked for in design.json, so run only where it is.
+const ASKED_CHECKS = {
+  must_keep: ['kept', ['text'], true, ({ design, refs }) => {
+    const { looked, failures } = keptFaults(design, refs);
+    return result(looked, 'addresses', failures);
+  }],
+  require: ['required', ['text'], false, ({ design }) => {
+    const { looked, failures } = requiredFaults(design);
+    return result(looked, 'fields', failures);
+  }],
+};
+
 function statusOf({ looked, failures, warnings }, mustLook) {
   if (failures.length || (mustLook && !looked)) return 'fail';
   return warnings.length ? 'warn' : 'pass';
@@ -227,7 +240,8 @@ function checkDesign(folder) {
   const unpictured = textReads && !page ? renderText(design.files, design.states, design).refs : null;
   const context = { design, page, refs: page?.refs ?? unpictured };
   const ready = { source: design.drawingSource !== undefined, text: textReads, drawing: Boolean(design.drawing) };
-  const checks = design.drawing?.turned ? [...CHECKS, ...TURNED_CHECKS] : CHECKS;
+  const asked = Object.entries(ASKED_CHECKS).filter(([key]) => design.config[key]).map(([, check]) => check);
+  const checks = [...CHECKS, ...(design.drawing?.turned ? TURNED_CHECKS : []), ...asked];
   const results = checks.map(([name, needs, mustLook, check]) => {
     if (!needs.every((need) => ready[need])) return { name, status: 'not run', failures: [], warnings: [] };
     const found = check(context);

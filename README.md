@@ -50,6 +50,17 @@ warning's line.
 
 Every exception needs its `why`, and one that no longer excuses anything fails, so the list cannot go stale.
 
+`must_keep` names what must go on existing, and `require` the fields that may not be empty:
+
+    "must_keep": {"sections": ["overview"], "questions": ["data/q-retention"]},
+    "require": {"section": ["opener", "picture"], "question": ["question", "affects"], "option": ["leads_to"],
+                "suggested": ["source"], "except": {"actors": "opens straight on its points"}}
+
+A section or question of `must_keep` that is gone fails the check `kept`, unless `moved` names it. A question that
+became a point fails either way. `require` takes `section`, `question`, `option` and `suggested` (the suggested
+option), each with fields of that kind; `question` in the list of a question means that it ends with a question mark.
+`except` is a section or `section/question` with its reason; one that excuses nothing fails.
+
 **Guards: the repository's own commands.** `.designs/house.md`, the file of the house's rules, names them in a
 block named `guards`, a list in JSON:
 

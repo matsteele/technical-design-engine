@@ -2,6 +2,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mustKeepProblem, requireProblem } from './kept.js';
 import { LOOKS } from './look.js';
 import { banProblems, failProblems } from './strict.js';
 
@@ -12,7 +13,7 @@ export const FORMAT = 1;
 
 const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
 const OPTIONAL_KEYS = [
-  'flat', 'ban', 'names', 'opens', 'live', 'look', 'levels', 'moved', 'font', 'fail', 'x',
+  'flat', 'ban', 'names', 'opens', 'live', 'look', 'levels', 'moved', 'font', 'fail', 'must_keep', 'require', 'x',
 ];
 const READINGS = ['scan', 'scroll'];
 
@@ -116,6 +117,8 @@ function checkKeys(config) {
   const [strict] = [
     ...(config.ban === undefined ? [] : banProblems(config.ban)),
     ...(config.fail === undefined ? [] : failProblems(config.fail)),
+    ...(config.must_keep === undefined ? [] : [mustKeepProblem(config.must_keep)].filter(Boolean)),
+    ...(config.require === undefined ? [] : [requireProblem(config.require)].filter(Boolean)),
   ];
   if (strict) fail(strict);
   if (config.names !== undefined && !strings(config.names)) fail("'names' must be a list of words");
