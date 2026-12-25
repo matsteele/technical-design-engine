@@ -119,7 +119,7 @@ function clearAround(svg, stop, seen) {
   const sheets = open.flatMap(view => [...view.querySelectorAll("g.item")])
     .filter(g => g.getBoundingClientRect().width).map(g => areaOf(svg, g));
   const crossed = area => sheets.some(sheet => crossing(sheet, area));
-  const views = new Set(open.map(view => view.dataset.part)), kept = new Set(stop.lit || []);
+  const views = new Set(open.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean))), kept = new Set(stop.lit || []);
   const gone = partsAway(svg, kept, views, crossed, seen);
   const names = open.flatMap(view => [...view.querySelectorAll("text")])
     .filter(t => t.getBoundingClientRect().width).map(t => areaOf(svg, t));
@@ -216,7 +216,9 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
   const made = (stop.open || []).filter(name => drawing.querySelector(`g[id="open-${name}"][data-made]`));
   if (!made.length) return null;
   const own = made.map(name => drawing.querySelector(`g[id="open-${name}"]`).dataset.part);
-  const views = made.map(name => box(`g[id="open-${name}"]`));
+  const others = made.map(name => drawing.querySelector(`g[id="open-${name}"]`).dataset.with).filter(Boolean);
+  const views = made.map(name => box(`g[id="open-${name}"]`))       // gates: with both ends of their flow
+    .concat([...others, ...(others.length ? own : [])].map(id => box(`g[id="part-${id}"]`)).filter(Boolean));
   const partOf = name => drawing.querySelector(`g[id="open-${name}"][data-made]`)?.dataset.part;
   const sharing = stops.filter(s => (s.open || []).some(name => own.includes(partOf(name))));
   const lit = sharing.flatMap(s => s.lit || []).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);

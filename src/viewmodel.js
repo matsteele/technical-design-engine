@@ -125,6 +125,16 @@ function checkBack({ back, items, form }, where) {
   }
 }
 
+/** Gates stand on a flow, named `from>to`, and take no more than a name, a state and a mark each. */
+function checkGates(view, where, { flows, layout, marks }) {
+  if (!flows.includes(view.of)) die(`${where}: gates stand on a flow between parts, named from>to, and there is no '${view.of}'`);
+  for (const key of ['back', 'part', 'links', 'lay']) if (view[key] !== undefined) die(`${where}: ${key} is not for gates`);
+  if (layout[view.id]) die(`${where}: gates stand on their flow and take no layout`);
+  if (!Array.isArray(view.items) || !view.items.length) die(`${where} needs items`);
+  const context = { marks, taken: new Set() };
+  view.items.forEach((entry) => sheet(entry, SHEET_KEYS, where, context));
+}
+
 /** Steps laid on one lifted board stand on a part, which stays; a pile has a mark and a name, and no more. */
 function checkLay(view, where, onProcess) {
   if (view.lay !== 'board') die(`${where}: lay is board, or is left out`);
@@ -136,13 +146,14 @@ function checkLay(view, where, onProcess) {
   }
 }
 
-function checkView(view, { parts, processes, marks, seen, layout }) {
+function checkView(view, { parts, processes, flows, marks, seen, layout }) {
   const at = layout[view.id]?.at;
   keys(view, VIEW_KEYS, 'a view');
   const where = `view '${view.id}'`;
   if (typeof view.id !== 'string' || !ID.test(view.id)) die(`${where} needs an id of letters, digits, _ and -`);
   if (seen.has(view.id)) die(`${where} repeats`);
   seen.add(view.id);
+  if (view.form === 'gates') return checkGates(view, where, { flows, layout, marks });
   const of = [...parts, ...processes].find((entry) => entry.id === view.of);
   if (!of) die(`unknown id '${view.of}' in ${where}`);
   if (of.place === 'front') die(`${where}: a person is not opened`);
@@ -185,10 +196,12 @@ function checkLayout(layout, views) {
 
 /** The views of a parsed scene, checked, each sheet with its name and state filled in. */
 export function loadViews(scene, marks) {
-  const { views = [], parts, processes = [] } = scene;
+  const { views = [], parts, processes = [], flows = [] } = scene;
+  const names = [...flows.map((flow) => `${flow.from}>${flow.to}`),
+    ...parts.flatMap((part) => [part.feeds ?? []].flat().map((to) => `${part.id}>${to}`))];
   if (!Array.isArray(views)) die('views is a list');
   const seen = new Set();
-  views.forEach((view) => checkView(view, { parts, processes, marks, seen, layout: scene.layout ?? {} }));
+  views.forEach((view) => checkView(view, { parts, processes, flows: names, marks, seen, layout: scene.layout ?? {} }));
   checkLayout(scene.layout ?? {}, views);
   const named = new Set(views.flatMap((view) => view.items.flatMap(
     (entry) => [entry, ...(entry.inside ?? [])].map((sheetOf) => `${view.id}.${sheetOf.id}`))));

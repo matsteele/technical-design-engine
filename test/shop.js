@@ -94,6 +94,14 @@ export const BILL = {
   ],
 };
 
+/** Gates on the flow into the workshop. */
+export const SAFETY = {
+  id: 'safety', of: 'job-sheet>workshop', form: 'gates', items: [
+    { id: 'brakes', name: 'Brakes hold', mark: 'tick' }, { id: 'lights', name: 'Lights work', mark: 'card' },
+    { id: 'signed', name: 'Signed off', state: 'not-started' },
+  ],
+};
+
 /** The shop with its supplier and its two services, and both views. */
 export const opened = () => ({ ...shopScene([SUPPLIER, CARDS, BANK]), views: structuredClone([JOBS, REPAIR, VISIT]) });
 

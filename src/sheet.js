@@ -58,7 +58,7 @@ const boxesOf = (stop, drawing, { parts, views, facts, levels } = drawing) => ({
     const view = kind === 'open' ? views.get(name) : undefined;
     const box = kind === 'open' ? view?.box : parts.has(name) && partBox(stop, name, drawing);
     if (!box || (selector.includes('[data-made]') && !view?.made)) return null;
-    return { dataset: { box: box.join(' '), part: view?.part, lift: kind === 'part' ? facts.get(name).up : undefined } };
+    return { dataset: { box: box.join(' '), part: view?.part, with: view?.with, lift: kind === 'part' ? facts.get(name).up : undefined } };
   },
 });
 
@@ -145,8 +145,11 @@ function applyRest(root, stop, drawing) {
   const lines = [...elements(root)].some((node) => node.attrs.get('class') === 'way on');
   const rest = restOf(stop, { opened: made.length > 0, lines });
   if (rest) root.attrs.set('data-rest', rest);
+  const gated = stop.open.map((id) => drawing.views.get(id)).filter((view) => view?.with);
+  const stays = [...made, ...gated.map((view) => view.with)];
   for (const node of elements(root)) {
-    if (made.includes(node.attrs.get('data-part'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());
+    const flow = gated.some((view) => node.attrs.get('data-from') === view.part && node.attrs.get('data-to') === view.with);
+    if (flow || stays.includes(node.attrs.get('data-part')) || stop.open.includes(node.attrs.get('data-gates'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());
   }
 }
 

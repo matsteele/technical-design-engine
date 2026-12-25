@@ -170,10 +170,14 @@ function light(svg, stop) {
 /* The surroundings fade by what the stop shows (the rule is restOf in src/opened.js). Only the perspective styles it. */
 function rest(svg, stop) {
   const made = (stop.open || []).map(name => $(`g[data-open="${name}"][data-made]`, svg)).filter(Boolean);
-  const parts = made.map(view => view.dataset.part), whole = !stop.view || stop.view === "all" || !stop.view.length;
+  const parts = made.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean)), whole = !stop.view || stop.view === "all" || !stop.view.length;
   const state = made.length ? "open" : whole ? "" : $("[data-from] > path.way.on", svg) ? "path" : (stop.lit || []).length ? "subject" : "";
   state ? svg.setAttribute("data-rest", state) : svg.removeAttribute("data-rest");
   $$('g[id*="part-"]', svg).forEach(g => g.classList.toggle("stays", parts.includes(g.dataset.part)));
+  const gated = made.filter(view => view.dataset.with);          // the flow that gates stand on stays with its ends
+  $$("[data-from]", svg).forEach(line => line.classList.toggle("stays", gated.some(view =>
+    line.dataset.from === view.dataset.part && line.dataset.to === view.dataset.with)));
+  $$("[data-gates]", svg).forEach(g => g.classList.toggle("stays", gated.some(view => view.dataset.open === g.dataset.gates)));
 }
 /* A still keeps only the made views it opens, each with the one set it shows */
 function trim(svg) {

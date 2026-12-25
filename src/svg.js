@@ -187,6 +187,7 @@ function completeViews(root, parts, views) {
 function viewFacts(views) {
   return new Map([...views].map(([name, node]) => [name, {
     part: node.attrs.get('data-part'),
+    with: node.attrs.get('data-with'),
     apart: node.attrs.has('data-apart'),
     empty: !node.children.some((child) => typeof child !== 'string'),
     made: node.attrs.has('data-made'),

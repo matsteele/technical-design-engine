@@ -9,6 +9,7 @@ import { BOARDS_LIMITS, LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
 import { boardsPicture } from './drawn-boards.js';
 import { layPicture } from './drawn-lay.js';
+import { gatesPicture } from './gates.js';
 import { stackPictures } from './drawn-stack.js';
 
 const NAME_GAP = 16; // from the widest sheet to the column of names
@@ -307,11 +308,11 @@ function overName(bar) {
 export function drawView(view, node, given) {
   const options = { project: PARALLEL.project, ...given };
   if (options.turned && view.form === 'boards') {
-    return posedView(view, node, options, BOARDS_LIMITS,
+    return posedView(view, {}, options, BOARDS_LIMITS,
       (pose, lit, set) => boardsPicture(view, node, pose, { camera: options.camera, marks: options.marks, lit, set }));
   }
   if (options.turned && view.lay === 'board') {
-    return posedView(view, node, options, BOARDS_LIMITS,
+    return posedView(view, {}, options, BOARDS_LIMITS,
       (pose, lit) => layPicture(view, node, pose, { project: options.project, marks: options.marks, lit }));
   }
   const part = node.shape === 'proc' && !options.turned ? overName(node) : node;
@@ -328,20 +329,31 @@ export function drawView(view, node, given) {
 }
 
 /** The group of a made view, one set for each lit set, each {key, svg}. `more` are further attributes. */
-function viewGroup(view, sets, ids, [x0, y0, x1, y1], more = '') {
-  return `<g id="open-${view.id}" class="view" style="display:none" data-part="${view.of}" data-made="${view.form}" `
-    + `${more}data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
+function viewGroup(view, sets, ids, [x0, y0, x1, y1], more = '', stands = {}) {
+  // Gates belong to a flow: the view is of its first end, and the other stays with it.
+  const other = stands.with ? `data-with="${stands.with}" ` : '';
+  return `<g id="open-${view.id}" class="view" style="display:none" data-part="${stands.of ?? view.of}" data-made="${view.form}" `
+    + `${other}${more}data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
     + `${sets.map((set) => `<g class="set" data-lit="${set.key}">${set.svg}</g>`).join('')}</g>`;
 }
 
 /** One set of pictures for each lit set asked for and one for none lit. */
 const litSets = (sets) => [...new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]))];
 
+/** Gates lifted out over their flow. `route` gives the flow's path in the world at each strength of the camera. */
+export function drawGates(view, route, options) {
+  const [part, other] = view.of.split('>');
+  const at = { shut: 1, open: 0 };
+  return posedView(view, { of: part, with: other }, options, BOARDS_LIMITS, (pose, lit) => gatesPicture(view, route.way(at[pose]), pose, {
+    project: (x, y, z) => options.camera.at(x, y, z, at[pose]), marks: options.marks, lit,
+  }));
+}
+
 /**
  * A view that stands over its part, which stays: `draw(pose, lit, set)` gives {svg, points}. Where it stands is
  * settled by the last pose, `open`.
  */
-function posedView(view, part, options, limits, draw) {
+function posedView(view, stands, options, limits, draw) {
   const sets = litSets(options.sets).map(([key, lit], set) => (
     { key, points: draw('open', lit, set).points, svg: draw(options.state ?? 'open', lit, set).svg }));
   const box = bounds(sets.flatMap((set) => set.points));
@@ -349,7 +361,7 @@ function posedView(view, part, options, limits, draw) {
   if (covered) options.faults.push(`view '${view.id}' ${VIEWS.noPlace}: over '${view.of}' it would cover '${covered[0]}'`);
   const framed = bounds([...corners(box), ...options.shape]);
   sizeFaults(view, sets, framed, options.faults, limits);
-  return viewGroup(view, sets, view.items.map((item) => item.id), framed);
+  return viewGroup(view, sets, view.items.map((item) => item.id), framed, '', stands);
 }
 
 // The closed look, drawn on a face of the part.

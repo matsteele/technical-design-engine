@@ -85,6 +85,9 @@ export function openedStyle(P) {
     // Boards: their faces as a sheet's, their names painted on them, the space between compared lines filled pale.
     `${view} .shelf>polygon{fill:${PAPER};stroke:${INK};stroke-width:${MARK_LINE}} ${view} .shelf>.front{fill:${fill('--sheet-top')}} ${view} .shelf>.side{fill:${fill('--sheet-side')}}`,
     `${view} .board>.side{fill:${fill('--sheet-side')}} ${view} .board.item>.top,${view} .board.item>.front{stroke-width:${SHEET_LINE}}`,
+    `${view} .gate>polygon{stroke-width:${MARK_LINE}} ${view} .gate.lit-item>polygon{stroke-width:${SHEET_LINE}}`,
+    `${view} .gate>.front{fill:${PAPER}} ${view} .gate.lit-item>.front{fill:${fill('--sheet-top')}} ${view} .gate.lit-item>.side{fill:${fill('--sheet-side')}}`,
+    `${P} .gates polygon{fill:${PAPER};stroke:${INK};stroke-width:${MARK_LINE};stroke-linejoin:round} ${P} .gates .not-started polygon{stroke-dasharray:5 4}`,
     `${view} text.on-board{stroke:none} ${view} text.on-board.beside{font-size:${QUIET_SIZE}px}`,
     `${view} text.on-board.high{fill:var(--mark,${SHEET_FILLS['--mark'][0]})}`,
     `${view} .item g.art .between{fill:${fill('--mark-soft')};stroke:none} ${view} .item>.bracket{fill:none;stroke:${INK};stroke-width:1.3}`,

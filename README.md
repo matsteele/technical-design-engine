@@ -310,7 +310,7 @@ where only the top is drawn, its list is used.
 lights a process that uses the part and no process that does not. It is still under reduced motion, in Scan, on
 the sheet and in the drawing on its own. The `motion` check of `check --full` holds that.
 
-**Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
+**Not drawn yet.** A record that leaves a step sideways with its reason; cloud, store and screen shapes; a shape of a project's own. Such a
 part stays a box, or you draw the view by hand.
 
 **The look.** `"look": "perspective"` in `design.json` draws the scene as a building seen from one place. It is the
@@ -388,6 +388,12 @@ with the gap in a bracket and its name beside it.
 carries a small pile of sheets for each step, left to right, its name beside it and an arrow to the next. A step
 `beside` the one before forks: the two stand to each side of the board. It takes no `back`, `links`, `keeps`, `inside`
 or `lit_mark`.
+
+**Gates** (`"form": "gates"`, `"of": "from>to"`, under the perspective): what the system checks on a flow between two
+parts, four at most, each an item with `id`, `name`, `state` and `mark`. They stand shut across the line in every picture
+that shows the flow and take no room on it. A stop that opens them lifts the same number out over the flow on two dotted
+ties, the line passing through each and each name on a stem. A lit one is tinted, the others white and the same size.
+The two ends of the flow stay in full.
 
 A link with an `id` is drawn only where a stop lights it, as `view.id`; one without shows with its sheets. A link to a
 sheet that is not on show is left out.

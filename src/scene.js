@@ -24,7 +24,7 @@ import {
 } from './plates.js';
 import { listed, pair } from './roles.js';
 import {
-  LOOK_STYLE, VIEW_STYLE, closedLook, drawView,
+  LOOK_STYLE, VIEW_STYLE, closedLook, drawGates, drawView,
 } from './views.js';
 import { renderTurned } from './turned.js';
 
@@ -802,9 +802,17 @@ function drawParts(context, shown, drawing, every) {
 }
 
 /** The made views of the parts on show, each clear of the parts its stops light. */
-export function drawViews(scene, nodes, { shapes, labels }, { asked, faults, flat, projectFor, camera, state, signs, turned }) {
-  return scene.views.filter((view) => shapes.has(view.of)).map((view) => {
+export function drawViews(scene, nodes, { shapes, labels, flows }, { asked, faults, flat, projectFor, camera, state, signs, turned }) {
+  const stands = (view) => (view.form === 'gates' ? flows?.has(view.of) : shapes.has(view.of));
+  return scene.views.filter(stands).map((view) => {
     const { lit: sets = [], parts = [] } = asked[view.id] ?? {};
+    if (view.form === 'gates') {
+      const ends = view.of.split('>');
+      const avoid = parts.filter((id) => !ends.includes(id) && shapes.has(id)).map((id) => [id, shapes.get(id)]);
+      return drawGates(view, flows.get(view.of), {
+        sets, avoid, faults, state, camera, marks: scene.marks, shape: ends.flatMap((id) => shapes.get(id)),
+      });
+    }
     const avoid = parts.filter((id) => id !== view.of && shapes.has(id)).map((id) => [id, shapes.get(id)]);
     const node = nodes.get(view.of);
     const shape = node.shape === 'proc' ? corners(labels.get(view.of)) : shapes.get(view.of); // a bar's ends may be cut
@@ -825,6 +833,8 @@ export function renderScene(scene, options = {}, warnings = []) {
   if (scene.parts.some((p) => ['entry', 'bench'].includes(p.place))) { // only the turning view lays these out
     throw new DesignError(`scene: a part placed 'entry' or 'bench' needs "look": "perspective" in design.json`);
   }
+  warnings.push(...scene.views.filter((view) => view.form === 'gates')
+    .map((view) => `view '${view.id}': gates need "look": "perspective", and are not drawn`));
   const context = layout(scene, flat, warnings);
   const shown = [...context.nodes.values()]
     .filter((n) => SHOWN[step].includes(n.place))
@@ -872,7 +882,7 @@ export function renderScene(scene, options = {}, warnings = []) {
 
 /** What the key names: the states of the parts and opened items drawn, and the marks in use. */
 export function keyed(scene, shown, shapes, flat) {
-  const drawnViews = scene.views.filter((view) => shapes.has(view.of));
+  const drawnViews = scene.views.filter((view) => (view.form === 'gates' ? view.of.split('>').every((id) => shapes.has(id)) : shapes.has(view.of)));
   const sheets = drawnViews.flatMap((view) => view.items.flatMap((item) => [item, ...(item.inside ?? [])]));
   const drawnParts = scene.parts.filter((part) => shown.some((node) => node.id === part.id)); // these name their mark
   const used = [...drawnParts, ...sheets, ...drawnViews.flatMap((view) => view.links ?? [])].flatMap((each) => [each.mark, each.lit_mark]).filter(Boolean).flatMap((name) => name.split('+'));
