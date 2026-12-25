@@ -73,9 +73,11 @@ layout, wording, motion or structure.
 **No rounds.** Each fix ships as it finishes. Before a reworked page is offered, check it
 against every standing line of `direction.md`.
 
-**Threads.** Before each publish, read every open thread yourself: a watcher can stop without
-saying so. Reply in every thread, saying only what the published page now does. If the session
-cannot reply by itself, say so at once.
+**Threads.** From the first publish, one session watches the page's comments and answers without
+being asked. Reply at once: how you read it and what will change. When the fix is live, reply
+again with what the page now does, and resolve the thread. Leave open only what needs the
+decider, and list it. Before each publish read every open thread yourself: a watcher can stop
+without saying so.
 
 ## 4. The project's own guards
 
