@@ -48,7 +48,7 @@ function nameQuads(group, size) {
 
 /** {solids, names, strokes, words}, each with the order it is painted in and the part or line it belongs to. */
 export function readBack(svg) {
-  const found = { solids: [], names: [], strokes: [], words: [], seams: [] };
+  const found = { solids: [], names: [], strokes: [], words: [], seams: [], heads: [], paths: [] };
   let order = 0;
   const walk = (node, owner) => {
     order += 1;
@@ -76,8 +76,12 @@ export function readBack(svg) {
       const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((name) => Number(node.attrs.get(name)));
       found.seams.push({ ...at, order, points: [[x1, y1], [x2, y2]] });
     }
+    if (node.name === 'polygon' && classes(node).includes('head') && node.attrs.get('style')) {
+      found.heads.push({ ...at, order, tip: pairs(node.attrs.get('points'))[0] });
+    }
     if (node.name === 'path' && classes(node).includes('flow')) {
       const path = pairs(node.attrs.get('d'));
+      found.paths.push({ ...at, order, points: path });
       path.slice(1).forEach((b, i) => found.strokes.push({ ...at, order, points: [path[i], b] }));
     }
     if (node.name === 'line' && (classes(node).includes('near') || classes(node).includes('far'))) {
@@ -102,4 +106,40 @@ export function coveredNames({ solids, names, strokes }) {
     ...solids.filter((solid) => solid.order > name.order && solid.id !== name.id && meets(name.points, solid.points)),
     ...strokes.filter((stroke) => stroke.leg && stroke.order > name.order && meets(name.points, stroke.points)),
   ].map((by) => `'${name.id}' under '${by.id}'`));
+}
+
+/** How far a point is from the segment between two others, and how far along it. */
+function near([x, y], [ax, ay], [bx, by]) {
+  const long = (bx - ax) ** 2 + (by - ay) ** 2;
+  const t = long ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long)) : 0;
+  return { off: Math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y), t };
+}
+
+const edgesOf = (points) => points.map((p, i) => [p, points[(i + 1) % points.length]]);
+
+/**
+ * Both ends of every line: {line, part, off, share}, the distance to the nearest edge of its part and the share
+ * along that edge. An end with a head is the head's tip; the path stops short under it.
+ */
+export function lineEnds({ solids, paths, heads }) {
+  return paths.flatMap((line) => {
+    const [from, to] = line.id.split(' ');
+    const tips = heads.filter((head) => head.order > line.order - 3 && head.id === line.id).map((head) => head.tip);
+    const ends = [[from, line.points[0]], [to, line.points.at(-1)]];
+    return ends.map(([part, end]) => {
+      const tip = tips.find((p) => Math.hypot(p[0] - end[0], p[1] - end[1]) < 9) ?? end;
+      const found = solids.filter((solid) => solid.id === part)
+        .flatMap((solid) => edgesOf(solid.points).map(([a, b]) => ({ ...near(tip, a, b), edge: [a, b] })))
+        .sort((a, b) => a.off - b.off)[0];
+      return { line: line.id, part, tip, off: found?.off ?? Infinity, share: found?.t };
+    });
+  });
+}
+
+const crossing = ([a, b], quad) => meets([a, b], quad);
+
+/** Each name a line painted after it runs through. */
+export function struckNames({ names, strokes }) {
+  return names.flatMap((name) => strokes.filter((stroke) => !stroke.leg && stroke.order > name.order && crossing(stroke.points, name.points))
+    .map((stroke) => `'${name.id}' struck by ${stroke.id}`));
 }

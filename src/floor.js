@@ -101,7 +101,7 @@ function spreadBack(jobs) {
 const overEdge = (node, x) => x >= node.x0 + INSET && x <= node.x1 - INSET;
 
 /** Where each line leaves and arrives along the row, and the lane of its one step. Returns the count of lanes. */
-function routeAlong(jobs, arrivals, projection) {
+function routeAlong(jobs, arrivals, projection, reach) {
   spreadBack(jobs);
   spreadFore(jobs, arrivals, projection);
   for (const job of jobs) {
@@ -116,15 +116,18 @@ function routeAlong(jobs, arrivals, projection) {
       job.backX = job.foreX;
     }
   }
-  return laneSteps(jobs);
+  return laneSteps(jobs, reach);
 }
 
-function laneSteps(jobs) {
+/** `reach` holds, for the turning view, how far a line's end moves between its two cuts, and whether it must step. */
+function laneSteps(jobs, reach = new Map()) {
   const lanes = [];
   for (const job of [...jobs].sort((a, b) => a.back.x0 - b.back.x0)) {
     job.lane = null;
-    if (job.backX === job.foreX) continue;
-    const [low, high] = [Math.min(job.backX, job.foreX), Math.max(job.backX, job.foreX)];
+    const moves = reach.get(`${job.from} ${job.to}`);
+    if (job.backX === job.foreX && !moves?.step) continue;
+    const spans = [job.backX, job.foreX, ...(moves ? [moves.low, moves.high] : [])];
+    const [low, high] = [Math.min(...spans), Math.max(...spans)];
     const free = (steps) => steps.every(([a, b]) => b + LANE / 2 <= low || high + LANE / 2 <= a);
     let lane = lanes.findIndex(free);
     if (lane < 0) lane = lanes.push([]) - 1;
@@ -139,7 +142,7 @@ export function layBackRow(back, jobs, rowNodes, places, arrivals = []) {
   const projection = places.projection ?? PARALLEL;
   const { M } = projection;
   placeAlong(back, jobs, places);
-  const lanes = routeAlong(jobs, arrivals, projection);
+  const lanes = routeAlong(jobs, arrivals, projection, places.reach);
   const hidden = Math.max(0, ...rowNodes.map((node) => node.y1 + node.z1 / M));
   const front = Math.round(Math.max(hidden + SEEN, places.over ?? 0) + LANE * lanes + LEAD + (places.push ?? 0));
   for (const node of back) {

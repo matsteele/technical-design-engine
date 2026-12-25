@@ -11,7 +11,8 @@ import { raiseLifted } from './lift.js';
 export const KEYS = [1, 0];
 const ROUNDS = 5;
 const PUSH = { back: 60, front: 24 };
-const SHRINK = 1; // names are boxed a little generously
+const SHRINK = 1;
+const SLACK = 6; // a cut that has moved no further than this needs no new lanes // names are boxed a little generously
 
 /** A quad drawn in towards its middle. */
 export function shrunk(points, by = SHRINK) {
@@ -39,10 +40,10 @@ export function stage(scene, lifts, push) {
   const shown = shownIn(context);
   const floor = floorOf(context, shown);
   const camera = cameraOf(floor, shown);
-  const routes = routesOf(context, shown, warnings);
+  const { routes, reach } = routesOf(context, shown, camera, warnings);
   const own = shown.filter((node) => node.place === 'own');
   const ground = own.length ? groundOf(own) : null;
-  return { context, shown, floor, camera, routes, ground, warnings };
+  return { context, shown, floor, camera, routes, reach, ground, warnings };
 }
 
 /** The open ground under wholly new parts, and its label. */
@@ -53,15 +54,31 @@ function groundOf(own) {
   return { corners: [[x0, near], [x1, near], [x1, far], [x0, far]], label: 'New, on its own' };
 }
 
+/** Notes how far each line's end moves, and says whether the layout has yet to make room for it. */
+function widen(known, found) {
+  let more = false;
+  for (const [line, { low, high, step }] of found) {
+    const was = known.get(line);
+    const wider = !was || low < was.low - SLACK || high > was.high + SLACK || (step && !was.step);
+    if (!wider) continue;
+    known.set(line, {
+      low: Math.min(low, was?.low ?? low), high: Math.max(high, was?.high ?? high), step: step || Boolean(was?.step),
+    });
+    more = true;
+  }
+  return more;
+}
+
 /** The first of at most five rounds in which no name is covered at either strength. */
 export function settle(scene, lifts) {
-  const push = { back: 0, front: 0 };
+  const push = { back: 0, front: 0, reach: new Map() };
   for (let round = 0; ; round += 1) {
     const found = stage(scene, lifts, push);
     const clashes = KEYS.flatMap((s) => covered(paint(found, s).model));
     const back = clashes.some(([name]) => name.place === 'behind');
     const front = clashes.some(([name, by]) => name.place !== 'behind' && by.place === 'front');
-    if (round === ROUNDS || !(back || front)) {
+    const lanes = widen(push.reach, found.reach);
+    if (round === ROUNDS || !(back || front || lanes)) {
       for (const [name, by] of clashes) found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
       return found;
     }

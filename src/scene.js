@@ -105,6 +105,8 @@ function layRow(context, byPlace) {
         .map((f) => width(f.verb ?? '', 13, false));
       if (verbs.length && context.turned) cursor += (Math.max(...verbs) + 24) / NARROWEST + k * DEPTH;
       else if (verbs.length) cursor += Math.max(...verbs) + (flat ? 40 : k * DEPTH + 24);
+      // Turned, a line starts past the side face it leaves.
+      else if (context.turned) cursor += 80;
       else cursor += flat ? 36 : 46;
       if (p.place === 'own' && row[i - 1].place !== 'own') cursor += 26;
     }
@@ -233,7 +235,7 @@ function layBehind(context, byPlace, right, over) {
     .filter(({ bar, fore }) => bar?.place === 'process' && ['base', 'built', 'own'].includes(fore?.place));
   context.floor = layBackRow(behind, floorJobs(joins(scene), nodes), standing,
     {
-      right, fallback, over, projection: context.projection, push: context.push.back,
+      right, fallback, over, projection: context.projection, push: context.push.back, reach: context.push.reach,
       high: context.turned ? (node) => Math.max(BACK_HIGH, nameHigh(node.lines)) : undefined,
     }, arrivals);
   return behind;

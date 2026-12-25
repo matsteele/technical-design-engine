@@ -8,7 +8,8 @@ Nothing to change in a design.
 
 - `"look": "perspective"` is accepted beside `"layers"`: the turning view, still being built. It has its own
   layout: names on the fronts, clear of each other closed and settled, and the `ground` check reads it settled. Its own
-  softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only.
+  softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
+  their boxes both closed and settled.
 
 ## 0.5.0
 

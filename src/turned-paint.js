@@ -231,7 +231,7 @@ export function paint(scene, s, words = null) {
   });
   on(['process']).forEach(group);
   on(['front']).forEach(group);
-  const over = [...ways(routes.over, true, 'line'), ...ways(routes.hand, false, 'line')];
+  const over = [...ways(routes.between, true, 'line'), ...ways(routes.over, true, 'line'), ...ways(routes.hand, false, 'line')];
   const notes = context.plates.flatMap((plate) => {
     const word = sheet.words?.get(plate);
     if (!word) return [];

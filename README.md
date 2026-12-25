@@ -188,7 +188,8 @@ when a part opens. The `ground` check reads it settled.
 A top is the lightest face, a front is paper and the side that runs back is the shade; what a stop lights takes a
 stronger tint on every face and a heavier outline. A closed `layers` view is seams round the box's front and side, a
 closed `steps` view a chain of nodes along its top. A `contrast` check holds the tints apart, light and dark, a
-`theme.css` included.
+`theme.css` included. A line that ends behind a box keeps its place along that edge in both views, a line between
+neighbours runs from the side of one front to the next, and a routed line is solved as the drawing settles.
 
 | Drawn | Read from |
 |---|---|

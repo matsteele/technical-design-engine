@@ -21,6 +21,14 @@ function row(count, { feeders = 1 } = {}) {
   };
 }
 
+/** A flow that skips a part: a line along the row past what stands between. */
+const skipping = () => {
+  const scene = row(4);
+  scene.flows.push({ from: 'intake', to: 'cleaning', verb: 'retries' });
+  return scene;
+};
+
 export const ROWS = {
+  skip: skipping(),
   row2: row(2), row6: row(6, { feeders: 2 }), row8: row(8), row12: row(12), row15: row(15),
 };

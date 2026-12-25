@@ -147,12 +147,14 @@ function ends(people, links, shift) {
 }
 
 /** The lane of each line's one step: of two that overlap, the one further along its own way steps nearer its person. */
-function lanes(links) {
-  const steps = links.filter((link) => Math.abs(link.sx - link.px) >= 0.5);
+function lanes(links, reach = new Map()) {
+  const moves = (link) => reach.get(`${link.from} ${link.to}`);
+  const steps = links.filter((link) => Math.abs(link.sx - link.px) >= 0.5 || moves(link)?.step);
   const placed = [];
   const order = (link) => (link.px > link.sx ? -link.sx : link.sx);
   for (const link of [...steps].sort((a, b) => order(a) - order(b))) {
-    const [low, high] = [Math.min(link.sx, link.px), Math.max(link.sx, link.px)];
+    const spans = [link.sx, link.px, ...(moves(link) ? [moves(link).low, moves(link).high] : [])];
+    const [low, high] = [Math.min(...spans), Math.max(...spans)];
     const under = placed.filter((other) => other.low < high + LANE / 2 && low < other.high + LANE / 2);
     link.lane = under.length ? Math.max(...under.map((other) => other.lane)) + 1 : 0;
     placed.push({ low, high, lane: link.lane });
@@ -175,7 +177,7 @@ export function layPeople(context, people, rowNodes) {
   spreadFeet(links, shift);
   placeAlong(order, links, joins, rowMiddle, projection, shift, context.turned);
   ends(people, links, shift);
-  const count = lanes(links);
+  const count = lanes(links, context.push?.reach);
   const far = NEAR - WORD - LANE * count - LEAD - high / M - (context.push?.front ?? 0);
   for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, high];
   for (const link of links) link.path = pathOf(link, far, M, high);
@@ -186,7 +188,7 @@ export function layPeople(context, people, rowNodes) {
 function pathOf({ sx, px, lane, fore }, far, M, high) {
   const start = far + high / M;
   const path = [[sx, start + CLEAR, 0]];
-  if (Math.abs(sx - px) >= 0.5) {
+  if (lane !== undefined) {
     const step = start + LEAD + LANE * lane;
     path.push([sx, step, 0], [px, step, 0]);
   }
