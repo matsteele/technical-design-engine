@@ -65,6 +65,15 @@ The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them
 
 ## Flow and control
 
+### `flow`
+- **Symbolizes:** what passes from one part to another: a request, a file, a result.
+- **Use when:** something moves. A round pipe joined to a part at both ends, its verb beside it and an arrow head on
+  it. Pale at rest, in the subject's tint where a stop lights both ends, dashed where an end is not started.
+- **Not for:** the same thing in two places (a tie), a part's supports (a leg nothing passes along), or a leader.
+  Those are thin lines.
+- **Borrows from:** process flow diagram pipework; block diagram signal line with its arrow head.
+- **Place:** a mark on a flow.
+
 ### `tuning-loop`
 - **Symbolizes:** one part adjusting another until a result fits.
 - **Use when:** a calibrator, optimiser or controller sets a value another part runs on.

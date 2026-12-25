@@ -65,8 +65,8 @@ test('a line to a cylinder ends on its foot, not in the air beside it', () => {
   scene.parts.push(part('gauge', 'front', 'person'));
   scene.flows = [{ from: 'gauge', to: 'ledger' }];
   for (const s of [1, 0]) {
-    const { paths, solids, heads } = readBack(draw(structuredClone(scene), s));
-    const end = heads.find((head) => head.id === 'gauge ledger')?.tip ?? paths[0].points.at(-1);
+    const { paths, solids } = readBack(draw(structuredClone(scene), s));
+    const end = paths[0].points.at(-1); // a pipe's centre line runs to its part; its head stands on the tube
     const off = Math.min(...solids.filter((solid) => solid.id === 'ledger').flatMap(({ points }) => points.map((a, i) => {
       const b = points[(i + 1) % points.length];
       const long = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;

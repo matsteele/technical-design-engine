@@ -46,7 +46,7 @@ export function resolveRoles(scene, warnings = []) {
     const uses = q.uses ?? [];
     const legs = uses.filter((id) => ROW.includes(place(id)));
     for (const id of uses) {
-      if (!ROW.includes(place(id))) warnings.push(`'${q.id}' uses '${id}', which is not in the row: it gets no leg`);
+      if (![...ROW, 'bench'].includes(place(id))) warnings.push(`'${q.id}' uses '${id}', which is not in the row: it gets no leg`);
     }
     const role = { legs: [...new Set(legs)], down: null, up: [], word: '', next: null, other: [] };
     processes.set(q.id, role);
@@ -58,6 +58,7 @@ export function resolveRoles(scene, warnings = []) {
     const role = processes.get(q.id);
     const home = role.legs.at(-1);
     if (!home) {
+      if ((q.uses ?? []).some((id) => place(id) === 'bench')) return; // the bench draws it from its own floor
       warnings.push(`'${q.id}' hands on to '${who}' and uses no part of the row: its result has no home to draw`);
       return;
     }

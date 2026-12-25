@@ -207,7 +207,8 @@ export function groundFaults(svg) {
     failures: [
       ...(edge || !(back.length || people.length) ? [] : [GROUND.noFloor]),
       ...past(back).map(([id]) => `'${id}' ${GROUND.past}`),
-      ...lineFailures(outer, turned ? TURNED_SLOPES : SLOPES),
+      // A placed design routes its lines from floor to floor, so they are not held to the floor's two slopes.
+      ...(root.attrs.has('data-placed') ? [] : lineFailures(outer, turned ? TURNED_SLOPES : SLOPES)),
       ...past(people).map(([id]) => `'${id}' ${GROUND.off}`),
       ...(lid ? [...joinedFailures(all, parts), ...processFailures(all, parts), ...walkFailures(lines, parts, turned)] : []),
     ],

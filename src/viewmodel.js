@@ -140,8 +140,8 @@ const PLACES = ['above', 'right', 'left'];
 
 /** `layout.VIEW.at` or `.gap`, with `why`: where a view may say where it stands, or how far apart its sheets. */
 function checkLayout(layout, views) {
-  keys(layout, views.map((view) => view.id), 'layout');
-  for (const [id, entry] of Object.entries(layout)) {
+  keys(layout, [...views.map((view) => view.id), 'level'], 'layout');
+  for (const [id, entry] of Object.entries(layout).filter(([id]) => id !== 'level')) {
     const where = `layout of '${id}'`;
     keys(entry, ['at', 'gap', 'why'], where);
     if (entry.at === undefined && entry.gap === undefined) die(`${where}: at or gap is needed`);

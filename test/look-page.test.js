@@ -31,14 +31,14 @@ test('a lift, a marked focus and the layer names pass the full check', { skip },
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
-test('the focus mark stays ink, only a headed leg is orange, and hover still outlines in orange', { skip }, () => withChrome(
+test('the focus mark stays ink, only hover is orange, and hover still outlines in orange', { skip }, () => withChrome(
   async (newPage) => {
     const folder = shop();
     const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
     await page.goto(join(folder, 'page.html'));
     await page.evaluate('new Promise((done) => setTimeout(done, 300))');
     assert.deepEqual(await page.evaluate(STROKE('.main g.art polyline')), [INK]);
-    assert.deepEqual(await page.evaluate(STROKE('.leg.headed line')), [ACCENT]);
+    assert.deepEqual(await page.evaluate(STROKE('.leg.headed line.near')), ['none']); // its pipe stands for it
     assert.deepEqual(await page.evaluate(STROKE('.leg:not(.headed) line')), [INK]);
     assert.deepEqual(await page.evaluate(STROKE('[data-part="workshop"] > polygon')), [INK]);
     await page.evaluate(`document.querySelector('#overview .points-at, #overview [data-about]')
