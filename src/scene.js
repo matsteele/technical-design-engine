@@ -752,11 +752,7 @@ function flatBands(shapes, shown, x0, x1) {
   return bands;
 }
 
-/** A part's box as drawn, without a person's figure: where a pipe's end meets it. */
-const boxOutline = ({ x0, x1, y0, y1, z0, z1 }, { project }) => hull([x0, x1]
-  .flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z) => project(x, y, z)))));
-
-export function partGroup(node, drawn, look, projection) {
+export function partGroup(node, drawn, look) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
   const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');

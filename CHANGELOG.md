@@ -20,14 +20,13 @@ The golden drawings with a state key or work in progress changed for the state s
 - The `"layers"` look is removed; `"look": "perspective"` is the one look. A design with `"look": "layers"` stops
   the build: write `perspective` or take the key out, and draw a hand-made `drawing.svg` again. `init` writes no
   look.
-
 - In the turning view: a part may be `entry` (with `front_of`) or `bench`; a flow may carry `tie`, `both` and
   `quiet`; a process's `to` may be a list, its `hands_on` may carry a mark and its `uses` a name; and
   `layout.level` gives the places a decider approved.
-- With a look, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each part and an
+- With the look, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each part and an
   arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
   line, and is dashed where an end is not started. A leg that carries a result or a start is a pipe too, and no longer
-  takes the accent. A drawing without a look is unchanged.
+  takes the accent. A plain drawing is unchanged.
 - The turning view's still picture: gaps only as wide as a verb needs, the floor 24 past what stands on it,
   a verb within 12 of its line, and outside systems drawn fainter, shut or lit.
 - The turning view's drawing carries, on each element, what it ends at where a stop opens something

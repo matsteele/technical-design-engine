@@ -38,6 +38,16 @@ function rounded(path, halves) {
   return out.filter((p, i) => !i || gap(p, out[i - 1]) > 0.05);
 }
 
+/** The same line with `count` samples, the longest stretches halved: a move needs as many at both ends. */
+function filled(samples, count) {
+  const out = [...samples];
+  while (out.length < count && out.length > 1) {
+    const i = out.slice(1).reduce((best, p, n) => (gap(out[n], p) > gap(out[best], out[best + 1]) ? n : best), 0);
+    out.splice(i + 1, 0, out[i].map((value, k) => (value + out[i + 1][k]) / 2));
+  }
+  return out;
+}
+
 /** The point this far along the samples from their start, with its half width, and the samples after it. */
 function cut(samples, far) {
   let left = far;
@@ -154,6 +164,7 @@ export function pipe(path, { halves, heads, outlines = [], edges = [] }) {
   let samples = rounded(path, halves);
   samples = joined(samples, outlines[0]);
   samples = joined([...samples].reverse(), outlines[1]).reverse();
+  samples = filled(samples, 2 + (path.length - 2) * (STEPS + 1));
   const backwards = [...samples].reverse();
   const faces = [faceAt(samples, outlines[0], edges[0]), faceAt(backwards, outlines[1], edges[1])];
   const ways = directions(samples);

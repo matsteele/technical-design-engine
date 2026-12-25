@@ -418,6 +418,10 @@ foot of a round shape, and the people are one size on the screen, that of the mi
 A part may also hold a small file in versions, `"file": {"versions": 3, "mark": "list"}` (2 to 5). It is drawn over
 the part, the newest on top with the mark, only at a stop that lights it, as `"lit": ["part-id.file"]`.
 
+With the look a flow is a pipe: a collar on each part it joins and an arrow head, dashed where an end is
+`not-started`, in the subject's tint where a stop lights both its ends. `theme.css` may set `--pipe`,
+`--pipe-shade` and `--pipe-shine`.
+
 **A lift.** `"picture": {"lit": ["export-job", "worker"], "lift": ["export-job"]}` raises the part off its base,
 by its height up to 0.6 of its drawn depth and at least 24, over its footprint and three dotted ties. The row's
 lines into it, a line from an outside system with a head on it, and a plate over it with its legs and words are
