@@ -58,6 +58,11 @@ test('a tie is a thin line with no head, both ways has two, a quiet line is mark
   assert.match(line(svg, 'mend', 'owner').attrs.get('class'), /quiet/);
 });
 
+test('a way in or a bench outside the turning view is a fault that says what to set', () => {
+  const scene = loadScene(structuredClone(SHOP), [], allMarks({}));
+  for (const look of ['layers', undefined]) assert.throws(() => renderScene(scene, { look }, []), /needs "look": "perspective"/);
+});
+
 test('the places given are used, all of a level or none, with a why', () => {
   const given = (at, why = 'approved') => ({ ...SHOP, layout: { level: { at, why } } });
   const [a, b] = [200, 600].map((x) => draw(given({ mechanic: [x, -400], owner: [x + 200, -400] })));

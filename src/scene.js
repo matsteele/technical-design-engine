@@ -1,4 +1,5 @@
 // The rough picture: a scene in, one SVG out. No coordinates are typed.
+import { DesignError } from './config.js';
 import {
   BACK_DEEP, BACK_HIGH, BACK_LONG, END_GAP, floorCorners, floorJobs, floorPath, floorWords, layBackRow,
 } from './floor.js';
@@ -822,6 +823,9 @@ export function renderScene(scene, options = {}, warnings = []) {
   const { flat = false, step = 'processes', asked = {}, lifts = [], faults = [] } = options;
   if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
   if (options.look === TURNING && !flat) return renderTurned(scene, options, warnings);
+  if (scene.parts.some((p) => ['entry', 'bench'].includes(p.place))) { // only the turning view lays these out
+    throw new DesignError(`scene: a part placed 'entry' or 'bench' needs "look": "perspective" in design.json`);
+  }
   const context = layout(scene, flat, warnings);
   context.look = Boolean(options.look) && !flat;
   if (context.look) raiseLifted(context, lifts);

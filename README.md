@@ -291,7 +291,7 @@ part stays a box, or you draw the view by hand.
 
 **Ways in, a bench and given places (the turning view).** A part with `"place": "entry"` is a way in: it stands on
 the floor between the people and the row, in front of what `front_of` names. A part with `"place": "bench"` is used
-only by processes: it and the processes then stand on a floor of their own over the row. Every line is named
+only by processes: it and the processes then stand on a floor of their own over the row. Both need the turning view. Every line is named
 `from>to`, a process's own too: `bench-part>process` for what it uses and `process>part` for what it hands on. `to`
 may be a list, `"hands_on": {"name": "...", "mark": "..."}` lays a tablet on the line, and
 `"uses": [{"id": "...", "name": "..."}]` names the shared line. A flow may carry `"tie": true` (a thin dotted line),
