@@ -80,3 +80,25 @@ test('ink reads on every fill a name can sit on, and quiet words on paper and fl
     for (const under of [paper, floor]) assert.ok(contrast(quiet, under) >= 4.5, `quiet on ${under}`);
   });
 });
+
+test('words that only the perspective draws are named in one warning without it', () => {
+  const plain = writeShop(join(temporary(), 'shop'), (scene) => {
+    scene.parts = structuredClone(scene.parts); // the shop's rows are shared between designs
+    Object.assign(scene.parts.find((p) => p.id === 'till'), { shape: 'screen', file: { versions: 3 } });
+    Object.assign(scene.parts.find((p) => p.id === 'mechanic'), { shape: 'person', figures: 2 });
+    const jobs = scene.views.find((view) => view.id === 'jobs');
+    Object.assign(jobs, { part: 'shut', links: [{ from: 'today', to: 'regular' }] });
+    jobs.items[0].lit_mark = 'card';
+    scene.views.find((view) => view.id === 'repair').lay = 'board';
+    delete scene.views.find((view) => view.id === 'repair').back;
+    scene.views.find((view) => view.id === 'repair').items.forEach((item) => delete item.keeps);
+    scene.layout.jobs = { gap: 72, why: 'room between the sheets' };
+  });
+  const { warned } = built(plain);
+  const [line, more] = warned.split('\n').filter((said) => said.includes('not drawn as written'));
+  assert.equal(more, undefined);
+  for (const word of ["'shape'", "'figures'", "'file'", "'links'", '"part": "shut"', '"lay": "board"', "'lit_mark'", "'gap'"]) {
+    assert.ok(line.includes(word), word);
+  }
+  assert.doesNotMatch(built(shop()).warned, /not drawn as written/);
+});

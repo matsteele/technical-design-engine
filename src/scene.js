@@ -830,6 +830,23 @@ function refuseUndrawn(scene, turned) {
   if (faults.length) throw new DesignError(faults.join('\n'));
 }
 
+/** The words a scene uses that only the perspective draws. */
+function unseenWords({ parts, views, layout = {} }) {
+  const items = views.flatMap((view) => view.items);
+  return [
+    ...['shape', 'figures', 'file'].filter((key) => parts.some((p) => p[key])).map((key) => `'${key}' on a part`),
+    ...[
+      ["'links' on a view", views.some((view) => view.links)],
+      ['"part": "shut" on a view', views.some((view) => view.part)],
+      ['"form": "boards"', views.some((view) => view.form === 'boards')],
+      ['"lay": "board"', views.some((view) => view.lay)],
+      ["'lit_mark' on an item", items.some((item) => item.lit_mark !== undefined)],
+      ["'gap' in layout", Object.values(layout).some((entry) => entry.gap !== undefined)],
+      ["'layout.level'", layout.level],
+    ].filter(([, used]) => used).map(([word]) => word),
+  ];
+}
+
 /** The SVG text of a loaded scene. */
 export function renderScene(scene, options = {}, warnings = []) {
   const { flat = false, step = 'processes', asked = {}, lifts = [], faults = [] } = options;
@@ -842,6 +859,8 @@ export function renderScene(scene, options = {}, warnings = []) {
   if (turned) return renderTurned(scene, options, warnings);
   warnings.push(...scene.views.filter((view) => view.form === 'gates')
     .map((view) => `view '${view.id}': gates need "look": "perspective", and are not drawn`));
+  const unseen = options.look === TURNING ? [] : unseenWords(scene); // a flat drawing has said it ignores the look
+  if (unseen.length) warnings.push(`not drawn as written without "look": "perspective" in design.json: ${unseen.join(', ')}`);
   const context = layout(scene, flat, warnings);
   const shown = [...context.nodes.values()]
     .filter((n) => SHOWN[step].includes(n.place))

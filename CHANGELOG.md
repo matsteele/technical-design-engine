@@ -24,6 +24,8 @@ The golden drawings with a state key or work in progress changed for the state s
   decider approved. A flow may carry `tie`, `both` and `quiet`; a process's `to` may be a list, its `hands_on` may
   carry a mark and its `uses` a name. These last words and `front_of` are drawn only in a scene with an `entry` or
   `bench` part or a `layout.level`; elsewhere the build stops and names the word and the item.
+- Without the perspective, a scene that uses a word only it draws (`shape`, `links`, `gap` and the like) gets one
+  warning that names them.
 - With the look, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each part and an
   arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
   line, and is dashed where an end is not started. A leg that carries a result or a start is a pipe too, and no longer
