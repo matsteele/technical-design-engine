@@ -180,7 +180,7 @@ gets its own explorable estimate early.
   text names. `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
   "sub": [strings]}`. `detail` shows under the point.
 - **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
-  stops of a group: `check` fails a gap or a repeat (`steps`).
+  stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence.
 - **A question** puts the suggested option first. `until` is the default until it is settled,
   `settled_by` a role. The suggested option may carry
   `source`, who or what suggested it (a role or a document, never a person). Options show closed until opened, so the

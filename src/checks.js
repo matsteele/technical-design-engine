@@ -94,11 +94,12 @@ function checkShut({ refs }) {
   return result(groups.length, 'groups', failures);
 }
 
-/** The numbers written on steps run on by one through a group, across its stops. */
+/** The numbers written on steps run on by one through a group, across its stops; a list from 1 starts again. */
 function checkSteps({ refs }) {
   const last = new Map();
   const failures = [];
   for (const { numbers, group, where } of refs.steps) {
+    if (numbers[0] === 1) last.delete(group);
     for (const number of numbers) {
       const before = last.get(group);
       if (before !== undefined && number !== before + 1) {

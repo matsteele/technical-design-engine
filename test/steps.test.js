@@ -47,4 +47,9 @@ test('a gap and a repeat inside a group fail', () => {
   assert.equal(gap.status, 'fail');
   assert.match(gap.failures[0], /section 'n0-1': step 3 follows step 1 in group 'Group 0': write 2/);
   assert.match(numbered([[at(1), 'b'], [at(2)]]).failures[0], /step 2 follows step 2/);
+  assert.match(numbered([[at(1), at(3)]]).failures[0], /step 3 follows step 1/);
+});
+
+test('a list that starts again at 1 is a new sequence', () => {
+  assert.equal(numbered([[at(1), 'b'], [at(1)], [at(2)]]).status, 'pass');
 });
