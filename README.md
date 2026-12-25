@@ -101,7 +101,8 @@ page with scripts off. The suggested option may say who or what suggested it: `{
 
 A point whose phrases have states (`[[...]]`, not those in its drawers) has their sum as its bullet: a thin green check
 when all exist, a half filled disc when any exists or is in progress, an empty ring when none does. The words (`done`,
-`started`, `not started`) are read out by a screen reader and show on hover. A step keeps its number, and the mark
+`started`, `not started`) are read out by a screen reader. A state phrase has the same three signs before it (exists,
+in progress, not started), and so does the drawing's key. A step keeps its number, and the mark
 stands after it. With `live`, the mark follows the tracker and leaves canceled issues out; where all are canceled, the
 plain bullet returns.
 
@@ -236,7 +237,8 @@ engine draws it, open above the part and shut on its front, the same items in th
 - A stop opens and lights with `"picture": {"open": ["jobs"], "lit": ["jobs.today"]}`. A point names an item as
   `"about": ["jobs.today"]`, a phrase as `((today's jobs|jobs.today))`. Lit items take the accent tone and show
   their mark and `inside`; the others close up. With none lit, all stand apart with their marks.
-- A dashed outline is `not-started`, lit or not. A small circle before a name is `in-progress`.
+- A dashed outline is `not-started`, lit or not. A half disc before a name is `in-progress`; the key under the drawing
+  pictures it beside a check for what exists and an empty ring for what is not started.
 - A view stands above its part. Where it would cover a part or process its stops light, it stands beside its
   part, right and then left. To say where it stands, give `at` and why:
 

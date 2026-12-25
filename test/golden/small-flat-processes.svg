@@ -23,7 +23,8 @@
 <line class="rule" x1="-226" y1="-154" x2="316" y2="-154"/>
 <text class="band" x="-226" y="-64">Parts</text>
 <text class="band" x="-226" y="-16">Base</text>
-<text class="band" x="-226" y="26">Solid: exists. Dashed: not started.</text>
+<g class="key-sign"><path d="M-226.0,26.0 l3,3.5 l6,-7.5" style="fill:none;stroke:var(--done,#3a7d55);stroke-width:1.8"/></g><text class="band" x="-212" y="26">Solid: exists.</text>
+<g class="key-sign"><circle class="mark ring" cx="-111.2" cy="26.0" r="4.5"/></g><text class="band" x="-101" y="26">Dashed: not started.</text>
 <g id="part-files" class="box exists" data-place="behind" data-state="exists" data-box="5 -308 118 44"><title>File storage</title><polygon class="front" points="4.9,-264.0 123.1,-264.0 123.1,-308.0 4.9,-308.0"/><text x="64.0" y="-286.0">File storage</text></g>
 <g id="part-worker" class="slab exists" data-place="base" data-state="exists" data-box="-12 -32 152 32"><title>Job worker</title><polygon class="front" points="-12.0,0.0 140.0,0.0 140.0,-32.0 -12.0,-32.0"/><text x="0.0" y="-16.0" style="text-anchor:start">Job worker</text></g>
 <g id="part-export-job" class="box not-started focus" data-place="built" data-state="not-started" data-box="0 -96 128 64"><title>Export job</title><polygon class="front" points="0.0,-32.0 128.0,-32.0 128.0,-96.0 0.0,-96.0"/><text x="64.0" y="-64.0">Export job</text></g>

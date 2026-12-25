@@ -4,7 +4,8 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
-Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
+Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
+The golden drawings with a state key or work in progress changed for the state signs below.
 
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
@@ -44,6 +45,9 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   goes on from a list before it in the group, or it fails.
 - A question's options start closed, with how many there are. They are open in print and with scripts off.
 - The suggested option may carry `source`, shown beside it. A question may carry one too, shown as a point's is.
+- One set of state signs in text and drawing: a check for exists, a half disc for in progress, an empty ring for not
+  started. A state phrase's dots are replaced by them, the drawing's small circle is a half disc, and its key pictures
+  all three. A dashed outline still says not started.
 - A point whose phrases have states has their sum as its bullet: a check, a half disc or a ring. With `live` it
   follows the tracker and leaves canceled issues out. A `live` file of your own may answer `"canceled"`.
 - A state phrase gives the item's title and the date read on hover and focus: `title` and `read` in `states.json`,

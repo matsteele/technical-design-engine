@@ -10,7 +10,7 @@ const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : 
 export function renderText(files, states, { requirements = null, glossary = null } = {}) {
   const refs = {
     parts: [], links: [], states: [], visible: [], questions: [], sections: [], points: [], x: [], stops: [], marks: [], frames: [],
-    written: [], steps: [], sums: [], trails: [], read: [],
+    written: [], steps: [], trails: [], read: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
   const context = {
@@ -203,8 +203,8 @@ function itemAttributes(context, item, marks = []) {
 }
 
 /**
- * The mark that sums the states of one point's phrases, drawn as its bullet: a shape for each sum, its word read out
- * and given on hover. Empty where the point has none. page/live.js writes the same three.
+ * The mark that sums the states of one point's phrases, drawn as its bullet: a shape for each sum, its word read
+ * out. Empty where the point has none. page/live.js writes the same three.
  */
 function stateSum(context, keys) {
   const states = keys.map((key) => context.states.get(key)?.state).filter(Boolean);
@@ -212,8 +212,7 @@ function stateSum(context, keys) {
   let sum = 'not started';
   if (states.every((state) => state === 'exists')) sum = 'done';
   else if (states.some((state) => state !== 'not-started')) sum = 'started';
-  context.refs.sums.push(sum);
-  return `<span class="sum" data-sum="${sum}" role="img" aria-label="${sum}" title="${sum}"></span>`;
+  return `<span class="sum" data-sum="${sum}" role="img" aria-label="${sum}"></span>`;
 }
 
 /** Words that show their source on hover and focus. */

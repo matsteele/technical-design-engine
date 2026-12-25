@@ -28,7 +28,6 @@ function sumStates() {
     mark.hidden = !states.length;
     mark.dataset.sum = sum;
     mark.setAttribute("aria-label", sum);
-    mark.title = sum;
   });
 }
 async function readStates() {

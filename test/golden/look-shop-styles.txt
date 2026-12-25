@@ -23,9 +23,6 @@ ul.points{padding-left:18px} ul.points li{margin:8px 0} [hidden]{display:none!im
 .question .suggested::after{content:" (suggested)";color:var(--quiet)}
 .group{margin:44px 0 -24px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet)}
 .eyebrow{margin:36px 0 -32px;font-size:13px;color:var(--quiet)} caption{text-align:left;color:var(--quiet)}
-a.state::before{content:"\25CF";display:inline-block;margin-right:4px}
-a.state[data-state=in-progress]::before{content:"\25CB"}
-a.state[data-state=not-started]::before{content:"\25CC"}
 [data-ref]{border-bottom:1px dotted var(--quiet)}
 #tip{position:fixed;z-index:5;width:max-content;max-width:min(260px,100vw - 16px);padding:4px 8px;font-size:13px;font-weight:400;
   white-space:pre-line;text-align:left;background:var(--ink);color:var(--paper);border-radius:4px;pointer-events:none}

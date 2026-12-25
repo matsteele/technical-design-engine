@@ -67,22 +67,24 @@ function openingMeta({ opens, moved, font }) {
 export function renderPage(design) {
   const { sections, templates, refs } = renderText(design.files, design.states, design);
   const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
+  const { title, lede } = design.config;
+  const { states, requirements } = design;
+  // The head is rendered before the styles are chosen: a lede may hold a state phrase.
+  const head = { states, requirements, refs, section: '', where: 'design.json', at: 'design.json', seen: null };
+  for (const list of [refs.visible, refs.read]) list.push({ text: title, where: 'design.json', at: 'design.json' });
+  const opening = inline(head, lede);
   const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
-  const uses = { framesUsed: used.length > 0, summed: refs.sums.length > 0, trailed: refs.trails.length > 0 };
+  const uses = { framesUsed: used.length > 0, stated: refs.states.length > 0, trailed: refs.trails.length > 0 };
   const added = extended(source, extras(design.live, uses));
   const looked = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
   const shell = design.font.length ? extended(looked, { style: fontStyle(design.font) }) : looked;
-  const { title, lede } = design.config;
-  const { states, requirements } = design;
-  const head = { states, requirements, refs, section: '', where: 'design.json', at: 'design.json', seen: null };
-  for (const list of [refs.visible, refs.read]) list.push({ text: title, where: 'design.json', at: 'design.json' });
   const html = fill(shell, {
     policy: policy(shell, [...new Set(used.flatMap((name) => design.frames.get(name).hashes))], design.config.live,
       design.font.length > 0),
     opens: openingMeta(design.config),
     title: `<title>${escapeHtml(title)}</title>`,
     theme: design.theme ? `<style>\n${design.theme}\n</style>` : '',
-    head: `<h1>${escapeHtml(title)}</h1>\n<p>${inline(head, lede)}</p>`,
+    head: `<h1>${escapeHtml(title)}</h1>\n<p>${opening}</p>`,
     sections,
     drawing: design.drawing.svg,
     templates: [templates, ...used.map((name) => frameData(name, design.frames.get(name)))].filter(Boolean).join('\n'),
