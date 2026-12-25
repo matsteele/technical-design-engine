@@ -218,7 +218,7 @@
   let settling;
   function share() {
     if (!document.body.classList.contains("scroll")) return;
-    const id = inView().id, {mode, at} = readAddress(decodeURIComponent(location.hash.slice(1)));
+    const id = inView().id, {mode, at} = readAddress(hashNow());
     const here = at === id || at.startsWith(`${id}/`);          // a point of this stop stays in the address
     if (here && (mode || opensIn) === "scroll") return;
     writeAddress(addressOf("scroll", here ? at : id));

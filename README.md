@@ -25,6 +25,7 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 `opens` is `"scan"` (the default) or `"scroll"`: the reading the page first loads in, on a narrow window too, and at the
 stop where the address names a section or point. A link followed while reading keeps the reading the reader is in.
 A link to a point leaves it in sight: under the bar, and in Scroll just above the reading line.
+An address that cannot be decoded counts as none.
 An address may name the reading, whatever `opens` says, and a link to it changes the reading: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
 works).
 In Scroll the address follows the reader: once the page rests, it holds the stop being read, with the reading left out

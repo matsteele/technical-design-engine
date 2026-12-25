@@ -326,6 +326,10 @@ function readAddress(address) {
 }
 /* The address of `at` in a reading: the reading is left out where it is the page's own */
 const addressOf = (mode, at) => `#${mode === opensIn ? "" : `${mode}/`}${at}`;
+/* The address as written, without its '#'. One that cannot be decoded counts as none. */
+function hashNow() {
+  try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; }
+}
 /* It replaces the entry in the history and never adds one. A host may refuse, and then the address stays. */
 function writeAddress(address) {
   try { history.replaceState(history.state, "", address); } catch {}
@@ -333,7 +337,7 @@ function writeAddress(address) {
 /* An address that moved is rewritten to the new one, which is then followed. Where the address names no reading,
    the page's first load opens in its own, and a link followed later (an event) keeps the reader's. */
 function fromHash(link) {
-  const hash = decodeURIComponent(location.hash.slice(1));
+  const hash = hashNow();
   if (!hash) return false;
   const moved = JSON.parse($('meta[name="design-moved"]')?.content || "{}");
   let {mode, at} = readAddress(hash);

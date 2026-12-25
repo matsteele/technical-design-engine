@@ -16,6 +16,7 @@ Nothing to change in a design. `page.html` differs, so build again, and so does 
   line.
 - A link followed while reading keeps the reading the reader is in. Only an address that names a reading, or the
   first load, decides it.
+- An address that cannot be decoded, such as `#100%`, counts as none: it no longer stops the page's script.
 - A divider between text and drawing that the reader can drag, kept in their browser.
 - A click on a part of the drawing goes to the nearest point about it.
 - `"moved"` in `design.json`: an old address leads to the new one.

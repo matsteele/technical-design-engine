@@ -74,6 +74,17 @@ test('a link keeps the reading the reader is in', { skip }, () => withChrome(asy
   }
 }));
 
+test('an address that cannot be decoded counts as none', { skip }, () => withChrome(async (newPage) => {
+  for (const [reading, config] of [['scan', {}], ['scroll', { opens: 'scroll' }]]) {
+    const page = await opened(newPage, shop(config), SIZES[0], '#100%');
+    assert.equal((await page.evaluate(facts)).reading, reading);
+    await page.evaluate('scrollTo(0, 2000)');
+    await rested(page);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  }
+}));
+
 test('the address of a point, loaded or clicked again, leaves the point in sight', { skip },
   () => withChrome(async (newPage) => {
     for (const [reading, config] of [['scan', {}], ['scroll', { opens: 'scroll' }]]) {
