@@ -278,7 +278,7 @@ function cropNames(svg, stop, frame, whole) {
   }
   clearAround(svg, stop, seen);
   liftAway(svg, stop);
-  for (const entry of svg.querySelectorAll("g.key")) {          // a mark of the key goes with its name
-    entry.classList.toggle("away", Boolean(entry.querySelector("text.cropped")));
-  }
+  const key = [...svg.querySelectorAll("g.key, g.key-sign, g.key-sign + text")]; // all of the key or none: a piece says nothing
+  const broken = key.some(e => e.querySelector("text.cropped") || !holds(seen, areaOf(svg, e)));
+  key.forEach(e => e.classList.toggle("away", broken));
 }

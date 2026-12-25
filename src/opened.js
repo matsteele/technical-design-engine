@@ -98,7 +98,7 @@ export function openedStyle(P) {
 
 /** What stands round the subject of a stop, faded by the drawing's `data-rest`. */
 export function restStyle(P) {
-  const others = ':is(g,polygon,line,path,polyline):not([data-open]):not(.lit):not(.stays):not(.key):not(:has(>.way.on))';
+  const others = ':is(g,polygon,line,path,polyline):not([data-open]):not(.lit):not(.stays):not(.key):not(.key-sign):not(:has(>.way.on))';
   const faded = (kind) => `${P}[data-rest=${kind}]>${others}`;
   return [
     ...Object.entries(REST).map(([kind, opacity]) => `${faded(kind)}{opacity:${opacity}}`),

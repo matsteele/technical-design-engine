@@ -7,6 +7,8 @@ Each version says what a design must change to move up to it.
 - Under 768 px, where the drawing in Scroll is too small to read, a tap opens it larger, as a still does. The
   check `names` warns where a name outside an opened view is under 9 px at 1440 or 390.
 
+- Where a stop's frame cuts the key under the drawing, the whole key is hidden, not a piece of it.
+
 - Under 768 px an opened view leaves out the names of what a stop does not light, and no name of it is drawn under
   9 px.
 

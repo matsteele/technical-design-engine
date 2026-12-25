@@ -5,7 +5,8 @@ import { findChrome, withChrome } from '../src/browser.js';
 import { MESSAGES, checkPage } from '../src/full.js';
 import { loadScene } from '../src/load.js';
 import { renderScene } from '../src/scene.js';
-import { drawnDesign, edit, read, run, wideDrawing } from './support.js';
+import { BILL, STOPS, writeShop } from './shop.js';
+import { drawnDesign, edit, read, run, temporary, wideDrawing } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
 const WINDOWS = [[1440, 900]];
@@ -96,3 +97,27 @@ test('a hand drawing that names a word\'s ends as data-ends is read as before', 
   assert.deepEqual(shown, []);
   assert.notDeepEqual(await cuts(framed('data-ends="export-job files" ')), []);
 });
+
+/* Each part of the key, and whether it shows whole: in the frame, and neither cut nor faded out */
+const KEY = `(() => {
+  const svg = document.querySelector('#stage svg'), frame = svg.getBoundingClientRect();
+  return [...svg.querySelectorAll('g.key, g.key-sign, g.key-sign + text')].map((e) => {
+    const box = e.getBoundingClientRect(), shown = !e.closest('.away') && !e.matches('.cropped, .away') && !e.querySelector('.cropped');
+    return shown ? (box.left >= frame.left - 1 && box.right <= frame.right + 1 ? 'whole' : 'cut') : 'gone';
+  });
+})()`;
+
+test('the key shows whole or not at all, at every stop', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene) => scene.views.push(structuredClone(BILL)));
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  assert.equal(run(['build', folder]).status, 0);
+  const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.goto(join(folder, 'page.html'), '#scroll/overview');
+  for (const { id } of STOPS) {
+    await page.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' });
+      new Promise((done) => setTimeout(done, 200))`);
+    const key = await page.evaluate(KEY);
+    assert.ok(key.length > 3, 'there is a key');
+    assert.ok(new Set(key).size === 1 && !key.includes('cut'), `${id}: ${key}`);
+  }
+}));
