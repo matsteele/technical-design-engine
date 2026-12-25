@@ -4,6 +4,9 @@
 import { LEVEL_SIZE } from './levels.js';
 
 export const LOOK = 'layers';
+/** The turning view: a building in perspective. */
+export const TURNING = 'perspective';
+export const LOOKS = [LOOK, TURNING];
 
 /** The properties the look adds: [light, dark]. A theme.css may set them again. */
 export const FILLS = {

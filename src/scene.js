@@ -4,7 +4,7 @@ import {
 } from './floor.js';
 import { f0, f1, fixed, sum } from './fmt.js';
 import {
-  ART_STYLE, K, M, drawMark, escape, frontFace, pointList, project, topFace,
+  ART_STYLE, K, M, PARALLEL, TURNED, drawMark, escape, frontFace, parallel, pointList, project, topFace,
 } from './kit.js';
 import { levelNames } from './levels.js';
 import { liftable, raiseLifted } from './lift.js';
@@ -12,7 +12,7 @@ import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
 } from './lines.js';
 import { PLACES } from './load.js';
-import { layersStyle } from './look.js';
+import { TURNING, layersStyle } from './look.js';
 import {
   NEAR, layPeople, peopleWords, screenPath,
 } from './people.js';
@@ -218,7 +218,7 @@ function layBand(context, byPlace, right) {
 function layBehind(context, byPlace, right, over) {
   const { nodes, scene } = context;
   const rows = Math.max(...byPlace.behind.map((p) => wrap(p.name).length));
-  const deep = Math.max(BACK_DEEP, Math.ceil((17 * rows + 14) / M));
+  const deep = Math.max(BACK_DEEP, Math.ceil((17 * rows + 14) / context.projection.M));
   const standing = [...nodes.values()].filter((node) => ['base', 'built', 'own'].includes(node.place));
   const behind = byPlace.behind.map((p) => makeNode(context, p, BACK_LONG, 'box', 0, deep));
   const fallback = (node) => {
@@ -227,7 +227,8 @@ function layBehind(context, byPlace, right, over) {
   };
   const arrivals = joins(scene).map(([from, to]) => ({ from, to, bar: nodes.get(from), fore: nodes.get(to) }))
     .filter(({ bar, fore }) => bar?.place === 'process' && ['base', 'built', 'own'].includes(fore?.place));
-  context.floor = layBackRow(behind, floorJobs(joins(scene), nodes), standing, { right, fallback, over }, arrivals);
+  context.floor = layBackRow(behind, floorJobs(joins(scene), nodes), standing,
+    { right, fallback, over, projection: context.projection }, arrivals);
   return behind;
 }
 
@@ -264,9 +265,9 @@ function layStanding(context, byPlace, row, slabs, warnings) {
   context.plates = layPlates(context, makeNode, high, warnings);
   context.links = layPeople(context, people, rowNodes);
   clearBaseNames(slabs, context.links);
-  const over = plateFar(context.plates);
+  const over = plateFar(context.plates, context.projection);
   if (byPlace.behind.length) layBehind(context, byPlace, right, over);
-  const hidden = Math.max(DEPTH, ...standing.map((node) => node.y1 + node.z1 / M));
+  const hidden = Math.max(DEPTH, ...standing.map((node) => node.y1 + node.z1 / context.projection.M));
   context.far = context.floor?.far ?? Math.max(hidden, over) + 24;
 }
 
@@ -290,8 +291,12 @@ function layBands(context, byPlace) {
   }
 }
 
-function layout(scene, flat, warnings) {
-  const context = { scene, flat, k: flat ? 0 : K, m: flat ? 0 : M, nodes: new Map(), plates: [], links: [] };
+function layout(scene, flat, warnings, turned = false) {
+  const tilted = turned ? TURNED : PARALLEL;
+  const projection = flat ? parallel(0, 0) : tilted;
+  const context = {
+    scene, flat, projection, k: projection.K, m: projection.M, nodes: new Map(), plates: [], links: [],
+  };
   const byPlace = Object.fromEntries(PLACES.map((place) => [
     place, scene.parts.filter((p) => p.place === place).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
   ]));
@@ -305,8 +310,8 @@ function layout(scene, flat, warnings) {
 
 // Drawing one part: its faces and its name.
 
-function drawNode(node, { k, m, flat }) {
-  const project = (x, y, z) => [x + k * y, (0 - m) * y - z]; // 0 - m keeps the flat picture free of -0
+function drawNode(node, { flat, projection }) {
+  const { K: k, project } = projection;
   const { x0, x1, y0, y1, z0, z1 } = node;
   const out = [];
   const names = [];
@@ -363,8 +368,8 @@ function drawNode(node, { k, m, flat }) {
     node.back = [project(x0, y1, z1), project(x1, y1, z1)];
     points.push([cx - 18, cy], [cx + 18, cy], [cx - 11, cy - 47], [cx + 11, cy - 47]);
   }
-  if (node.view) out.push(closedLook(node.view, lookFace(node, flat), k, m));
-  if (node.mark && !flat) out.push(drawMark(node.view ? backOfTop(node) : markFace(node), node.mark));
+  if (node.view) out.push(closedLook(node.view, lookFace(node, flat), projection));
+  if (node.mark && !flat) out.push(drawMark(node.view ? backOfTop(node, project) : markFace(node, project), node.mark));
   if (node.state === 'in-progress' && names.length) { // a small open mark just before the name
     const [a, b, , d] = names[0];
     out.push(`<circle class="mark" cx="${f1(a - 9)}" cy="${f1((b + d) / 2)}" r="4.5"/>`);
@@ -388,15 +393,16 @@ function lookFace({ shape, view, x0, x1, y0, y1, z0, z1 }, flat) {
 }
 
 /** A part that shows a closed look on its front carries its mark at the back of its top. */
-const backOfTop = ({ x0, x1, y0, y1, z1 }) => topFace({ x0: x0 + 8, x1: x1 - 8, y0: y0 + (y1 - y0) * 0.66, y1: y1 - 4, z: z1 });
+const backOfTop = ({ x0, x1, y0, y1, z1 }, project) => topFace(
+  { x0: x0 + 8, x1: x1 - 8, y0: y0 + (y1 - y0) * 0.66, y1: y1 - 4, z: z1 }, project);
 
 const SLAB_MARK = 96; // the stretch at the right end of a slab's front that its mark takes
 
 /** Where a part's mark goes: the front of its box, or the right end of a slab's front, past its name. */
-function markFace({ shape, x0, x1, y0, z0, z1 }) {
+function markFace({ shape, x0, x1, y0, z0, z1 }, project) {
   const left = shape === 'slab' ? Math.max(x0, x1 - SLAB_MARK) : x0;
   const rise = (z1 - z0) * 0.14;
-  return frontFace({ x0: left + 6, x1: x1 - 6, y: y0, z0: z0 + rise, z1: z1 - rise });
+  return frontFace({ x0: left + 6, x1: x1 - 6, y: y0, z0: z0 + rise, z1: z1 - rise }, project);
 }
 
 /** Wholly new parts: a thin outline on open ground and a plain label. No slab. */
@@ -415,7 +421,7 @@ function openGround(own, { k, m, flat, links }, names, every) {
   }
   const label = 'New, on its own';
   const long = width(label, 13, false);
-  for (const c of links.map(({ px }) => px + K * -32).sort((a, b) => a - b)) { // where the lines cross its height
+  for (const c of links.map(({ px }) => px + k * -32).sort((a, b) => a - b)) { // where the lines cross its height
     if (c > x - 8 && c < x + long + 8) x = c + 10;
   }
   names.push([x, y - 8, x + width(label, 13, false), y + 8]);
@@ -631,7 +637,7 @@ function layFloorLines(context, drawing, warnings) {
   const words = floorWords(context.floor.jobs, drawing.names, solid, warnings);
   const lines = context.floor.jobs.map((job) => {
     const rect = words.get(job);
-    return { path: floorPath(job), heads: job.heads, from: job.from, to: job.to, word: rect && { rect, text: job.verb } };
+    return { path: floorPath(job, context.projection), heads: job.heads, from: job.from, to: job.to, word: rect && { rect, text: job.verb } };
   });
   drawing.names.push(...words.values());
   drawing.laid.push(...lines.flatMap(({ path }) => [path[0], path.at(-1)]));
@@ -680,7 +686,7 @@ function layProcessLayer(context, drawing, warnings) {
 /** The lines of the people, lying on the floor and climbing to the row, with their words. */
 function layPeopleLines(context, drawing, warnings) {
   const { links } = context;
-  const lines = links.map((link) => ({ path: screenPath(link), heads: link.heads, from: link.from, to: link.to }));
+  const lines = links.map((link) => ({ path: screenPath(link, context.projection), heads: link.heads, from: link.from, to: link.to }));
   const solid = [...drawing.shapes].filter(([id]) => !['slab', 'proc'].includes(context.nodes.get(id).shape))
     .map(([, shape]) => shape);
   const strokes = lines.flatMap(({ path }) => segments(path).flatMap(([a, b]) => samples(a, b)));
@@ -712,7 +718,7 @@ function flatBands(shapes, shown, x0, x1) {
   return bands;
 }
 
-function partGroup(node, drawn, look) {
+function partGroup(node, drawn, look, projection) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
   const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');
@@ -720,7 +726,7 @@ function partGroup(node, drawn, look) {
   const lifts = node.lift ? ` data-lift="${node.lift.up}" data-on="${escape(node.lift.on)}"` : '';
   return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses}${lifts} `
     + `data-state="${node.state}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
-    + `<title>${escape(node.name)}</title>${node.lift ? liftable(node, drawn.svg) : drawn.svg}</g>`;
+    + `<title>${escape(node.name)}</title>${node.lift ? liftable(node, drawn.svg, projection) : drawn.svg}</g>`;
 }
 
 const SHOWN = { boxes: ['built', 'own'], layers: PLACES, processes: [...PLACES, 'process'] };
@@ -733,7 +739,7 @@ function floorSvg(context, shown, every) {
   if (context.flat || !(back.length || people.length)) return [];
   const feet = shown.filter((n) => n.place !== 'process');
   const near = people.length ? Math.min(...people.map((n) => n.y0)) - 24 : NEAR;
-  const points = floorCorners(feet, back, context.far, near);
+  const points = floorCorners(feet, back, context.far, near, context.projection);
   every.push(...points);
   return [`<polygon class="floor" points="${pointList(points)}"/>`];
 }
@@ -751,7 +757,7 @@ function drawParts(context, shown, drawing, every) {
     drawing.labels.set(node.id, bounds(drawn.names.flatMap(corners)));
     every.push(...drawn.shape);
     const list = parts[layer[node.place]];
-    list.push(partGroup(node, drawn, context.look));
+    list.push(partGroup(node, drawn, context.look, context.projection));
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   }
   return parts;
@@ -776,7 +782,7 @@ const sheetMarks = (view) => view.items.some((item) => [item, ...(item.inside ??
 export function renderScene(scene, options = {}, warnings = []) {
   const { flat = false, step = 'processes', asked = {}, lifts = [], faults = [] } = options;
   if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
-  const context = layout(scene, flat, warnings);
+  const context = layout(scene, flat, warnings, options.look === TURNING && !flat);
   context.look = Boolean(options.look) && !flat;
   if (context.look) raiseLifted(context, lifts);
   const shown = [...context.nodes.values()]
@@ -804,7 +810,7 @@ export function renderScene(scene, options = {}, warnings = []) {
   for (const note of notes) every.push(...corners(note.rect));
   const lying = (all) => all.map((line) => lineSvg(line, context.look, 'line on-floor'));
   const handOns = new Set(layer.handOns); // from plate to plate: there is no floor to lay a surface on
-  const levels = context.look ? levelNames(shown, every) : []; // after the floor, so that parts cover a leader
+  const levels = context.look ? levelNames(shown, every, context.projection) : []; // after the floor, so that parts cover a leader
   const out = [
     ...floor, ...levels, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
     ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line, context.look && !handOns.has(line))),

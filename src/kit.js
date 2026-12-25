@@ -5,8 +5,50 @@ import { PRIMITIVES } from './marks.js';
 export const K = 0.45; // the one tilt: depth goes right
 export const M = 0.7; //  and up
 
-/** World to screen: x along the row, y back, z up. */
-export const project = (x, y, z = 0) => [x + K * y, (0 - M) * y - z];
+/**
+ * A parallel projection, x along the row, y back, z up: depth goes `k` right and `m` up. The layout asks it what
+ * hides what. 0 - m keeps the flat picture free of -0.
+ */
+export const parallel = (k, m) => ({ K: k, M: m, project: (x, y, z = 0) => [x + k * y, (0 - m) * y - z] });
+export const PARALLEL = parallel(K, M);
+export const { project } = PARALLEL;
+
+// The turning view's camera: a true perspective at strength 1, and at 0 the parallel projection from the same side.
+export const TURN = (36.08 * Math.PI) / 180; // the row runs away from the picture plane; its right end is nearer
+export const DROP = 0.361; // the sightline falls this much for one unit forward
+export const SPREAD = 0.24; // the far end of the floor is drawn no smaller than 1 / (1 + SPREAD) of the middle
+const NEAREST = 900; // the eye comes no nearer than this, so that a small drawing is not distorted
+
+/** The settled view is this one stretched and sheared, so what it hides, the settled view hides. */
+export const TURNED = parallel(Math.tan(TURN), DROP / Math.cos(TURN));
+
+/**
+ * The camera over a floor with these corners. `at(x, y, z, s)` is the screen point at strength `s`, `scale` the
+ * size there of one unit, and `under` the floor point [x, y] that a screen point shows. The middle of the floor
+ * keeps its place and size at every strength.
+ */
+export function camera(corners) {
+  const mid = (i) => (Math.min(...corners.map((p) => p[i])) + Math.max(...corners.map((p) => p[i]))) / 2;
+  const [cx, cy] = [mid(0), mid(1)];
+  const [sin, cos] = [Math.sin(TURN), Math.cos(TURN)];
+  const across = (x, y) => (x - cx) * cos + (y - cy) * sin;
+  const away = (x, y) => (y - cy) * cos - (x - cx) * sin;
+  const distance = Math.max(Math.max(...corners.map(([x, y]) => Math.abs(away(x, y)))) / SPREAD, NEAREST);
+  const scale = (x, y, s) => 1 / (1 + (s * away(x, y)) / distance);
+  return {
+    distance,
+    scale,
+    at(x, y, z = 0, s = 1) {
+      const size = scale(x, y, s);
+      return [across(x, y) * size, -(z + DROP * away(x, y)) * size];
+    },
+    under([X, Y], s = 1) {
+      const v = -Y / (DROP + (s * Y) / distance);
+      const u = X * (1 + (s * v) / distance);
+      return [cx + u * cos - v * sin, cy + u * sin + v * cos];
+    },
+  };
+}
 export const pointList = (points) => points.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' ');
 export const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -22,13 +64,13 @@ export const ART_STYLE = `.drawing g.art *{fill:none;stroke:var(--ink,#23272b);s
 .drawing .focus g.art .soft{fill:var(--focus-side,#2b343f)} .drawing .focus g.art .ink{fill:var(--focus-ink,#fff)}`;
 
 /** A top face of a box: u along it, v towards its far edge, h up, as a share of its depth. */
-export const topFace = ({ x0, x1, y0, y1, z }) => ({
-  wide: x1 - x0, deep: y1 - y0, at: (u, v, h = 0) => project(x0 + u * (x1 - x0), y0 + v * (y1 - y0), z + h * (y1 - y0)),
+export const topFace = ({ x0, x1, y0, y1, z }, to = project) => ({
+  wide: x1 - x0, deep: y1 - y0, at: (u, v, h = 0) => to(x0 + u * (x1 - x0), y0 + v * (y1 - y0), z + h * (y1 - y0)),
 });
 
 /** A front face of a box: u along it, v up it, h out of it towards the reader. */
-export const frontFace = ({ x0, x1, y, z0, z1 }) => ({
-  wide: x1 - x0, deep: z1 - z0, at: (u, v, h = 0) => project(x0 + u * (x1 - x0), y - h * (z1 - z0), z0 + v * (z1 - z0)),
+export const frontFace = ({ x0, x1, y, z0, z1 }, to = project) => ({
+  wide: x1 - x0, deep: z1 - z0, at: (u, v, h = 0) => to(x0 + u * (x1 - x0), y - h * (z1 - z0), z0 + v * (z1 - z0)),
 });
 
 /** The middle of a face, where a mark goes. */

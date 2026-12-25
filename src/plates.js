@@ -1,7 +1,7 @@
 // The process layer of the tilted picture: a thin plate over the row for each process, on upright legs that stand
 // on the parts it uses. World units: x along the row, y back, z up.
 import { f1 } from './fmt.js';
-import { M, escape, pointList, project } from './kit.js';
+import { PARALLEL, escape, pointList, project } from './kit.js';
 import { hits, overlap, width } from './lines.js';
 
 export const PLATE = { near: 23, far: 67 }; // a view sheet's depth
@@ -83,7 +83,7 @@ export function layPlates(context, make, high, warnings) {
 }
 
 /** How far back the plates reach on the screen, as a depth on the floor: the back row stands behind it. */
-export const plateFar = (plates) => (plates.length
+export const plateFar = (plates, { M } = PARALLEL) => (plates.length
   ? PLATE.far + Math.max(...plates.map((node) => node.z1)) / M : 0);
 
 /** A filled head at the last point of a stroke. */

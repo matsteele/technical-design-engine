@@ -63,7 +63,7 @@ export function drawScene(design, name, options) {
   design.viewFaults = [];
   const asked = askedOfViews(design.files);
   const lifts = liftedParts(design.files);
-  const look = design.config.look !== undefined;
+  const { look } = design.config;
   return renderScene(scene, { flat: design.config.flat, look, asked, lifts, faults: design.viewFaults, ...options }, design.warnings);
 }
 

@@ -3,7 +3,9 @@
 // process over the row (`data-composition` on the <svg>): no line joins a person and a process, each process has
 // one upright leg on each part it uses, people stand on the floor, and their lines lie on it or climb a base.
 import { WORD_LIMIT } from './floor.js';
-import { K, M } from './kit.js';
+import { PARALLEL } from './kit.js';
+
+const { K, M } = PARALLEL;
 import { width } from './lines.js';
 import { elements, parse } from './svg.js';
 

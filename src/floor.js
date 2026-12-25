@@ -1,7 +1,7 @@
 // Outside systems on the row's own ground: where their boxes stand, the lines that lie on the floor, and the floor.
 // Everything here is in floor coordinates, x along the row and y back, until `project` turns it into the screen.
 import { sum } from './fmt.js';
-import { K, M, project } from './kit.js';
+import { PARALLEL } from './kit.js';
 import { hits, overlap, width } from './lines.js';
 
 const LEAD = 40; // the stretch that leaves a back box, long enough for its word
@@ -27,7 +27,7 @@ const middle = (node) => (node.x0 + node.x1) / 2;
 const length = (node) => node.x1 - node.x0;
 const mean = (values) => sum(values) / values.length;
 /** Where a floor line must run, along the row, to meet the middle of the top back edge of `node`. */
-const aim = (node) => middle(node) - (K / M) * node.z1;
+const aim = (node, { K, M }) => middle(node) - (K / M) * node.z1;
 const moveTo = (node, x0) => { [node.x0, node.x1] = [x0, x0 + length(node)]; };
 
 /** The joins that lie on the floor: one end an outside system, the other a part of the row or a base. */
@@ -50,9 +50,10 @@ function soleTarget(node, jobs) {
 }
 
 /** Stand the back boxes along the row: a sole feeder where its line is straight, the others pushed clear of it. */
-function placeAlong(back, jobs, { right, fallback }) {
+function placeAlong(back, jobs, { right, fallback, projection = PARALLEL }) {
+  const { K } = projection;
   const wanted = new Map(back.map((node) => {
-    const aims = jobs.filter((j) => j.back === node).map((j) => aim(j.fore));
+    const aims = jobs.filter((j) => j.back === node).map((j) => aim(j.fore, projection));
     return [node, aims.length ? mean(aims) : fallback(node)];
   }));
   for (const node of back) moveTo(node, wanted.get(node) - length(node) / 2);
@@ -73,7 +74,8 @@ function placeAlong(back, jobs, { right, fallback }) {
 const slot = (i, n, long) => (long / (n + 1) >= END_GAP ? (i + 1) / (n + 1) : (i + 0.5) / n);
 
 /** Every end on one part's top back edge, floor lines and lines from above alike, is one set along that edge. */
-function spreadFore(jobs, arrivals) {
+function spreadFore(jobs, arrivals, projection) {
+  const { K, M, project } = projection;
   for (const fore of new Set(jobs.map((j) => j.fore))) {
     // Each end's place in floor terms, so that lines from behind and from above sort along one edge without crossing.
     const lines = jobs.filter((j) => j.fore === fore).map((job) => ({ job, at: middle(job.back) }));
@@ -82,7 +84,7 @@ function spreadFore(jobs, arrivals) {
     const all = [...lines, ...above].sort((a, b) => a.at - b.at);
     all.forEach(({ job, arrival }, i) => {
       const t = slot(i, all.length, length(fore));
-      if (job) job.foreX = aim(fore) + (t - 0.5) * length(fore);
+      if (job) job.foreX = aim(fore, projection) + (t - 0.5) * length(fore);
       else arrival.at = project(fore.x0 + t * length(fore), fore.y1, fore.z1);
     });
   }
@@ -99,12 +101,12 @@ function spreadBack(jobs) {
 const overEdge = (node, x) => x >= node.x0 + INSET && x <= node.x1 - INSET;
 
 /** Where each line leaves and arrives along the row, and the lane of its one step. Returns the count of lanes. */
-function routeAlong(jobs, arrivals) {
+function routeAlong(jobs, arrivals, projection) {
   spreadBack(jobs);
-  spreadFore(jobs, arrivals);
+  spreadFore(jobs, arrivals, projection);
   for (const job of jobs) {
     const alone = !arrivals.some((a) => a.fore === job.fore);
-    if (alone && soleTarget(job.back, jobs) === job.fore && Math.abs(middle(job.back) - aim(job.fore)) < 0.5) {
+    if (alone && soleTarget(job.back, jobs) === job.fore && Math.abs(middle(job.back) - aim(job.fore, projection)) < 0.5) {
       const own = jobs.filter((j) => j.back === job.back);
       const t = (own.indexOf(job) + 1) / (own.length + 1);
       job.backX = job.foreX = middle(job.back) + (t - 0.5) * Math.min(length(job.back), length(job.fore));
@@ -134,8 +136,10 @@ function laneSteps(jobs) {
 
 /** The back row. Along the row first, since the lanes its lines need set how far back it stands. */
 export function layBackRow(back, jobs, rowNodes, places, arrivals = []) {
+  const projection = places.projection ?? PARALLEL;
+  const { M } = projection;
   placeAlong(back, jobs, places);
-  const lanes = routeAlong(jobs, arrivals);
+  const lanes = routeAlong(jobs, arrivals, projection);
   const hidden = Math.max(0, ...rowNodes.map((node) => node.y1 + node.z1 / M));
   const front = Math.round(Math.max(hidden + SEEN, places.over ?? 0) + LANE * lanes + LEAD);
   for (const node of back) {
@@ -147,7 +151,7 @@ export function layBackRow(back, jobs, rowNodes, places, arrivals = []) {
 }
 
 /** The floor's four corners on the screen. `feet` is every box that stands on it, the back row among them. */
-export function floorCorners(feet, back, far, near = NEAR) {
+export function floorCorners(feet, back, far, near = NEAR, { K, M, project } = PARALLEL) {
   // Past the top of the first back box too.
   const past = Math.min(...back.map((n) => n.x0 - (K / M) * BACK_HIGH - LEFT_MARGIN));
   const left = Math.min(Math.min(...feet.map((n) => n.x0)) - SIDE, past);
@@ -156,7 +160,7 @@ export function floorCorners(feet, back, far, near = NEAR) {
 }
 
 /** The screen path of one floor line: the lead, at most one step along the row, then straight to the part. */
-export function floorPath({ back, fore, backX, foreX, lane, toBack }) {
+export function floorPath({ back, fore, backX, foreX, lane, toBack }, { M, project } = PARALLEL) {
   const path = [[backX, back.y0]];
   if (lane !== null) {
     const step = back.y0 - LEAD - LANE * lane;
@@ -169,6 +173,7 @@ export function floorPath({ back, fore, backX, foreX, lane, toBack }) {
 
 /** The rectangle of a word beside the lead of its line, `side` -1 to the left and 1 to the right. */
 function wordRect({ verb, back, backX }, side) {
+  const { project } = PARALLEL; // the turning view places its own words
   const [x, y] = project(backX, back.y0 - LEAD / 2);
   const wide = width(verb, 13, false) + 6;
   const near = x + side * WORD_GAP;

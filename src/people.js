@@ -2,7 +2,7 @@
 // top to the front foot of a part: the back row's rule, turned round. World units: x along, y back, z up.
 import { END_GAP } from './floor.js';
 import { sum } from './fmt.js';
-import { K, M, project } from './kit.js';
+import { PARALLEL } from './kit.js';
 import { hits, overlap, width } from './lines.js';
 
 export const NEAR = -48; // the bases' near edge
@@ -18,7 +18,8 @@ const FOOT = -3; // the front foot of a part, just before its face
 const INSET = 12;
 const JOG = 14;
 const SLOTS = { 1: [0.76], 2: [0.62, 0.9], 3: [0.6, 0.75, 0.9] }; // ends along the top back edge, right of the figure
-export const BACK_SHIFT = (K / M) * HIGH; // a floor x left of the screen column of a point on the plinth's top
+/** A floor x left of the screen column of a point on the plinth's top. */
+const backShift = ({ K, M }) => (K / M) * HIGH;
 const ROW = ['built', 'own', 'base'];
 
 const middle = (node) => (node.x0 + node.x1) / 2;
@@ -38,21 +39,21 @@ function floorLinks(joins, nodes) {
 }
 
 /** Ends that meet one part's foot stand apart, in the order their people stand, so that they do not cross. */
-function spreadFeet(links) {
+function spreadFeet(links, shift) {
   for (const fore of new Set(links.map((link) => link.fore))) {
     const group = links.filter((link) => link.fore === fore)
       .sort((a, b) => middle(a.person) - middle(b.person) || Number(a.toPerson) - Number(b.toPerson));
     const room = fore.x1 - fore.x0 - 2 * INSET;
     const gap = Math.max(END_GAP, group.length > 1 ? Math.min(SPREAD, room / (group.length - 1)) : SPREAD);
     group.forEach((link, i) => { // onto a base a line runs straight up to the foot of its front
-      const aim = fore.place === 'base' ? onBase(fore, middle(link.person) - BACK_SHIFT) : middle(fore);
+      const aim = fore.place === 'base' ? onBase(fore, middle(link.person) - shift) : middle(fore);
       link.px = aim + (i - (group.length - 1) / 2) * gap;
     });
   }
 }
 
 /** Where a person would stand so that their one line runs straight, or near the middle of what they use. */
-function wanted(node, links, partners, x) {
+function wanted(node, links, partners, x, shift) {
   const own = links.filter((link) => link.person === node);
   const long = node.x1 - node.x0;
   const feet = own.map((link) => link.px ?? (link.fore.place === 'base' ? null : middle(link.fore)))
@@ -60,15 +61,15 @@ function wanted(node, links, partners, x) {
   // Lines that all end on one part run straight: the box stands where its slots are over its feet.
   if (feet.length && feet.length === own.length && own.every((link) => link.fore === own[0].fore)) {
     const middleSlot = sum(own.map((_, i) => slot(i, own.length))) / own.length;
-    return sum(feet) / feet.length + BACK_SHIFT - (middleSlot - 0.5) * long;
+    return sum(feet) / feet.length + shift - (middleSlot - 0.5) * long;
   }
-  if (feet.length) return sum(feet) / feet.length + BACK_SHIFT;
+  if (feet.length) return sum(feet) / feet.length + shift;
   const near = partners.map((id) => x.get(id)).filter((v) => v !== undefined);
   return near.length ? sum(near) / near.length + 1 : x.get('row');
 }
 
 /** Stand the boxes along the row, left to right, each near its own, none on another. */
-function placeAlong(people, links, joins, rowMiddle) {
+function placeAlong(people, links, joins, rowMiddle, { K }, shift) {
   const partners = new Map(people.map((node) => [node, joins.flatMap(([a, b]) => {
     if (a === node.id) return [b];
     return b === node.id ? [a] : [];
@@ -76,7 +77,7 @@ function placeAlong(people, links, joins, rowMiddle) {
   const x = new Map([['row', rowMiddle]]);
   const used = (node) => links.some((link) => link.person === node);
   for (const node of [...people.filter(used), ...people.filter((p) => !used(p))]) {
-    x.set(node.id, wanted(node, links, partners.get(node), x));
+    x.set(node.id, wanted(node, links, partners.get(node), x, shift));
   }
   const ordered = [...people].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || x.get(a.id) - x.get(b.id));
   const mine = (node) => links.filter((link) => link.person === node);
@@ -131,11 +132,11 @@ function stand(ordered, gaps, wants, pulls) {
 }
 
 /** Each line's end on its person's top back edge: in the order of their other ends, so they do not cross. */
-function ends(people, links) {
+function ends(people, links, shift) {
   for (const node of people) {
     const own = links.filter((link) => link.person === node).sort((a, b) => a.px - b.px);
     own.forEach((link, i) => {
-      link.sx = node.x0 + slot(i, own.length) * (node.x1 - node.x0) - BACK_SHIFT;
+      link.sx = node.x0 + slot(i, own.length) * (node.x1 - node.x0) - shift;
       if (own.length === 1 && link.fore.place === 'base') link.px = onBase(link.fore, link.sx);
       const clear = links.every((other) => other === link || other.fore !== link.fore
         || Math.abs(other.px - link.sx) >= END_GAP);
@@ -162,21 +163,24 @@ function lanes(links) {
 export function layPeople(context, people, rowNodes) {
   const { joins } = context.scene.roles;
   const links = floorLinks(joins, context.nodes);
+  const projection = context.projection ?? PARALLEL;
+  const { M } = projection;
+  const shift = backShift(projection);
   const rowMiddle = rowNodes.length
-    ? (Math.min(...rowNodes.map((n) => n.x0)) + Math.max(...rowNodes.map((n) => n.x1))) / 2 + BACK_SHIFT : 0;
-  const order = placeAlong(people, links, joins, rowMiddle);
-  spreadFeet(links);
-  placeAlong(order, links, joins, rowMiddle);
-  ends(people, links);
+    ? (Math.min(...rowNodes.map((n) => n.x0)) + Math.max(...rowNodes.map((n) => n.x1))) / 2 + shift : 0;
+  const order = placeAlong(people, links, joins, rowMiddle, projection, shift);
+  spreadFeet(links, shift);
+  placeAlong(order, links, joins, rowMiddle, projection, shift);
+  ends(people, links, shift);
   const count = lanes(links);
   const far = NEAR - WORD - LANE * count - LEAD - HIGH / M;
   for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, HIGH];
-  for (const link of links) link.path = pathOf(link, far);
+  for (const link of links) link.path = pathOf(link, far, M);
   return links;
 }
 
 /** A line's corners in the world, from its person to the front foot of a part, or of a base's front. */
-function pathOf({ sx, px, lane, fore }, far) {
+function pathOf({ sx, px, lane, fore }, far, M) {
   const start = far + HIGH / M;
   const path = [[sx, start + CLEAR, 0]];
   if (Math.abs(sx - px) >= 0.5) {
@@ -191,7 +195,7 @@ function pathOf({ sx, px, lane, fore }, far) {
 }
 
 /** The screen path of one person's line, its head where the flow goes. */
-export function screenPath({ path, toPerson }) {
+export function screenPath({ path, toPerson }, { project } = PARALLEL) {
   const screen = path.map((point) => project(...point));
   return toPerson ? screen.reverse() : screen;
 }
@@ -233,7 +237,7 @@ export function peopleWords(links, lines, taken, solid, warnings) {
     const first = same.length > 1 && same[0] === link ? -1 : 1;
     const wide = width(link.verb, 13, false) + 6;
     const front = (depth, side) => {
-      const [x, y] = project(link.px, depth);
+      const [x, y] = PARALLEL.project(link.px, depth);
       const from = side > 0 ? x + 10 : x - 10 - wide;
       return [from, y - 8, from + wide, y + 9];
     };

@@ -2,6 +2,12 @@
 
 Each version says what a design must change to move up to it.
 
+## Unreleased
+
+Nothing to change in a design.
+
+- `"look": "perspective"` is accepted beside `"layers"`: the turning view, still being built.
+
 ## 0.5.0
 
 Nothing to change in a design: without the new keys the drawing is byte for byte as before. `page.html` and

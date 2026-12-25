@@ -1,7 +1,7 @@
 // The names of the layers, in a column left of the drawing, each on a dotted leader to the leftmost thing of its
 // layer. Hidden in the drawing: the page shows them at a stop that frames the whole drawing closed.
 import { f0, f1 } from './fmt.js';
-import { escape, project } from './kit.js';
+import { PARALLEL, escape } from './kit.js';
 import { bounds, width } from './lines.js';
 
 const NAMES = [
@@ -15,14 +15,14 @@ const SHORT = 4; // a leader ends this far from its layer
 const OFF = 8; // from the longest name to the drawing
 
 /** The front left edge of a part on the screen: half way up its face, or a plate's bottom edge. */
-const edge = ({ shape, x0, y0, z0, z1 }) => project(x0, y0, shape === 'proc' ? z0 : (z0 + z1) / 2);
+const edge = ({ shape, x0, y0, z0, z1 }, project) => project(x0, y0, shape === 'proc' ? z0 : (z0 + z1) / 2);
 
 const long = (name) => width(name.toUpperCase(), LEVEL_SIZE) + SPACING * name.length;
 
 /** The group of names for the parts on show. `every` holds every point the drawing covers. */
-export function levelNames(shown, every) {
+export function levelNames(shown, every, { project } = PARALLEL) {
   const found = NAMES.flatMap(([places, name]) => {
-    const ends = shown.filter((node) => places.includes(node.place)).map(edge).sort((a, b) => a[0] - b[0]);
+    const ends = shown.filter((node) => places.includes(node.place)).map((node) => edge(node, project)).sort((a, b) => a[0] - b[0]);
     return ends.length ? [{ name, end: ends[0] }] : [];
   }).sort((a, b) => a.end[1] - b.end[1]);
   if (!found.length) return [];

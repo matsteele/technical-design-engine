@@ -2,7 +2,7 @@
 // Also the closed look of the same view on the part's front: the same items, the same count, the same order.
 import { f0, f1 } from './fmt.js';
 import {
-  K, M, drawMark, escape, frontFace, pointList, project, topFace,
+  PARALLEL, drawMark, escape, frontFace, pointList, topFace,
 } from './kit.js';
 import { bounds, corners, hits, width } from './lines.js';
 import { LIMITS, VIEWS } from './viewcheck.js';
@@ -42,7 +42,7 @@ export const LOOK_STYLE = `.drawing g.look *{fill:none;stroke:var(--edge,#4a5056
 const face = (name, points) => `<polygon class="${name}" points="${pointList(points)}"/>`;
 
 /** The three faces of a sheet that show, and their corners on the screen. */
-function sheetShape({ x0, x1, y0, y1, z }) {
+function sheetShape({ x0, x1, y0, y1, z }, project) {
   const at = (x, y, high) => project(x, y, z + high);
   const faces = [
     ['side', [at(x1, y0, 0), at(x1, y1, 0), at(x1, y1, THICK), at(x1, y0, THICK)]],
@@ -55,7 +55,7 @@ function sheetShape({ x0, x1, y0, y1, z }) {
 const nameSize = (sheet, any) => (any && !sheet.lit ? DIM_SIZE : LIT_SIZE);
 
 /** The name of a sheet, in the column on its side, level with the middle of the sheet. */
-function sheetName(sheet, any, columns) {
+function sheetName(sheet, any, columns, project) {
   if (!sheet.item.name) return { svg: '', points: [] };
   const size = nameSize(sheet, any);
   const y = project(0, (sheet.y0 + sheet.y1) / 2, sheet.z + THICK / 2)[1];
@@ -74,7 +74,7 @@ function sheetName(sheet, any, columns) {
 }
 
 /** Where the two columns of names stand: past the widest sheet, and past the return arrow on the left. */
-function columnsOf(view, sheets) {
+function columnsOf(view, sheets, project) {
   const right = Math.max(...sheets.map((s) => project(s.x1, s.y1)[0])) + NAME_GAP;
   const left = Math.min(...sheets.map((s) => project(s.x0, s.y0)[0])) - NAME_GAP - (view.back ? BACK_OUT : 0);
   return { right, left };
@@ -94,7 +94,7 @@ function arrow(points) {
  * An arrow ends on the top of whatever rose above the lower step. Where a stop lights steps, two closed neighbours
  * have no arrow: there is no room for its head.
  */
-function stepArrows(view, sheets, anyLit) {
+function stepArrows(view, sheets, anyLit, project) {
   const outer = sheets.filter((sheet) => !sheet.within);
   const corner = (sheet, high) => {
     const [x, y] = project(sheet.x0, sheet.y0, sheet.z + high);
@@ -114,7 +114,7 @@ function stepArrows(view, sheets, anyLit) {
 }
 
 /** Dotted lines from the corners of one top face up to the corners of the sheet that rose from it. */
-function ties(low, high) {
+function ties(low, high, project) {
   const spots = (x0, x1, y0, y1, z) => [project(x0, y0, z), project(x1, y0, z), project(x1, y1, z)];
   const from = spots(low.x0, low.x1, low.y0, low.y1, low.z);
   return spots(high.x0, high.x1, high.y0, high.y1, high.z).map(([x, y], i) => (
@@ -131,7 +131,7 @@ function summit(sheets, sheet) {
  * front left and back right corners are on the outline of the stack; a line from another would pass behind a sheet
  * and show in pieces.
  */
-function groupTies(sheets, id) {
+function groupTies(sheets, id, project) {
   const layer = sheets.find((sheet) => !sheet.within && sheet.item.id === id);
   const top = summit(sheets, layer);
   return [['x0', 'y0'], ['x1', 'y1']].map(([x, y]) => {
@@ -141,9 +141,9 @@ function groupTies(sheets, id) {
 }
 
 /** The part is tied to the lowest sheet: by three corners from below, by two from the side. */
-function tiesToPart(part, lowest, side) {
+function tiesToPart(part, lowest, side, project) {
   const top = { x0: part.x0, x1: part.x1, y0: part.y0, y1: part.y1, z: part.z1 };
-  if (side === 'above') return ties(top, lowest);
+  if (side === 'above') return ties(top, lowest, project);
   const [near, far] = side === 'right' ? [part.x1, lowest.x0] : [part.x0, lowest.x1];
   return [[part.y0, lowest.y0], [part.y1, lowest.y1]].map(([from, to]) => {
     const [[x1, y1], [x2, y2]] = [project(near, from, part.z1), project(far, to, lowest.z)];
@@ -152,21 +152,21 @@ function tiesToPart(part, lowest, side) {
 }
 
 /** One lit set: its sheets with their marks and names, the arrows and the ties. */
-function tiltedSet(view, anchor, lit, marks, { part, side }) {
+function tiltedSet(view, anchor, lit, marks, { part, side, project }) {
   const sheets = stackSheets(view, anchor, lit);
-  const columns = columnsOf(view, sheets);
+  const columns = columnsOf(view, sheets, project);
   const points = [];
   const items = sheets.map((sheet) => {
-    const shape = sheetShape(sheet);
-    const name = sheetName(sheet, lit.length > 0, columns);
-    const top = topFace({ ...sheet, z: sheet.z + THICK });
+    const shape = sheetShape(sheet, project);
+    const name = sheetName(sheet, lit.length > 0, columns, project);
+    const top = topFace({ ...sheet, z: sheet.z + THICK }, project);
     const mark = sheet.open && sheet.item.mark ? drawMark(top, marks[sheet.item.mark]) : '';
     points.push(...shape.points, ...name.points);
     return group(view, sheet, `${shape.svg}${mark}${name.svg}`);
   });
-  const inner = [...new Set(sheets.flatMap((s) => s.within ?? []))].map((id) => groupTies(sheets, id));
-  const arrows = view.form === 'steps' ? stepArrows(view, sheets, lit.length > 0) : [];
-  const lines = [...tiesToPart(part, sheets[0], side), ...inner.flat()];
+  const inner = [...new Set(sheets.flatMap((s) => s.within ?? []))].map((id) => groupTies(sheets, id, project));
+  const arrows = view.form === 'steps' ? stepArrows(view, sheets, lit.length > 0, project) : [];
+  const lines = [...tiesToPart(part, sheets[0], side, project), ...inner.flat()];
   return { svg: `${lines.join('')}${items.join('')}${arrows.join('')}`, points };
 }
 
@@ -203,10 +203,10 @@ function flatSet(view, anchor, lit) {
 }
 
 /** The sets of a view from one anchor, and the box of their sheets and names on the screen. */
-function drawSets(view, anchor, { sets, marks, flat, part, side }) {
+function drawSets(view, anchor, { sets, marks, flat, part, side, project }) {
   const distinct = new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]));
   const drawn = [...distinct].map(([key, lit]) => ({
-    key, ...(flat ? flatSet(view, anchor, lit) : tiltedSet(view, anchor, lit, marks, { part, side })),
+    key, ...(flat ? flatSet(view, anchor, lit) : tiltedSet(view, anchor, lit, marks, { part, side, project })),
   }));
   return { drawn, box: bounds(drawn.flatMap((set) => set.points)) };
 }
@@ -258,7 +258,8 @@ function overName(bar) {
  * The group of one made view, one set for each lit set asked for and one for none lit. `part` is the closed
  * box in the world and `shape` its outline on the screen; `avoid` lists [id, outline] of the parts to keep clear.
  */
-export function drawView(view, node, options) {
+export function drawView(view, node, given) {
+  const options = { project: PARALLEL.project, ...given };
   const part = node.shape === 'proc' ? overName(node) : node;
   const { drawn, box } = findPlace(view, part, options);
   const framed = bounds([...corners(box), ...options.shape]);
@@ -301,11 +302,11 @@ function nodes(at, view, radius) {
 }
 
 /** The closed look of a view on the rectangle of a front face: {x0, x1, y, z0, z1} in the world. */
-export function closedLook(view, box, k, m) {
+export function closedLook(view, box, { K: k, M: m, project }) {
   const flatAt = (u, v) => [box.x0 + u * (box.x1 - box.x0) + k * box.y, (0 - m) * box.y - (box.z0 + v * (box.z1 - box.z0))];
-  const tilted = k === K && m === M;
+  const tilted = m !== 0;
   let at = flatAt;
-  if (tilted) at = box.top ? topFace(box).at : frontFace(box).at;
+  if (tilted) at = box.top ? topFace(box, project).at : frontFace(box, project).at;
   const radius = k ? NODE : NODE - 0.6; // the flat window is lower
   return `<g class="look">${view.form === 'layers' ? seams(at, view.items.length) : nodes(at, view, radius)}</g>`;
 }

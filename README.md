@@ -181,6 +181,8 @@ part stays a box, or you draw the view by hand.
 `flat` it is ignored, with a warning, and so is `lift`. A hand-made `drawing.svg` has the look it was drawn with (the class
 `layers` on its `<svg>`), and only the lifts it was drawn with.
 
+**The turning view (being built).** `"look": "perspective"` draws the scene as a building seen from one place.
+
 | Drawn | Read from |
 |---|---|
 | Fill at rest | `place`: `base` grey, `built` and `own` and a plate a pale top, `behind` and `front` white |

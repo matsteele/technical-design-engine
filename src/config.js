@@ -2,7 +2,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LOOK } from './look.js';
+import { LOOKS } from './look.js';
 
 export const ENGINE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json'), 'utf8')).version;
@@ -99,6 +99,8 @@ function checkKeys(config) {
   if (config.flat !== undefined && typeof config.flat !== 'boolean') fail("'flat' must be true or false");
   if (config.live !== undefined && !isLive(config.live)) fail(`'live' must be a file name, {"addon": "...", "server": "..."} or `
     + `{"file": "...", "host": "https://tracker.example/path"}`);
-  if (config.look !== undefined && config.look !== LOOK) fail(`'look' must be "${LOOK}"`);
+  if (config.look !== undefined && !LOOKS.includes(config.look)) {
+    fail(`'look' must be ${LOOKS.map((look) => `"${look}"`).join(' or ')}`);
+  }
   if (config.opens !== undefined && !READINGS.includes(config.opens)) fail("'opens' must be \"scan\" or \"scroll\"");
 }

@@ -98,3 +98,9 @@ test('ink reads on every fill a name can sit on, and quiet words on paper and fl
     for (const under of [paper, floor]) assert.ok(contrast(quiet, under) >= 4.5, `quiet on ${under}`);
   });
 });
+
+test('"perspective" is accepted beside "layers"', () => {
+  const folder = sampleDesign();
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  built(folder);
+});
