@@ -19,6 +19,7 @@ Nothing to change in a design. `page.html` differs, so build again, and so does 
   fails a name that such a font makes wider than its part.
 - With `"opens": "scroll"`, a link to a stop or point and a narrow window open in Scroll too, unless the reader has
   picked Scan. An address may name the reading: `#scan/stop`, `#scroll/stop/point`.
+- In Scroll the address follows the reader, so a copied one shares the stop being read.
 - The key under the drawing names every mark in use beside its picture, and counts the states of an opened view's
   items. `words` and the other text checks read those names.
 

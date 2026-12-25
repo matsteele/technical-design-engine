@@ -314,6 +314,7 @@ let chosen = null;                                              // the reading t
 $$("#modes button").forEach(b => b.onclick = () => {
   chosen = b.dataset.mode;
   setMode(chosen);
+  if (chosen === "scan" && location.hash) writeAddress(addressOf("scan", inView().id));
 });
 addEventListener("scroll", follow, {passive: true});
 /* A made view may leave a lit part out in a narrow window, so the pictures are framed again when the width crosses over */
@@ -329,6 +330,12 @@ function readAddress(address) {
   const named = !inText(address) && /^(?:(scan|scroll)\/|(scroll)-)(.*)$/.exec(address);
   return named ? {mode: named[1] || named[2], at: named[3]} : {mode: null, at: address};
 }
+/* The address of `at` in a reading: the reading is left out where it is the page's own */
+const addressOf = (mode, at) => `#${mode === opensIn ? "" : `${mode}/`}${at}`;
+/* It replaces the entry in the history and never adds one. A host may refuse, and then the address stays. */
+function writeAddress(address) {
+  try { history.replaceState(history.state, "", address); } catch {}
+}
 /* An address that moved is rewritten to the new one, which is then followed. Where the address names no reading,
    a page that opens in Scroll keeps to the reader's choice or Scroll; any other opens a section in Scan. */
 function fromHash() {
@@ -340,7 +347,7 @@ function fromHash() {
     const to = readAddress(moved[at]);
     mode = mode || to.mode;
     at = to.at;
-    history.replaceState(null, "", `#${mode ? `${mode}/` : ""}${at}`);
+    writeAddress(`#${mode ? `${mode}/` : ""}${at}`);
   }
   const known = inText(at);
   if (!known && !mode) return false;

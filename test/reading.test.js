@@ -271,3 +271,36 @@ test('an address may name the reading and a point, in a link, in moved and in th
       await page.close();
     }
   }));
+
+const rest = (page) => page.evaluate('new Promise((done) => setTimeout(done, 500))');
+const address = `[location.hash, history.length]`;
+const read_ = (id) => `document.getElementById('${id}').scrollIntoView({behavior: 'instant'})`;
+
+test('in Scroll the address follows the reader and adds nothing to the history', { skip },
+  () => withChrome(async (newPage) => {
+    for (const [config, form] of [[{ opens: 'scroll' }, '#'], [{}, '#scroll/']]) {
+      const page = await opened(newPage, shop({ config }));
+      const [first, entries] = await page.evaluate(address);
+      assert.equal(first, '', 'nothing is written before the reader moves');
+      if (form === '#scroll/') await page.evaluate(`document.querySelector('[data-mode=scroll]').click()`);
+      await page.evaluate(read_('repair'));
+      await rest(page);
+      assert.deepEqual(await page.evaluate(address), [`${form}repair`, entries]);
+      for (const id of ['parts', 'notify', 'money']) await page.evaluate(read_(id));
+      assert.equal(await page.evaluate('location.hash'), `${form}repair`, 'not while it is still moving');
+      await rest(page);
+      assert.deepEqual(await page.evaluate(address), [`${form}money`, entries]);
+      await page.evaluate(`document.querySelector('[data-mode=scan]').click()`);
+      assert.equal(await page.evaluate('location.hash'), form === '#' ? '#scan/money' : '#money');
+      assert.deepEqual(page.errors, []);
+      await page.close();
+    }
+  }));
+
+test('the address of a point stays while its stop is read', { skip }, () => withChrome(async (newPage) => {
+  const change = (scene, sections) => { sections[5].body[0].id = 'kept'; };
+  const page = await opened(newPage, shop({ config: { opens: 'scroll' }, change }), { hash: '#parts/kept' });
+  await rest(page);
+  assert.equal(await page.evaluate('location.hash'), '#parts/kept');
+  assert.equal(await page.evaluate(at), 'parts');
+}));

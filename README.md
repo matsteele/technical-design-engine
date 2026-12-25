@@ -26,6 +26,8 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 point and a narrow window open in Scroll, at that stop, unless the reader has picked Scan by its button in this visit.
 An address may name the reading, whatever `opens` says: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
 works).
+In Scroll the address follows the reader: once the page rests, it holds the stop being read, with the reading left out
+where it is the page's own, so a copied address shares that stop. It adds nothing to the history.
 Also optional: `moved` (below), `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
 capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
 

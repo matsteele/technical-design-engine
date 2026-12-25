@@ -211,6 +211,21 @@
     });
   }
 
+  /* In Scroll the address follows the reader, once the page has come to rest, so that a copied one shares the stop */
+  const AT_REST_AFTER = 200;                                    // ms without a scroll
+  let settling;
+  function share() {
+    if (!document.body.classList.contains("scroll")) return;
+    const id = inView().id, {mode, at} = readAddress(decodeURIComponent(location.hash.slice(1)));
+    const here = at === id || at.startsWith(`${id}/`);          // a point of this stop stays in the address
+    if (here && (mode || opensIn) === "scroll") return;
+    writeAddress(addressOf("scroll", here ? at : id));
+  }
+  addEventListener("scroll", () => {
+    clearTimeout(settling);
+    settling = setTimeout(share, AT_REST_AFTER);
+  }, {passive: true});
+
   addEventListener("scroll", update, {passive: true});
   new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
   update();
