@@ -12,7 +12,7 @@ Each version says what a design must change to move up to it.
 - A `steps` view may take `"lay": "board"`: small piles on one lifted board, with a fork for `beside`.
 
 - A view may take `"form": "boards"`: upright boards on a shelf that turns to face the reader, for states that are
-  compared, with `out` and `gap` on an item.
+  compared, with `out` and `gap` on an item. They come out of their part, spread, and turn with the building.
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
 The golden drawings with a state key or work in progress changed for the state signs below.

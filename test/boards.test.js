@@ -61,3 +61,19 @@ test('a board says what it may, and no more', () => {
   fails((v) => { v.items[0].keeps = 0.7; }, /unknown key 'keeps'/);
   fails((v) => { v.back = ['booked', 'billed']; }, /back is not for boards/);
 });
+
+test('the drawing carries the two places the boards pass through, with as many numbers as they start with', () => {
+  const svg = renderScene(load(), { look: TURNING });
+  const count = (value) => (value.match(/-?\d+(?:\.\d+)?/g) ?? []).length;
+  let passed = 0;
+  for (const [tag] of svg.matchAll(/<[a-zA-Z][^>]* data-(?:s|p1|p2)-[^>]*>/g)) {
+    const attrs = new Map([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+    for (const [key, value] of attrs) {
+      const name = /^data-(?:s|p1|p2)-(.+)$/.exec(key)?.[1];
+      if (!name) continue;
+      assert.equal(count(value), count(attrs.get(name)), `${key} of ${tag.slice(0, 80)}`);
+      passed += key.startsWith('data-p') ? 1 : 0;
+    }
+  }
+  assert.ok(passed > 40);
+});

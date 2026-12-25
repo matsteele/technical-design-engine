@@ -23,27 +23,60 @@ const cubic = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
 const soft = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
 const NUMBER = /-?\d+(?:\.\d+)?/g;
 
-/* What a number follows: the camera, or inside an opened view its sheets coming apart, or its names */
+/* What a number follows: the camera, or inside an opened view its sheets coming apart, or its names. Boards and
+   gates pass through places on the way, so theirs follows a share of each stretch. */
+const LATE = '.label, [data-key$=":arrows"], [data-key$=":tie"], [data-key$=":out"], [data-key$=":on"]';
 function trackOf(element, name) {
-  if (!element.closest("g[data-made]") || element.matches("g[data-made]")) return "camera";
-  return name === "opacity" && element.matches('.label, [data-key$=":arrows"], [data-key$=":tie"]') ? "names" : "sheets";
+  const view = element.closest("g[data-made]");
+  if (!view || element === view) return "camera";
+  const made = view.dataset.made;
+  if (name === "opacity" && element.matches(LATE)) return made === "boards" ? "boardNames" : "names";
+  if (made === "gates") return "gates";
+  if (made !== "boards") return "sheets";
+  if (name === "opacity" && element.matches(".shelf")) return "shelf";
+  return `board${element.closest("[data-board]")?.dataset.board ?? 0}`;
 }
-const tracks = p => ({camera: cubic(clamp(p / MOVE.camera)), sheets: cubic(share(MOVE.sheets, p)), names: share(MOVE.names, p)});
+/* `kind` is "boards" where the stop opens nothing else: the camera then holds until they turn */
+function tracks(p, kind) {
+  const {shelf, out, rise, turn, names} = MOVE.boards;
+  const camera = cubic(clamp(p / MOVE.camera)), sheets = cubic(share(MOVE.sheets, p));
+  const at = {camera: kind === "boards" ? cubic(share(turn, p)) : camera, sheets, names: share(MOVE.names, p),
+    gates: [0, camera, sheets], boardNames: share(names, p), shelf: share(shelf, p)};
+  for (let k = 0; k < 4; k += 1) {                          // the back one first; a fourth comes with the third
+    at[`board${k}`] = [cubic(share(out[Math.min(k, out.length - 1)], p)), cubic(share(rise, p)), cubic(share(turn, p))];
+  }
+  return at;
+}
+const endOf = kind => kind === "boards" ? MOVE.boards.end : END;
+/* The position at which an opened view comes on */
+const onset = view => view.dataset.made === "boards" ? MOVE.boards.shelf[0] : MOVE.sheets[0];
 
 const atOnce = () => still.matches || new URLSearchParams(location.search).get("motion") === "off";
 let clock = null;                                               // what the stage is doing
 
-/* Every number that differs between the two drawings, ready to be put on a straight line between them */
+/* Every number that differs between the drawings, ready to be put on a straight line between them. A place an
+   element does not name is its closed one. */
+const WAY = /^data-(?:s|p1|p2)-/;
 function movingNumbers(svg) {
-  return $$("*", svg).flatMap(element => [...element.attributes].filter(a => a.name.startsWith("data-s-")).map(a => {
-    const name = a.name.slice(7), closed = element.getAttribute(name) || "";
-    return {element, name, track: trackOf(element, name), text: closed.split(NUMBER), from: (closed.match(NUMBER) || []).map(Number),
-      to: (a.value.match(NUMBER) || []).map(Number), places: name === "transform" ? 4 : 2};
-  }));
+  return $$("*", svg).flatMap(element => {
+    const names = new Set([...element.attributes].filter(a => WAY.test(a.name)).map(a => a.name.replace(WAY, "")));
+    return [...names].map(name => {
+      const closed = element.getAttribute(name) || "";
+      const numbers = value => (value.match(NUMBER) || []).map(Number);
+      const [p1, p2, to] = ["p1", "p2", "s"].map(way => numbers(element.getAttribute(`data-${way}-${name}`) ?? closed));
+      return {element, name, track: trackOf(element, name), text: closed.split(NUMBER), from: numbers(closed), p1, p2,
+        to, places: name === "transform" ? 4 : 2};
+    });
+  });
 }
+const lerp = (a, b, t) => a + (b - a) * t;
 function putNumbers({numbers}, at) {
-  for (const {element, name, track, text, from, to, places} of numbers) {
-    const value = from.map((v, i) => text[i] + +(v + (to[i] - v) * at[track]).toFixed(places)).join("");
+  for (const {element, name, track, text, from, p1, p2, to, places} of numbers) {
+    const t = at[track];
+    const value = from.map((v, i) => {
+      const x = Array.isArray(t) ? lerp(lerp(lerp(v, p1[i], t[0]), p2[i], t[1]), to[i], t[2]) : lerp(v, to[i], t);
+      return text[i] + +x.toFixed(places);
+    }).join("");
     element.setAttribute(name, value + text[from.length]);
   }
 }
@@ -56,7 +89,7 @@ function newClock(svg) {
   if (clock) cancelAnimationFrame(clock.frame);
   const turned = svg.classList.contains("perspective");
   return {
-    svg, turned, p: 0, target: 0, since: -Infinity, frame: 0, last: 0, queue: [], fades: [], leaving: [], tween: null,
+    svg, turned, p: 0, target: 0, kind: "stack", since: -Infinity, frame: 0, last: 0, queue: [], fades: [], leaving: [], tween: null,
     numbers: turned ? movingNumbers(svg) : [], turning: [], turnStart: null,
     boxes: $$("[data-box0]", svg).map(g => [g, g.getAttribute("data-box"), g.getAttribute("data-box0")]),
   };
@@ -137,9 +170,9 @@ const partOf = (svg, view) => view.hasAttribute("data-apart") && $(`g[id$="part-
 
 /* The drawing at its position on the timeline. A view takes its part's place once its sheets start to move. */
 function draw(state) {
-  putNumbers(state, tracks(state.p));
-  const on = state.p >= MOVE.sheets[0];
+  putNumbers(state, tracks(state.p, state.kind));
   for (const view of views(state.svg)) {
+    const on = state.p >= onset(view);
     view.style.opacity = on ? "" : "0";
     const part = partOf(state.svg, view);
     if (part) part.style.visibility = on ? "hidden" : "";
@@ -182,7 +215,7 @@ function tick(now) {
     const up = state.target > state.p;
     state.p = up ? Math.min(state.target, state.p + dt) : Math.max(state.target, state.p - dt * MOVE.leave);
     if (state.turned) draw(state);
-    if (state.leaving.length && state.p <= MOVE.sheets[0]) dropLeaving(state);
+    if (state.leaving.length && state.leaving.every(view => state.p <= onset(view))) dropLeaving(state);
     const due = state.queue.filter(item => item.at <= now);
     due.forEach(({element, name}) => element.classList.add(name));
     state.queue = state.queue.filter(item => item.at > now);
@@ -218,20 +251,27 @@ function move(svg, stop, jump = false) {
   // Measured as it will end: the end's numbers, the frame and the names it cuts, then back to where it is.
   const opening = state.turned && opensMade(source, stop);
   boxesFor(state, opening);
-  putNumbers(state, tracks(opening ? END : 0));
+  const opened = state.p === endOf(state.kind);                // wholly open before this stop
+  if (opening) {
+    const kind = views(svg).every(view => view.dataset.made === "boards") ? "boards" : "stack";
+    state.p = opened ? endOf(kind) : Math.min(state.p, endOf(kind));
+    state.kind = kind;
+  }
+  const end = opening ? endOf(state.kind) : 0;
+  putNumbers(state, tracks(end, state.kind));
   const to = viewBox(stop, svg);
   cropNames(svg, stop, to, home);
   setTurning(state, turningAt(svg, stop));
-  state.target = opening ? END : 0;
+  state.target = end;
   const from = svg.getAttribute("viewBox").split(/[\s,]+/).map(Number);
-  state.tween = {from, to, start: now, length: opening && state.p === END ? MOVE.slide : MOVE.frame,
+  state.tween = {from, to, start: now, length: opening && opened ? MOVE.slide : MOVE.frame,
     e0: cameraAt(state.p), e1: cameraAt(state.target)};
   if (instant) {
     state.p = state.target;
     finish(state);
   } else {
     if (state.turned) {
-      const shown = new Set(views(svg).map(view => view.dataset.open)), between = opening && state.p === END;
+      const shown = new Set(views(svg).map(view => view.dataset.open)), between = opening && opened;
       // A view left on the way up to another part goes at once; else it goes back the way it came.
       state.leaving = opening && !between ? []
         : [...before.values()].map(({view}) => view).filter(view => !shown.has(view.dataset.open));
@@ -241,7 +281,7 @@ function move(svg, stop, jump = false) {
       draw(state);
       drawFades(state, 0);
     } else {
-      putNumbers(state, tracks(0));
+      putNumbers(state, tracks(0, state.kind));
     }
     queueLit(state, stop, lit, now);
     frameAt(state, now);

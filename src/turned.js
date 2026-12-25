@@ -27,14 +27,14 @@ export function renderTurned(scene, options, warnings) {
   warnings.push(...found.warnings, ...words.warnings);
   const pictureAt = (s) => paint(found, s, words.at(paint(found, s).model));
   // An opened view is drawn settled, at today's size, on the place its part has in the picture at strength `s`.
-  const viewsAt = (s, state) => {
+  const viewsAt = (s, state, from = scene) => {
     const { context } = found;
     const projectFor = (node) => {
       const [x, y] = offsetOf(found.camera, node, s);
       return (px, py, pz = 0) => found.camera.at(px, py, pz, 0).map((value, i) => value + [x, y][i]);
     };
-    return drawViews(scene, context.nodes, pictureAt(s), {
-      asked, faults: state === 'shut' ? [] : faults, flat: false, projectFor, camera: found.camera, state, signs: !colouredState(options.theme), turned: true,
+    return drawViews(from, context.nodes, pictureAt(s), {
+      asked, faults: state === 'open' ? faults : [], flat: false, projectFor, camera: found.camera, state, signs: !colouredState(options.theme), turned: true,
     });
   };
   if (strength !== undefined) {
@@ -42,9 +42,25 @@ export function renderTurned(scene, options, warnings) {
   }
   // A view stands where its part ends up, in both drawings: shut in the closed one, carried there as the part moves.
   const [closed, settled] = [1, 0].map((s) => turnedSvg(scene, found, {
-    s, picture: pictureAt(s), views: carried(found, viewsAt(0, s ? 'shut' : 'open'), s), levels,
+    s, picture: pictureAt(s), levels,
+    views: carried(found, s ? onTheirWay(viewsAt(0, 'shut'), scene, viewsAt) : viewsAt(0, 'open'), s),
   }));
   return carry(closed, settled);
+}
+
+const posed = (view) => view.form === 'boards' || view.form === 'gates';
+
+/** The closed views, those of boards and gates with their two places on the way from shut to open. */
+function onTheirWay(views, scene, viewsAt) {
+  const from = { ...scene, views: scene.views.filter(posed) };
+  if (!from.views.length) return views;
+  const [out, row] = ['out', 'row'].map((pose) => viewsAt(0, pose, from));
+  let i = -1;
+  return views.map((view) => {
+    if (!/data-made="(boards|gates)"/.test(view)) return view;
+    i += 1;
+    return carry(carry(view, out[i], 'data-p1-'), row[i], 'data-p2-');
+  });
 }
 
 /** How far a part stands from where it settles, on the screen, at strength `s`. */

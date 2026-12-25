@@ -340,7 +340,8 @@ neighbours runs from the side of one front to the next, and a routed line is sol
 Every floating word is tied to a place on its own line or plate and is clear in both views. The names of the levels
 are drawn only with `"levels": true`.
 Its drawing is the closed building. Each element that changes where a stop opens something also carries the number
-it ends at, as `data-s-` and the attribute's name (and `data-box0` for a box). A still of such a stop, in the page and
+it ends at, as `data-s-` and the attribute's name (and `data-box0` for a box). Boards and gates carry the two places
+they pass through too, as `data-p1-` and `data-p2-`. A still of such a stop, in the page and
 in the sheet of stops, shows that end.
 
 In Scroll one clock moves it. A stop that opens something turns the building flat while its view comes on, and names
@@ -384,6 +385,9 @@ by side, each as wide as its name and mark need, its name on its own face. Four 
 level at which its run leaves it: an arrow goes to the next board at that height. `gap` `{"low": "Quoted", "high":
 "Charged", "name": "extra"}` draws two compared lines from one start on the board, the space between them filled pale,
 with the gap in a bracket and its name beside it.
+Opening, the boards come out of the part through the shelf, the back one first, the shelf lifts as they spread, and
+shelf, boards and building turn to face the reader as one; leaving runs it backwards. Gates lift out as the camera
+settles.
 
 **Steps on a board** (`"lay": "board"` on a `steps` view, on a part): the part stays whole, and over it one lifted board
 carries a small pile of sheets for each step, left to right, its name beside it and an arrow to the next. A step

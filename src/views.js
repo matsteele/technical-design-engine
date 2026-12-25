@@ -343,7 +343,8 @@ const litSets = (sets) => [...new Map([[], ...sets].map((lit) => [[...lit].sort(
 /** Gates lifted out over their flow. `route` gives the flow's path in the world at each strength of the camera. */
 export function drawGates(view, route, options) {
   const [part, other] = view.of.split('>');
-  const at = { shut: 1, open: 0 };
+  // Shut, they stand where the camera has them: at the drawing's strength (`out`), then settled (`row`).
+  const at = { shut: 1, out: 1, row: 0, open: 0 };
   return posedView(view, { of: part, with: other }, options, BOARDS_LIMITS, (pose, lit) => gatesPicture(view, route.way(at[pose]), pose, {
     project: (x, y, z) => options.camera.at(x, y, z, at[pose]), marks: options.marks, lit,
   }));
