@@ -41,7 +41,24 @@ const levels = (P) => [
 // Last, so that it wins: hovering the text outlines a part as it does without the look.
 const hover = (P) => `${ownOf(P)('.lit-hover')},${P} g.view .lit-hover>polygon{stroke:${ACCENT};stroke-width:3}`;
 
-const style = (P, own, opened) => [...own, ...opened, ...lift(P), ...levels(P), hover(P)].join('\n');
+// A flow is a pipe: pale with a quiet outline at rest, in the subject's tint where a stop lights both its ends.
+const pipes = (P, tint) => [
+  `${P} .way,${P} .collar{fill:${tint('--pipe')};stroke:${QUIET};stroke-width:.9;stroke-linejoin:round}`,
+  `${P} .shade,${P} .shine{fill:none;stroke-linecap:butt;stroke-linejoin:round}`,
+  `${P} .shade{stroke:${tint('--pipe-shade')}} ${P} .shine{stroke:${tint('--pipe-shine')}}`,
+  `${P} .way.on,${P} .way.on~.collar{fill:${tint('--path')};stroke:${INK}}`,
+  `${P} .way.on~.shade{stroke:${tint('--subject-side')}}`,
+  `${P} .unbuilt .way{stroke-dasharray:5 4}`,
+  `${P} .line .flow,${P} .leg.headed line.near{stroke:none}`,
+  `${P} .line .head,${P} .leg .head{fill:${INK}}`,
+  `${P} .line.tied .flow{fill:none;stroke:${INK};stroke-width:1.2;stroke-dasharray:1 3.5}`,
+  `${P} .line.quiet{display:none} ${P} .line.quiet:has(.way.on){display:inline}`,
+  `${P} .deck polygon{stroke:${INK};stroke-width:.8} ${P} .deck .top{fill:${tint('--pipe-shine')}} ${P} .deck .front,${P} .deck .side{fill:${tint('--pipe')}}`,
+  `${P} .token polygon{stroke:${INK};stroke-width:.8;fill:${tint('--pipe-shine')}} ${P} .way.on~* .token polygon{fill:${tint('--path')}}`,
+  `${P} line.tie{stroke:${QUIET};stroke-width:1;stroke-dasharray:1 3}`,
+];
+
+const style = (P, own, tint, opened) => [...own, ...pipes(P, tint), ...opened, ...lift(P), ...levels(P), hover(P)].join('\n');
 
 // The turning view. Light comes from the upper left front: a top is the lightest face, a front is paper, the side
 // that runs back is the shade. What a stop lights takes a stronger tint on every face, and a heavier outline.
@@ -51,6 +68,7 @@ export const TURNED_FILLS = {
   '--rest-top': ['#e4f0f2', '#213a3f'], '--rest-front': ['#fff', '#1b1e21'], '--rest-side': ['#cfe3e7', '#15292d'],
   '--subject-top': ['#b4d8df', '#37707b'], '--subject-front': ['#d3e8ec', '#2b5963'], '--subject-side': ['#8abcc7', '#1f4851'],
   '--path': ['#b4d8df', '#37707b'], '--floor': ['#f8f8f5', '#1f2326'], '--floor-edge': ['#3b4140', '#8a9290'],
+  '--pipe': ['#e6edef', '#414a4f'], '--pipe-shade': ['#b6c4c8', '#1d2326'], '--pipe-shine': ['#ffffff', '#59656a'],
   ...Object.fromEntries(Object.entries(SHEET_FILLS).filter(([name]) => name !== '--mark')), // a line, not a surface
 };
 /** Outlines: context and ground, the design, the focus, and what a stop lights. */
@@ -80,18 +98,16 @@ function turnedParts(P) {
     // What is not part of the design stands back, shut or lit: a paler outline and name, and no tint on its top.
     `${own('[data-place=behind]')}{stroke:${QUIET}} ${P} [data-place=behind] .name text{fill:${QUIET}}`,
     `${P} [data-place=behind].lit .top{fill:${turned('--context-top')}} ${P} [data-place=behind].lit .name text{fill:${INK}}`,
-    `${P} .way{display:none;fill:none;stroke:${turned('--path')};stroke-width:16;stroke-linejoin:round} ${P} .way.on{display:inline}`,
     `${P} .floor{fill:${turned('--floor')};stroke:${INK};stroke-width:.8}`,
     `${P} .edge{fill:${turned('--floor-edge')};stroke:${turned('--floor-edge')};stroke-width:.6}`,
     `${P} .ground polygon{stroke:${QUIET};stroke-width:1}`,
     `${P} g.look *{fill:none;stroke:${INK};stroke-width:.7} ${P} g.look .node{fill:${turned('--context-front')};stroke-width:1.1}`,
     `${P} .leg line{stroke:${INK};stroke-width:.9}`,
-    `${P} .leg.headed line{stroke:${ACCENT};stroke-width:1.6} ${P} .headed .head{fill:${ACCENT}}`,
   ];
 }
 export const turnedStyle = () => {
   const P = '.drawing.perspective';
-  return style(P, turnedParts(P), [openedStyle(P), restStyle(P)]);
+  return style(P, turnedParts(P), turned, [openedStyle(P), restStyle(P)]);
 };
 
 const root = (fills, mode) => `:root{${Object.entries(fills).map(([name, values]) => `${name}:${values[mode]}`).join(';')}}`;

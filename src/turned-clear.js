@@ -7,6 +7,7 @@ import { layout } from './scene.js';
 import { paint, shownIn } from './turned-paint.js';
 import { routesOf } from './turned-routes.js';
 import { wordsOf } from './turned-words.js';
+import { placed, placedRoutes } from './placed.js';
 import { cameraOf, floorOf } from './turned-world.js';
 import { raiseLifted } from './lift.js';
 
@@ -34,7 +35,8 @@ export function stage(scene, lifts, push) {
   const shown = shownIn(context);
   const floor = floorOf(context, shown);
   const camera = cameraOf(floor, shown);
-  const { routes, reach } = routesOf(context, shown, camera, warnings);
+  const { routes, reach } = placed(scene) ? { routes: placedRoutes(context), reach: new Map() }
+    : routesOf(context, shown, camera, warnings);
   const own = shown.filter((node) => node.place === 'own');
   const ground = own.length ? groundOf(own) : null;
   return { context, shown, floor, camera, routes, reach, ground, warnings };
@@ -66,6 +68,14 @@ function widen(known, found) {
 /** The first of at most five rounds in which no name is covered at either strength. */
 export function settle(scene, lifts) {
   const push = { back: 0, front: 0, reach: new Map(), gaps: new Map() };
+  if (placed(scene)) { // its places are solved or given: nothing is pushed about
+    const found = stage(scene, lifts, push);
+    for (const [name, by] of KEYS.flatMap((s) => covered(paint(found, s).model))) {
+      found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
+    }
+    found.warnings.splice(0, found.warnings.length, ...new Set(found.warnings));
+    return { ...found, words: wordsOf(found) };
+  }
   for (let round = 0; ; round += 1) {
     const found = stage(scene, lifts, push);
     const clashes = KEYS.flatMap((s) => covered(paint(found, s).model));

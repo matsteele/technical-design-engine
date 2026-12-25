@@ -57,6 +57,10 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
 
 - An arrow carries a verb and runs one way: the way the data or the request moves. Arrows
   are clean, few and never crossed where a reorder avoids it.
+- With a look, a flow is a pipe joined to a part at both ends (`visual-library.md`, `flow`). Ties, leaders and the
+  links inside an opened view stay thin lines.
+- A way in that people use stands between them and the row (`place: entry`); what only processes use stands with
+  them on their own floor (`place: bench`). Type no places: `layout.level` is for an arrangement already approved.
 - A check is a gate on the flow it guards, never a box beside it. Draw as a gate only what
   the system enforces.
 - Each party is drawn as what it is: one person, a team, a verifier.
@@ -202,16 +206,16 @@ three. A stop with five is two stops.
 |---|---|---|
 | A thing that holds or runs | a store holds, a service runs | a box, shaped as section 5 says |
 | What it is made of | layers held, steps run | an opened view, tied to its part |
-| A route across things | a request crosses, a file travels | a surface under its line |
+| A route across things | a request crosses, a file travels | a pipe, lit at both ends |
 | An order of work | a job runs over several parts | a process: a plate above them |
-| A result handed on | a file, a record, a link | the leg that carries it, in the accent |
+| A result handed on | a file, a record, a link | the pipe down from its process |
 | Something new on something old | a new job on a worker we have | the new part lifted off the old |
 | What the stop is about | the subject | the strong fill |
 
 You type no colour: the engine takes each form from `place`, `state` and `lit`. A fill means
 one thing in the whole drawing: white is context, grey is ground we have, a pale tint on a top is
 the design at rest, a stronger tint on every face is this stop's subject, the accent is what passes
-between levels. A route shows where both ends of a line are lit.
+between levels. A flow is a pipe, which takes the subject's tint where both its ends are lit.
 
 **The lift** is the one thing the scene cannot say. Say it on the stop:
 
@@ -222,7 +226,7 @@ says new on old. A stop lifts a part, or opens it, or shows the process over it.
 
 **Light one or two things in a stop.** Where everything is strong, nothing is.
 
-**No detail for texture.** If a surface or a tie can go and the stop reads the same, it goes.
+**No detail for texture.** If a mark or a tie can go and the stop reads the same, it goes.
 
 **Check each stop in a second.** Look at the picture small and say what it is about. If the
 answer is not the stop's title, light fewer things, or give the idea another form.

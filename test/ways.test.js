@@ -1,4 +1,4 @@
-// The path surface: under a line whose two ends a stop lights, painted with its own line.
+// Flows are pipes: every line between parts has a body, which takes the subject's tint where a stop lights both ends.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -25,30 +25,32 @@ function shop() {
 const lines = (svg) => [...svg.matchAll(/<g class="line[^"]*" data-from="([^"]*)" data-to="([^"]*)">([\s\S]*?)<\/g>/g)]
   .map(([, from, to, inside]) => ({ from, to, inside }));
 
-test('each line between parts has its surface first, along the same path', () => {
+test('each line between parts is a pipe: a body, a collar at each end, a head, and its centre line', () => {
   const drawing = read(shop(), 'made/drawing.svg');
   const found = lines(drawing);
   for (const { from, to, inside } of found) {
-    const way = /^<path class="way" d="([^"]*)"[^>]*\/>/.exec(inside);
-    assert.ok(way, `${from} to ${to}`);
-    assert.ok(inside.includes(`<path class="flow" d="${way[1]}"`));
+    assert.match(inside, /^<path class="way" d="M[^"]* Z"[^>]*\/>/, `${from} to ${to}`);
+    assert.equal(inside.split('class="collar"').length - 1, 2, `${from} to ${to}`);
+    assert.match(inside, /class="head"/);
+    assert.match(inside, /<path class="flow" d="M[^"]*"[^>]*\/>/);
   }
   assert.ok(found.some(({ from, to }) => from === 'desk' && to === 'job-sheet'));
 });
 
-/** The lines of one picture whose surface shows, and whether the surface is painted over what it crosses. */
+/** The pipes of one picture that are lit, and whether each is painted over what it crosses. */
 const SHOWN = (selector) => `[...document.querySelectorAll('${selector} [data-from] > path.way')]
-  .filter((way) => getComputedStyle(way).display !== 'none').map((way) => {
+  .filter((way) => way.classList.contains('on')).map((way) => {
     const line = way.parentElement;
     way.ownerSVGElement.scrollIntoView({block: 'center'});
+    const centre = line.querySelector('path.flow');
     const onTop = [0.2, 0.35, 0.5, 0.65, 0.8].some((share) => {
-      const at = way.getPointAtLength(share * way.getTotalLength()).matrixTransform(way.getScreenCTM());
+      const at = centre.getPointAtLength(share * centre.getTotalLength()).matrixTransform(centre.getScreenCTM());
       return document.elementFromPoint(at.x, at.y)?.parentElement === line;
     });
     return [line.dataset.from + ' ' + line.dataset.to, onTop];
   }).sort()`;
 
-test('the surface shows where both ends are lit, on the base too, on the page and the sheet', { skip }, () => withChrome(
+test('a pipe is lit where both ends are lit, on the base too, on the page and the sheet', { skip }, () => withChrome(
   async (newPage) => {
     const folder = shop();
     const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
@@ -62,7 +64,7 @@ test('the surface shows where both ends are lit, on the base too, on the page an
     assert.equal((await page.evaluate(SHOWN('article:first-child .picture'))).length, first.length);
   }));
 
-test('a hand-on from plate to plate has no surface', () => {
+test('a hand-on from plate to plate is a pipe too', () => {
   const folder = writeShop(join(temporary(), 'shop'), (scene) => {
     scene.processes[0].to = 'close';
     scene.processes.push({ id: 'close', name: 'Close the books', uses: ['till'] });
@@ -70,6 +72,5 @@ test('a hand-on from plate to plate has no surface', () => {
   edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   assert.equal(run(['build', folder]).status, 0);
   const handOn = lines(read(folder, 'made/drawing.svg')).find(({ from, to }) => from === 'fix' && to === 'close');
-  assert.ok(handOn.inside.includes('class="flow"'));
-  assert.ok(!handOn.inside.includes('class="way"'));
+  assert.ok(handOn.inside.includes('class="way"'));
 });

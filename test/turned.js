@@ -118,16 +118,15 @@ function near([x, y], [ax, ay], [bx, by]) {
 const edgesOf = (points) => points.map((p, i) => [p, points[(i + 1) % points.length]]);
 
 /**
- * Both ends of every line: {line, part, off, share}, the distance to the nearest edge of its part and the share
- * along that edge. An end with a head is the head's tip; the path stops short under it.
+ * Both ends of every line's centre: {line, part, off, share}, the distance to the nearest edge of its part and the
+ * share along that edge.
  */
-export function lineEnds({ solids, paths, heads }) {
+export function lineEnds({ solids, paths }) {
   return paths.flatMap((line) => {
     const [from, to] = line.id.split(' ');
-    const tips = heads.filter((head) => head.order > line.order - 3 && head.id === line.id).map((head) => head.tip);
     const ends = [[from, line.points[0]], [to, line.points.at(-1)]];
     return ends.map(([part, end]) => {
-      const tip = tips.find((p) => Math.hypot(p[0] - end[0], p[1] - end[1]) < 9) ?? end;
+      const tip = end;
       const found = solids.filter((solid) => solid.id === part)
         .flatMap((solid) => edgesOf(solid.points).map(([a, b]) => ({ ...near(tip, a, b), edge: [a, b] })))
         .sort((a, b) => a.off - b.off)[0];
@@ -170,11 +169,6 @@ export function anchorsOf(svg) {
     const flow = children.find((child) => child.name === 'path' && classes(child).includes('flow'));
     if (flow) {
       const path = pairs(flow.attrs.get('d'));
-      for (const head of children.filter((child) => classes(child).includes('head'))) {
-        const [tip] = pairs(head.attrs.get('points'));
-        const end = Math.hypot(tip[0] - path[0][0], tip[1] - path[0][1]) < 9 ? 0 : path.length - 1;
-        path[end] = tip;
-      }
       add(textIn(node), path);
     }
     if (classes(node).includes('leg')) {

@@ -5,6 +5,7 @@ import {
   NARROWEST, PARALLEL, escape, pointList, project,
 } from './kit.js';
 import { hits, overlap, width } from './lines.js';
+import { PIPE, pipe } from './pipe.js';
 
 export const PLATE = { near: 23, far: 67 }; // a view sheet's depth
 const LIFT = 78; // the lowest plate over the tallest part of the row
@@ -139,17 +140,22 @@ export function placeLegWord(leg, taken, solid = []) {
 }
 
 /** One leg: its stroke to the part's top, its second stroke, its heads and its word, in one group naming its ends. */
-export function legSvg({ plate, part, foot, head, far, up, down, rect, word, at }, look = false) {
+export function legSvg({ plate, part, foot, head, far, up, down, rect, word, at, half = PIPE / 2, along = [1, 0] }, look = false) {
+  const tube = look && (up || down); // what passes along it flows: a pipe, from the plate down to the part
+  const way = down ? [head, foot] : [foot, head];
   const text = rect ? `<text class="small"${at ? ` data-at="${at}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" y="${f1((rect[1] + rect[3]) / 2)}">`
     + `${escape(word)}</text>` : '';
-  const strokes = [
+  const heads = [
     down ? headAt(head, foot) : '', // first, as in a line's group
     !up ? '' : down && far ? headAt(far[0], [far[1][0], head[1] + 3]) : headAt(foot, head), // two heads on one stroke would read as both ways
+  ];
+  const strokes = [
+    ...(tube ? [pipe(way, { halves: [half, half], heads: up && down ? 2 : 1, edges: [along, along] })] : heads),
     far ? upright('far', far[0], far[1]) : '',
     upright('near', foot, head),
     text,
   ];
-  const headed = look && (up || down) ? ' headed' : ''; // under the look only a leg with a head takes the accent
+  const headed = tube ? ' headed' : ''; // under the look only a leg with a head is a pipe
   return `<g class="leg${headed}" data-from="${escape(plate.id)}" data-to="${escape(part.id)}">${strokes.join('')}</g>`;
 }
 
