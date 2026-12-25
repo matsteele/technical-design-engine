@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { GATE, gatesPicture } from '../src/gates.js';
 import { loadScene } from '../src/load.js';
 import { allMarks } from '../src/marks.js';
 import { renderScene } from '../src/scene.js';
@@ -62,4 +63,11 @@ test('one item holds six sheets and not seven, and a stack may be 500 units wide
   assert.deepEqual(viewFaults(view(6), [], []), []);
   assert.match(viewFaults(view(7), [], [])[0], /more than 6 sheets/);
   assert.equal(TURNED_LIMITS.wide, 500);
+});
+
+test('gates lift less where they would stand on a part', () => {
+  const view = { id: 'g', items: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] };
+  const context = { project: (x, y, z) => [x, y - z], marks: {}, lit: [] };
+  const top = (lift) => Math.min(...gatesPicture(view, [[0, 0, 0], [200, 0, 0]], 'open', { ...context, lift }).points.map((p) => p[1]));
+  assert.equal(top(GATE.lower.at(-1)) - top(), GATE.open.lift - GATE.lower.at(-1));
 });

@@ -10,7 +10,8 @@ Each version says what a design must change to move up to it.
 - Under 768 px an opened view leaves out the names of what a stop does not light, and no name of it is drawn under
   9 px.
 
-- A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened.
+- A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened,
+  less high where they would stand on a part.
 
 - A `steps` view may take `"lay": "board"`: small piles on one lifted board, with a fork for `beside`.
 
