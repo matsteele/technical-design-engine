@@ -19,6 +19,20 @@ every entry uses one:
 | A part's next level | Drawn in the part's opened view |
 | An overlay | A sheet over the drawing, shown at one stop |
 
+## Pictures on a face
+
+The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them all):
+
+| Mark | It says |
+|---|---|
+| `list`, `table`, `card`, `cells` | rows; rows and columns; one record; many values, some set apart |
+| `timeline`, `events`, `span` | steps in order; things that happen at moments; a distance between two ends |
+| `chart`, `scatter`, `settle` | amounts compared; measured points and their fit; a value that rises and levels |
+| `fork`, `forecast`, `wave` | two courses from one start; what is so and what is expected; a swing about a level |
+| `grid`, `bands`, `slots` | equal parts of an area; layers one on another; places, one still empty |
+| `tick`, `seal`, `sliders` | it passed; it is approved; settings that are tuned |
+| `plug`, `tool` | one thing fitted to another; what a process works on a part with |
+
 ## Basic kinds
 
 ### `service`

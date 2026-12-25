@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILT_IN, NO_DASH, allMarks } from '../src/marks.js';
+import { BUILT_IN, NO_DASH, allMarks, joinMarks } from '../src/marks.js';
+import { camera, drawBlockMark, drawMark, topFace } from '../src/kit.js';
 import { loadScene } from '../src/load.js';
 import { renderScene } from '../src/scene.js';
 import { readDrawing } from '../src/svg.js';
@@ -11,9 +12,19 @@ const SPOKES = [['poly', [[0.2, 0.3], [0.8, 0.2], [0.86, 0.66]], 'soft'], ['dot'
   ['box', 0.6, 0.3, 0.7, 0.5, 0.3], ['person', 0.9, 0.8], ['arrow', [[0.4, 0.5], [0.6, 0.5]], 'bold']];
 const count = (svg) => svg.match(/<g class="art">/g)?.length ?? 0;
 
-test('there are ten built-in marks, and none is dashed', () => {
-  assert.deepEqual(Object.keys(BUILT_IN).sort(),
-    ['card', 'cells', 'chart', 'list', 'seal', 'sliders', 'span', 'table', 'tick', 'timeline']);
+test('a project keeps its own mark where a later built-in has the same name', () => {
+  assert.deepEqual([...allMarks({ tool: SPOKES }).tool], SPOKES);
+  assert.equal(allMarks({ grid: SPOKES }).wave, BUILT_IN.wave);
+});
+
+test('every built-in mark is one a project could write, and none is dashed', () => {
+  const later = ['grid', 'events', 'settle', 'fork', 'wave', 'bands', 'scatter', 'plug', 'tool', 'slots', 'forecast'];
+  for (const name of later) assert.deepEqual([...allMarks({ [name]: BUILT_IN[name] })[name]], BUILT_IN[name]);
+});
+
+test('there are twenty-one built-in marks', () => {
+  assert.deepEqual(Object.keys(BUILT_IN).sort(), ['bands', 'card', 'cells', 'chart', 'events', 'forecast', 'fork', 'grid',
+    'list', 'plug', 'scatter', 'seal', 'settle', 'slots', 'sliders', 'span', 'table', 'tick', 'timeline', 'tool', 'wave'].sort());
   assert.ok(!JSON.stringify(BUILT_IN).includes('dashed'));
 });
 
@@ -22,7 +33,7 @@ test('draw writes every mark on a tilted face, a project\'s own among them', () 
   write(folder, 'marks.json', JSON.stringify({ spokes: SPOKES }));
   assert.equal(run(['draw', folder]).status, 0);
   const sheet = read(folder, 'made/marks.svg');
-  assert.equal(count(sheet), 11);
+  assert.equal(count(sheet), 22);
   assert.equal(readDrawing(sheet.replace('<g transform', '<g id="part-x" data-box="0 0 1 1" transform')).parts.size, 1);
 });
 
@@ -51,7 +62,23 @@ for (const [what, marks, message] of WRONG) {
 
 test('a dash is refused, and the message says why and what to use', () => {
   assert.throws(() => allMarks({ a: [['line', [[0, 0], [1, 1]], 'dashed']] }), (error) => error.message.endsWith(NO_DASH));
-  assert.match(NO_DASH, /not started.*use thin/);
+  assert.match(NO_DASH, /not started.*write expected/);
+});
+
+test('expected is a short dash on a line, polygon or rectangle, and nowhere else', () => {
+  const scene = { parts: [{ id: 'a', place: 'own', mark: 'own' }] };
+  const draw = (entries) => renderScene(loadScene(scene, [], allMarks({ own: entries })));
+  const svg = draw([['line', [[0, 0], [1, 1]], 'expected'], ['rect', 0, 0, 1, 1, 'wash'], ['dot', 0.5, 0.5, 'small']]);
+  assert.match(svg, /<polyline class="expected"/);
+  assert.match(svg, /\.expected\{stroke-dasharray:3 2\.5/);
+  assert.match(svg, /\.wash\{[^}]*fill-opacity/);
+  assert.match(svg, /<circle [^>]*r="1\.5"/);
+  assert.doesNotMatch(draw([['line', [[0, 0], [1, 1]], 'thin']]), /expected|wash|\.shade|\.hair/);
+  assert.match(draw([['poly', [[0, 0], [1, 0], [1, 1]], 'shade'], ['line', [[0, 0], [1, 1]], 'hair']]), /\.shade\{[\s\S]*\.hair\{/);
+  for (const bad of [['dot', 0, 0, 'expected'], ['arrow', [[0, 0], [1, 1]], 'expected'], ['box', 0, 0, 1, 1, 1, 'expected']]) {
+    assert.throws(() => allMarks({ a: [bad] }), /'expected' is for a line, poly, rect/);
+  }
+  assert.throws(() => loadScene({ parts: [{ id: 'a', place: 'own', state: 'expected' }] }), /word of a mark, not a state/);
 });
 
 test('schema fails the design, and a part that names no mark there is', () => {
@@ -61,6 +88,40 @@ test('schema fails the design, and a part that names no mark there is', () => {
   write(folder, 'marks.json', '{}');
   edit(folder, 'scene.json', (scene) => { scene.parts[1].mark = 'nothing'; });
   assert.match(run(['check', folder]).stdout, /mark 'nothing', which is neither built in nor in marks\.json/);
+});
+
+test('a list of marks is drawn one over the other, on a part and on an item', () => {
+  const part = { id: 'a', place: 'own', mark: ['list', 'tick'] };
+  const scene = { parts: [part], views: [{ id: 'v', of: 'a', form: 'layers', items: [{ id: 'one', mark: ['tick', 'card'] }] }] };
+  const loaded = loadScene(scene);
+  assert.equal(loaded.marks[loaded.parts[0].mark].length, BUILT_IN.list.length + BUILT_IN.tick.length);
+  assert.equal(loaded.marks[loaded.views[0].items[0].mark].length, BUILT_IN.tick.length + BUILT_IN.card.length);
+  assert.ok(count(renderScene(loaded)) >= 1);
+  assert.throws(() => loadScene({ parts: [{ ...part, mark: ['list', 'gone'] }] }), /the mark 'gone'/);
+  assert.equal(BUILT_IN['list+tick'], undefined);
+});
+
+const BLOCK = { x0: 0, x1: 100, y0: 0, y1: 50, z0: 0, z1: 20 };
+
+test('a mark with faces goes round a block, each face with its own list', () => {
+  const line = ['line', [[0.5, 0], [0.5, 1]], 'thin'];
+  const { cut } = allMarks({ cut: { top: [line], front: [line], side: [line, line] } });
+  assert.equal(drawBlockMark(BLOCK, cut).match(/<polyline/g).length, 4);
+  assert.equal(drawBlockMark(BLOCK, [line]).match(/<polyline/g).length, 1);
+  const loaded = { cut, tick: BUILT_IN.tick };
+  assert.equal(loaded[joinMarks(loaded, ['cut', 'tick'])].side.length, 2);
+  assert.throws(() => allMarks({ a: { top: [line], back: [line] } }), /faces top, front and side/);
+  assert.throws(() => allMarks({ a: { front: [line] } }), /'a' must be a list/);
+});
+
+test('round is a wall, two rings and a lid, the same at every strength of the turning view', () => {
+  const eye = camera([[0, 0], [600, 0], [600, 300], [0, 300]]);
+  const face = (s) => topFace({ x0: 40, x1: 172, y0: 20, y1: 64, z: 40 }, (x, y, z = 0) => eye.at(x, y, z, s));
+  const shape = (s) => [...drawMark(face(s), [['round', 0.5, 0.5, 0.05, 0.4]]).matchAll(/<(\w+)[^>]*?points="([^"]*)"/g)]
+    .map(([, tag, points]) => `${tag} ${points.split(' ').length}`);
+  assert.deepEqual(shape(1), ['polygon 26', 'polyline 13', 'polyline 13', 'polygon 12']);
+  assert.deepEqual(shape(0), shape(1));
+  assert.deepEqual(shape(0.5), shape(1));
 });
 
 const keyNames = (svg) => [...svg.matchAll(/<g class="key">.*?<text[^>]*>([^<]*)<\/text><\/g>/g)].map((found) => found[1]);
@@ -81,4 +142,9 @@ test('the key takes the marks and states of opened views, and a drawing with nei
   assert.deepEqual(keyNames(svg), ['list']);
   assert.match(svg, />Solid: exists\. Small circle: in progress\.</);
   assert.doesNotMatch(renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }] })), /Solid: exists|class="key"/);
+});
+
+test('the key names each mark of a list on its own', () => {
+  const svg = renderScene(loadScene({ parts: [{ id: 'a', place: 'own', mark: ['list', 'tick'] }, { id: 'b', place: 'own', mark: 'tick' }] }));
+  assert.deepEqual(keyNames(svg), ['list', 'tick']);
 });

@@ -6,6 +6,14 @@ Each version says what a design must change to move up to it.
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
 
+- Marks have new words: `expected` (a short fine dash), the tones `shade` and `wash`, the weight `hair` and a
+  `small` dot.
+- A `mark` may be a list, drawn one over the other. A mark in `marks.json` may give lists for the top, front and
+  side of a block. New primitive `round`.
+- Eleven more built-in marks: `grid`, `events`, `settle`, `fork`, `wave`, `bands`, `scatter`, `plug`, `tool`,
+  `slots`, `forecast`. A `marks.json` that already has one of these names keeps its own.
+- `"motion": "turn"` on a part turns its mark while a process that uses it is the stop's subject. `check --full`
+  has one more check, `motion`.
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
 - Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text

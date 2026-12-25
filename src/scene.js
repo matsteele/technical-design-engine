@@ -5,7 +5,7 @@ import {
 import { SHAPE_HIGH, SHAPE_WIDE } from './shapes.js';
 import { f0, f1, fixed, sum } from './fmt.js';
 import {
-  ART_STYLE, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
+  artStyle, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
 } from './kit.js';
 import { levelNames } from './levels.js';
 import { liftable, raiseLifted } from './lift.js';
@@ -80,6 +80,7 @@ function makeNode(context, item, minWidth, shape, y0, y1) {
     id: item.id, name: item.name, lines, shape,
     place: item.place ?? 'process', state: item.state ?? 'exists', focus: item.id === context.scene.focus,
     mark: item.mark && context.scene.marks[item.mark],
+    turn: item.motion && { part: item.id, by: context.scene.processes.filter((q) => q.uses?.includes(item.id)).map((q) => q.id) },
     view: context.scene.views.find((view) => view.of === item.id),
     // The turning view alone draws shapes.
     form: context.turned ? item.shape : undefined,
@@ -385,7 +386,7 @@ function drawNode(node, { flat, projection }) {
     points.push([cx - 18, cy], [cx + 18, cy], [cx - 11, cy - 47], [cx + 11, cy - 47]);
   }
   if (node.view) out.push(closedLook(node.view, lookFace(node, flat), projection));
-  if (node.mark && !flat) out.push(drawMark(node.view ? backOfTop(node, project) : markFace(node, project), node.mark));
+  if (node.mark && !flat) out.push(drawMark(node.view ? backOfTop(node, project) : markFace(node, project), node.mark, node.turn));
   if (node.state === 'in-progress' && names.length) { // a small open mark just before the name
     const [a, b, , d] = names[0];
     out.push(`<circle class="mark" cx="${f1(a - 9)}" cy="${f1((b + d) / 2)}" r="4.5"/>`);
@@ -841,9 +842,9 @@ export function renderScene(scene, options = {}, warnings = []) {
   const art = marked || (views.length && !flat && scene.views.some((view) => sheetMarks(view)));
   const lid = !flat && shown.some((node) => node.place === 'process');
   const composed = whole && !flat && shown.some((node) => ['process', 'front'].includes(node.place));
-  const style = [STYLE, floor.length && FLOOR_STYLE, lid && PLATE_STYLE, looked && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && ART_STYLE, context.look && layersStyle()].filter(Boolean).join('\n');
   const { states, marks } = keyed(scene, shown, drawing.shapes, flat);
+  const style = [STYLE, floor.length && FLOOR_STYLE, lid && PLATE_STYLE, looked && LOOK_STYLE,
+    views.length && VIEW_STYLE, art && artStyle(out.join('') + keyArt(marks)), context.look && layersStyle()].filter(Boolean).join('\n');
   return frame({
     flat, step, shown, states, marks, shapes: drawing.shapes, every, below: faint, out, style, composed, look: context.look,
   });
@@ -854,10 +855,15 @@ export function keyed(scene, shown, shapes, flat) {
   const drawnViews = scene.views.filter((view) => shapes.has(view.of));
   const sheets = drawnViews.flatMap((view) => view.items.flatMap((item) => [item, ...(item.inside ?? [])]));
   const drawnParts = scene.parts.filter((part) => shown.some((node) => node.id === part.id)); // these name their mark
-  const marks = flat ? [] : [...new Set([...drawnParts, ...sheets].map((each) => each.mark).filter(Boolean))]
+  const used = [...drawnParts, ...sheets].map((each) => each.mark).filter(Boolean).flatMap((name) => name.split('+'));
+  const marks = flat ? [] : [...new Set(used)]
     .map((name) => [name, scene.marks[name]]);
   return { states: new Set([...shown, ...sheets].map((each) => each.state)), marks };
 }
+
+/** The key's pictures as markup, so that the drawing has the rules their words need. */
+export const keyArt = (marks) => marks
+  .map(([, primitives]) => drawMark(frontFace({ x0: 0, x1: 22, y: 0, z0: 0, z1: 14 }), primitives)).join('');
 
 /** The marks in use, after the states on the key's line: each one's picture, then its name. Returns {svg, end}. */
 function markKey(marks, from, y) {

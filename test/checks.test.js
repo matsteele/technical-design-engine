@@ -19,7 +19,7 @@ test('every check passes on the sample', () => {
   const result = checked();
   assert.equal(result.status.schema, 'pass');
   assert.deepEqual(Object.values(result.status).filter((status) => status !== 'pass'), []);
-  assert.match(result.stdout, /NOT RUN: 7 browser checks\n$/);
+  assert.match(result.stdout, /NOT RUN: 8 browser checks\n$/);
 });
 
 const FAILURES = [

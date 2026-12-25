@@ -1,6 +1,6 @@
 // A scene in, checked and filled in: its keys, ids and references, and what each process and person is to the parts.
 import { DesignError } from './config.js';
-import { BUILT_IN } from './marks.js';
+import { BUILT_IN, joinMarks, wrongMark } from './marks.js';
 import { SHAPES } from './shapes.js';
 import { homeWarnings, listed, resolveRoles } from './roles.js';
 import { loadViews } from './viewmodel.js';
@@ -8,7 +8,7 @@ import { loadViews } from './viewmodel.js';
 export const PLACES = ['base', 'built', 'own', 'behind', 'front'];
 const KEYS = {
   scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout'],
-  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'shape', 'file'],
+  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'motion', 'shape', 'file'],
   flow: ['from', 'to', 'verb'],
   process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens'],
 };
@@ -17,7 +17,8 @@ const TOKEN = /^[A-Za-z0-9_.-]+$/;
 const die = (message) => { throw new DesignError(`scene: ${message}`); };
 
 /** Check a parsed scene and fill in names. Returns a copy; warnings go into `warnings`. */
-export function loadScene(source, warnings = [], marks = BUILT_IN) {
+export function loadScene(source, warnings = [], library = BUILT_IN) {
+  const marks = { ...library }; // lists of marks are added to it
   checkKeys(source, KEYS.scene, 'the scene');
   const scene = structuredClone(source);
   const parts = scene.parts ?? [];
@@ -37,6 +38,7 @@ export function loadScene(source, warnings = [], marks = BUILT_IN) {
     if (p.place === 'built' && !p.extends?.length) warnings.push(`built part '${p.id}' extends nothing`);
     checkMark(p, marks);
     checkShape(p, marks);
+    checkMotion(p, processes, warnings);
   }
   const loaded = { ...scene, parts, processes, flows, marks };
   checkReferences(loaded, ids);
@@ -56,6 +58,7 @@ function checkItem(item, ids) {
   if (!item.id) die(`a part or process has no id: ${JSON.stringify(item)}`);
   if (!TOKEN.test(item.id)) die(`id '${item.id}' may hold only letters, digits, _ . -`);
   if (item.state !== undefined && !TOKEN.test(item.state)) die(`state '${item.state}' on '${item.id}' is not one word`);
+  if (item.state === 'expected') die(`'${item.id}': expected is a word of a mark, not a state (use not-started)`);
   for (const key of ['name', 'in', 'hands_on', 'verb']) {
     if (item[key] !== undefined && typeof item[key] !== 'string') die(`'${key}' on '${item.id}' must be a string`);
   }
@@ -63,18 +66,32 @@ function checkItem(item, ids) {
   ids.add(item.id);
 }
 
-function checkMark({ id, mark, place, shape }, marks) {
+function checkMark(part, marks) {
+  const { id, mark, place, shape } = part;
   if (mark === undefined) return;
-  if (!Object.hasOwn(marks, mark)) die(`'${id}' has the mark '${mark}', which is neither built in nor in marks.json`);
+  const wrong = wrongMark(marks, mark);
+  if (wrong !== undefined) die(`'${id}' has the mark '${wrong}', which is neither built in nor in marks.json`);
   if (place === 'front' && !shape) die(`'${id}' is a person, who carries no mark`);
+  part.mark = joinMarks(marks, mark);
 }
 
-function checkShape({ id, shape, file }, marks) {
+function checkShape(part, marks) {
+  const { id, shape, file } = part;
   if (shape !== undefined && !SHAPES.includes(shape)) die(`'${id}' has the shape '${shape}', which is none of ${SHAPES.join(', ')}`);
   if (file === undefined) return;
   checkKeys(file, ['versions', 'mark'], `'file' on '${id}'`);
   if (!Number.isInteger(file.versions) || file.versions < 2 || file.versions > 5) die(`'file' on '${id}' needs versions, from 2 to 5`);
-  if (file.mark !== undefined && !Object.hasOwn(marks, file.mark)) die(`'${id}' has a file with the mark '${file.mark}', which is neither built in nor in marks.json`);
+  if (file.mark === undefined) return;
+  const wrong = wrongMark(marks, file.mark);
+  if (wrong !== undefined) die(`'${id}' has a file with the mark '${wrong}', which is neither built in nor in marks.json`);
+  part.file = { ...file, mark: joinMarks(marks, file.mark) };
+}
+
+function checkMotion({ id, motion, mark }, processes, warnings) {
+  if (motion === undefined) return;
+  if (motion !== 'turn') die(`'${id}' has the motion '${motion}': the one there is, is turn`);
+  if (mark === undefined) die(`'${id}' has a motion and no mark to turn: give it one, such as tool`);
+  if (!processes.some((q) => (q.uses ?? []).includes(id))) warnings.push(`no process uses '${id}', so its mark never turns`);
 }
 
 function checkReferences({ parts, processes, flows, focus }, ids) {
