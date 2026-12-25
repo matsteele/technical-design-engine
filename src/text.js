@@ -155,6 +155,15 @@ function renderFrame(context, { frame, note }) {
   return `<div class="frame" data-frame="${frame}"></div>${under}`;
 }
 
+/** What a drawer's button says it holds, where that is one table or one list. */
+function holds(blocks) {
+  if (blocks.length !== 1) return '';
+  const [{ table, list }] = blocks;
+  const [kind, count, noun] = table ? ['table', table.rows.length, 'row'] : ['list', list?.length, 'item'];
+  if (count === undefined) return '';
+  return ` <span style="color:var(--quiet)">(${kind}, ${count} ${noun}${count === 1 ? '' : 's'})</span>`;
+}
+
 /** One drawer for each entry, numbered in page order. */
 function renderMore(context, more = []) {
   return more.map(({ label, blocks }) => {
@@ -166,7 +175,7 @@ function renderMore(context, more = []) {
     const content = blocks.map((block) => renderBlock(context, block)).join('\n');
     context.seen = outer;
     context.templates.push(`<template id="drawer-${number}"><h2>${title}</h2>\n${content}</template>`);
-    return ` <button type="button" data-drawer="${number}">${title}</button>`;
+    return ` <button type="button" data-drawer="${number}">${title}${holds(blocks)}</button>`;
   }).join('');
 }
 

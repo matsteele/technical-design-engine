@@ -186,7 +186,8 @@ gets its own explorable estimate early.
   `source`, who or what suggested it (a role or a document, never a person). Options show closed until opened, so the
   question's own words say what is at stake.
 - **A drawer** is one entry of `more`: `{"label", "blocks": [...]}`. A block is a string,
-  `{"list": [...]}`, `{"table": {...}}` or section 7's `frame`; `detail` takes all but `frame`.
+  `{"list": [...]}`, `{"table": {...}}` or section 7's `frame`; `detail` takes all but `frame`. A button over one
+  table or one list says how long it is.
 - **Inline forms**, in any string: `((phrase|part))` names a part, `[[phrase|KEY]]` carries a
   state from `states.json`, `{{phrase|R1+N2}}` marks requirements from `requirements.json`,
   `[text](#section/point-id)` links, and backticks are code.
