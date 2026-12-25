@@ -19,6 +19,15 @@ function putSettled(svg) {
   }
 }
 
+/* On a phone no name of an opened view is drawn under 9 px: where the frame would make one smaller, it grows */
+function floorNames(svg, [, , width, height], [wide, tall], narrow) {
+  const least = 9.2 / Math.min(wide / width, tall / height);
+  svg.querySelectorAll("g[data-made] text").forEach(text => {
+    text.style.fontSize = "";
+    if (narrow && parseFloat(getComputedStyle(text).fontSize) < least) text.style.fontSize = `${least.toFixed(2)}px`;
+  });
+}
+
 function holdsAll(frame, whole) {
   return frame[0] <= whole[0] && frame[1] <= whole[1]
     && frame[0] + frame[2] >= whole[0] + whole[2] && frame[1] + frame[3] >= whole[1] + whole[3];

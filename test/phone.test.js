@@ -1,0 +1,45 @@
+// No name of an opened view is too small to read on a phone, and what a stop does not light is not named there.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { findChrome, withChrome } from '../src/browser.js';
+import { BILL, SAFETY, writeShop } from './shop.js';
+import { edit, run, temporary } from './support.js';
+
+const skip = !findChrome() && 'no Chrome on this machine';
+
+/** The shop with boards, gates and steps on a board beside its stacks, one item lit at a stop of each. */
+function shop() {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    scene.views.push(structuredClone(BILL), structuredClone(SAFETY));
+    for (const [id, open, lit] of [['billed', 'bill', 'bill.billed'], ['checked', 'safety', 'safety.brakes']]) {
+      sections.push({ id, title: id, picture: { open: [open], lit: [lit] }, body: [{ text: 'Checked.' }] });
+    }
+  });
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  const result = run(['build', folder]);
+  assert.equal(result.status, 0, result.stderr);
+  return folder;
+}
+
+const NAMES = `[...document.querySelectorAll('#stage svg g[data-made] text')]
+  .filter((text) => text.getClientRects().length && text.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+  .map((text) => {
+    const { a, b } = text.getScreenCTM();
+    return [text.textContent, parseFloat(getComputedStyle(text).fontSize) * Math.hypot(a, b), text.classList.contains('dim')];
+  })`;
+
+test('at 390 every name an opened view shows is 9 px or more, and none is an unlit one', { skip }, () => withChrome(
+  async (newPage) => {
+    const folder = shop();
+    const page = await newPage({ width: 390, height: 844, reducedMotion: true });
+    await page.goto(join(folder, 'page.html'));
+    await page.evaluate("document.querySelector('[data-mode=\"scroll\"]').click()");
+    for (const stop of ['today', 'parts', 'billed', 'checked']) {
+      const names = await page.evaluate(`document.getElementById('${stop}').scrollIntoView({ behavior: 'instant' });
+        new Promise((done) => setTimeout(() => done(${NAMES}), 400))`);
+      assert.ok(names.length, `${stop} shows names`);
+      assert.deepEqual(names.filter(([, px, dim]) => px < 9 || dim), [], stop);
+    }
+  },
+));

@@ -177,6 +177,7 @@ For a page being adopted, the same list covers the text, the behaviour and the c
 - `"look": "perspective"` draws the same scene as a building in perspective,
   names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
   It names no levels unless `design.json` says `"levels": true`.
+- On a phone an opened view names only what the stop lights, all of it where nothing is lit.
 - Its opened views take `--sheet-top`, `--sheet-side`, `--mark` and `--state` from `theme.css`; with `--state` the
   sheets carry no ring. The page fades what stands round a stop's subject by itself.
 - Its stacks: a box comes apart in place; `"part": "shut"` on a view keeps the part whole under thin sheets.

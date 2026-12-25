@@ -132,8 +132,10 @@ function boxesAt(stop) {
   return settledSource;
 }
 function viewBox(stop, svg, still = Boolean(svg?.closest(".still"))) {
-  const {frame, alone, levels} = stopFrame(boxesAt(stop), stop, stops, home, roomOf(svg, still), narrow.matches,
+  const room = roomOf(svg, still);
+  const {frame, alone, levels} = stopFrame(boxesAt(stop), stop, stops, home, room, narrow.matches,
     still ? innerHeight * .8 : 0);                              // a still is never taller than 80vh
+  if (svg) floorNames(svg, frame, room, narrow.matches);
   svg?.toggleAttribute("data-alone", alone);
   svg?.toggleAttribute("data-levels", Boolean(levels));
   return frame;

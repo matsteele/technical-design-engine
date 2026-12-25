@@ -76,6 +76,8 @@ export function openedStyle(P) {
     `${view} .over{stroke:${INK};stroke-width:.55;fill:none}`,
     `${view} .item.in-progress>.over,${view} .item.not-started>.over{stroke:${STATE}}`,
     `@media (max-width:${PHONE}px){${view} .over{display:none}}`,
+    // On a phone the names of what is not lit are left out; the lit ones are kept at 9 px or more by the page.
+    `@media (max-width:${PHONE}px){${view} .label:has(.dim),${view} .linked.quiet text{display:none}}`,
     `${view} .step,${view} .link{stroke:var(--mark,${SHEET_FILLS['--mark'][0]});stroke-width:${LINK_LINE};fill:none}`,
     `${view} .link.case{stroke-width:1.3} ${view} .link.band{stroke-width:2.2} ${view} .link.ring{fill:${PAPER}}`,
     `${view} .link.spot{fill:none} ${view} .lifted{fill:${PAPER};stroke:var(--mark,${SHEET_FILLS['--mark'][0]});stroke-width:.9}`,

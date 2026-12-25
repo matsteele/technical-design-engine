@@ -16,6 +16,8 @@ export function installProbe(messages) {
   /** Chrome's own answer says true for SVG text in a hidden group, so each group above it is asked too. */
   function onShow(element) {
     if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
+    // Chrome calls SVG text visible where a parent is display:none; it then has no box.
+    if (!element.getClientRects().length) return false;
     for (let at = element; at instanceof SVGElement; at = at.parentNode) if (removed(at)) return false;
     return true;
   }
