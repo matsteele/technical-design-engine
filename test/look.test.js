@@ -20,7 +20,8 @@ function built(folder) {
 
 /** A drawing with everything the look writes taken out again. */
 const bare = (svg) => svg.replace(/<style>[\s\S]*?<\/style>/, '').replace('class="drawing layers"', 'class="drawing"')
-  .replace(/<path class="way"[^>]*\/>/g, '').replace(/<g class="levels"[\s\S]*?<\/g>\n/, '').replace(/ main"/g, ' focus"').replace(/ headed"/g, '"');
+  // Its flows are pipes: only the line's head, path and word are compared, and a plain drawing's line stops under its head.
+  .replace(/<g class="(line|leg)[^"]*"[^>]*>(?:(?!<\/g>)[\s\S])*<\/g>/g, '').replace(/<g class="levels"[\s\S]*?<\/g>\n/, '').replace(/ main"/g, ' focus"').replace(/ headed"/g, '"');
 
 test('a look the engine does not have stops the build', () => {
   const folder = sampleDesign();

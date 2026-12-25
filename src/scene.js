@@ -1,4 +1,5 @@
 // The rough picture: a scene in, one SVG out. No coordinates are typed.
+import { DesignError } from './config.js';
 import {
   BACK_DEEP, BACK_HIGH, BACK_LONG, END_GAP, floorCorners, floorJobs, floorPath, floorWords, layBackRow,
 } from './floor.js';
@@ -8,6 +9,8 @@ import {
   artStyle, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
 } from './kit.js';
 import { levelNames } from './levels.js';
+import { PIPE, pipe } from './pipe.js';
+import { layPlaced, placed } from './placed.js';
 import { liftable, raiseLifted } from './lift.js';
 import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
@@ -317,6 +320,11 @@ export function layout(scene, flat, warnings, turned = false, push = { back: 0, 
   const byPlace = Object.fromEntries(PLACES.map((place) => [
     place, scene.parts.filter((p) => p.place === place).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
   ]));
+  if (turned && placed(scene)) {
+    const make = (item, minWidth, shape) => makeNode(context, item, minWidth, shape, 0, 0);
+    const tall = (node) => Math.max(context.turned ? Math.max(node.focus ? 58 : 44, nameHigh(node.lines)) : 44, SHAPE_HIGH[node.form] ?? 0);
+    return layPlaced(context, make, tall);
+  }
   const row = layRow(context, byPlace);
   const slabs = laySlabs(context, byPlace, row);
   raiseRow(context, row, slabs);
@@ -613,7 +621,8 @@ function drops(context, drawing, lines, landing, warnings) {
   return out;
 }
 
-function headsAndPath({ path, heads }, way) {
+/** A line of a drawing without a look: its heads and its path, stopped short under them. */
+function headsAndPath({ path, heads }) {
   const out = [];
   const ends = [[path.at(-2), path.at(-1)]];
   if (heads > 1) ends.push([path[1], path[0]]);
@@ -627,19 +636,27 @@ function headsAndPath({ path, heads }, way) {
       + `${f1(bx - dx * 10 + dy * 4.5)},${f1(by - dy * 10 - dx * 4.5)} `
       + `${f1(bx - dx * 10 - dy * 4.5)},${f1(by - dy * 10 + dx * 4.5)}"/>`);
   });
-  const d = `M${body.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L')}`;
-  if (way) out.unshift(`<path class="way" d="${d}"/>`); // under its own line, shown where a stop lights both ends
-  out.push(`<path class="flow" d="${d}"/>`);
+  out.push(`<path class="flow" d="${pathData(body)}"/>`);
   return out.join('');
 }
+
+const pathData = (path) => `M${path.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L')}`;
+
+/** The same line as a pipe, over its own centre line, which the checks read. */
+const asPipe = ({ path, heads, halves, outlines }) => pipe(path, { halves: halves ?? path.map(() => PIPE / 2), heads, outlines })
+  + `<path class="flow" d="${pathData(path)}"/>`;
 
 export const wordSvg = ({ rect, text, at }, ends = '') => `<text class="small"${ends}${at ? ` data-at="${at}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" `
   + `y="${f1((rect[1] + rect[3]) / 2)}">${escape(text)}</text>`;
 
-/** One line: its head, path and word in one group that names its ends. `way` adds its path surface. */
-export function lineSvg(line, way = false, kind = 'line') {
-  return `<g class="${kind}" data-from="${escape(line.from)}" data-to="${escape([line.to].flat().join(' '))}">`
-    + `${headsAndPath(line, way)}${line.word ? wordSvg(line.word) : ''}</g>`;
+/**
+ * One line: its head, path and word in one group that names its ends. `tube` draws it as a pipe, dashed where
+ * `line.unbuilt` says an end is not started.
+ */
+export function lineSvg(line, tube = false, kind = 'line') {
+  const classes = tube && line.unbuilt ? `${kind} unbuilt` : kind;
+  return `<g class="${classes}" data-from="${escape(line.from)}" data-to="${escape([line.to].flat().join(' '))}">`
+    + `${tube ? asPipe(line) : headsAndPath(line)}${line.word ? wordSvg(line.word) : ''}</g>`;
 }
 
 /** Small boxes along a slanted stretch, so that a routed word keeps off it. */
@@ -736,6 +753,10 @@ function flatBands(shapes, shown, x0, x1) {
   return bands;
 }
 
+/** A part's box as drawn, without a person's figure: where a pipe's end meets it. */
+const boxOutline = ({ x0, x1, y0, y1, z0, z1 }, { project }) => hull([x0, x1]
+  .flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z) => project(x, y, z)))));
+
 export function partGroup(node, drawn, look, projection) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
@@ -748,7 +769,7 @@ export function partGroup(node, drawn, look, projection) {
 }
 
 export const SHOWN = { boxes: ['built', 'own'], layers: PLACES, processes: [...PLACES, 'process'] };
-export const ORDER = { behind: 0, base: 1, built: 2, own: 2, process: 3, front: 4 };
+export const ORDER = { behind: 0, base: 1, built: 2, own: 2, entry: 2.5, bench: 3, process: 3, front: 4 };
 
 /** The floor's polygon, where the tilted picture has a person or an outside system to stand on it. */
 function floorSvg(context, shown, every) {
@@ -802,6 +823,9 @@ export function renderScene(scene, options = {}, warnings = []) {
   const { flat = false, step = 'processes', asked = {}, lifts = [], faults = [] } = options;
   if (options.look && flat) warnings.push("the look is ignored in a flat drawing");
   if (options.look === TURNING && !flat) return renderTurned(scene, options, warnings);
+  if (scene.parts.some((p) => ['entry', 'bench'].includes(p.place))) { // only the turning view lays these out
+    throw new DesignError(`scene: a part placed 'entry' or 'bench' needs "look": "perspective" in design.json`);
+  }
   const context = layout(scene, flat, warnings);
   context.look = Boolean(options.look) && !flat;
   if (context.look) raiseLifted(context, lifts);
@@ -828,12 +852,17 @@ export function renderScene(scene, options = {}, warnings = []) {
   }
   for (const leg of layer.legs) every.push(leg.foot, leg.head, ...(leg.rect ? corners(leg.rect) : []));
   for (const note of notes) every.push(...corners(note.rect));
-  const lying = (all) => all.map((line) => lineSvg(line, context.look, 'line on-floor'));
-  const handOns = new Set(layer.handOns); // from plate to plate: there is no floor to lay a surface on
+  const asLine = (line, kind) => {
+    const ends = [line.from, [line.to].flat()[0]];
+    const unbuilt = ends.some((id) => context.nodes.get(id)?.state === 'not-started');
+    const outlines = ends.map((id) => boxOutline(context.nodes.get(id), context.projection));
+    return lineSvg({ ...line, unbuilt, outlines }, context.look, kind);
+  };
+  const lying = (all) => all.map((line) => asLine(line, 'line on-floor'));
   const levels = context.look ? levelNames(shown, every, context.projection) : []; // after the floor, so that parts cover a leader
   const out = [
     ...floor, ...levels, ...ground, ...parts.behind, ...lying(back), ...parts.bases, ...lying(climbing), ...parts.row,
-    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => lineSvg(line, context.look && !handOns.has(line))),
+    ...layer.legs.map((leg) => legSvg(leg, context.look)), ...parts.plates, ...parts.people, ...over.map((line) => asLine(line, 'line')),
     ...notes.map((n) => wordSvg(n, ` data-from="${escape(n.from)}"`)),
   ];
   const marked = !flat && shown.some((node) => node.mark);
@@ -902,7 +931,7 @@ function stateKey(words, from, y) {
   return { svg, end: x - 16 };
 }
 
-export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look }) {
+export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look, placed: given }) {
   let [x0, y0, x1, y1] = bounds(every);
   let bands = [];
   if (flat && step !== 'boxes') { // the same places as labelled bands
@@ -920,6 +949,6 @@ export function frame({ flat, step, shown, states, marks, shapes, every, below, 
     y1 += 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look === TURNING ? TURNING : 'layers'}` : ''}"${composed ? ' data-composition="lid"' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look === TURNING ? TURNING : 'layers'}` : ''}"${composed ? ' data-composition="lid"' : ''}${given ? ' data-placed=""' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
     + `width="${f0(w)}" height="${f0(h)}">\n<style>${style}</style>\n${signed([...below, ...bands, ...out].join('\n'))}\n</svg>\n`;
 }

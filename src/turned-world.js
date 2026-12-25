@@ -1,6 +1,7 @@
 // What the turning view stands in the world: the boxes, names and floor of a layout made for it, and where the
 // lines run before they meet the camera. x along the row, y back, z up.
 import { NEAR } from './people.js';
+import { placed } from './placed.js';
 import { TURNED, camera } from './kit.js';
 import { width } from './lines.js';
 
@@ -75,7 +76,9 @@ export function floorOf(context, shown) {
     Math.min(...nodes.map((node) => Math.min(node.x0 - EDGE, reach(node)))),
     Math.max(...nodes.map((node) => node.x1)) + EDGE,
   ];
-  const stands = shown.filter((node) => !['process', 'front', 'behind'].includes(node.place));
+  // A placed design's people stand past the ends of its row, so its floor is one piece under all of them; a bench is up.
+  const whole = placed(context.scene);
+  const stands = shown.filter((node) => !['process', 'bench', 'behind', ...(whole ? [] : ['front'])].includes(node.place));
   const front = span(stands.length ? stands : back);
   const near = Math.min(NEAR, ...stands.map((node) => node.y0)) - EDGE;
   // A top reaches back over the floor as far as it is high.
@@ -87,7 +90,7 @@ export function floorOf(context, shown) {
       ...stands.map((node) => node.y1 + EDGE)))
     : far;
   const floor = { x0: front[0], x1: front[1], near, split, far, rear: { x0: rear[0], x1: rear[1] }, bay: null };
-  if (!people.length) return floor;
+  if (!people.length || whole) return floor;
   const [from, to] = span(people);
   floor.bay = {
     x0: Math.max(floor.x0, from), x1: Math.min(floor.x1, to),

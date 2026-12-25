@@ -2,6 +2,7 @@
 import { f1, fixed } from './fmt.js';
 import { drawMark, escape, frontFace, pointList, topFace } from './kit.js';
 import { bounds, corners, hull, segments } from './lines.js';
+import { PIPE } from './pipe.js';
 import { legSvg } from './plates.js';
 import { closedLook } from './views.js';
 import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
@@ -202,37 +203,73 @@ function runOn(path, end, node, at) {
   const stretch = [path[end ? last - 1 : 1], path[last]];
   const low = foot.map((p) => at(...p));
   const outline = () => hull([...low, ...foot.map(([x, y]) => at(x, y, node.z1))]);
-  const t = meeting(stretch, low) ?? meeting(stretch, outline());
+  const onFoot = meeting(stretch, low);
+  const t = onFoot ?? meeting(stretch, outline());
   if (t !== null) path[last] = stretch[0].map((value, i) => value + t * (stretch[1][i] - value));
+  return onFoot === null ? outline() : hull(low); // what the line was run on to
 }
 
-/** A line's screen path, and what it lies over, at this strength. */
+/** A part's box on the screen, without a person's figure: where a pipe's end meets it. */
+const outlineOf = (node, sheet) => {
+  const { at } = sizedSheet(node, sheet);
+  return hull(boxesOf(node).flatMap((box) => facesOf(box, at).flatMap(([, corner]) => corner)));
+};
+
+/** A line's screen path, the outline of the part at each end, and what it lies over, at this strength. */
 function drawRoute(route, sheet) {
   const { at, model, sizes, nodes } = sheet;
   const path = route.way(sheet.s).map((p) => at(...p));
-  [route.from, route.to].forEach((id, end) => {
+  const outlines = [route.from, route.to].map((id, end) => {
     const last = end ? path.length - 1 : 0;
     const size = sizes.get(id);
     if (size) path[last] = size.move(path[last]);
-    runOn(path, end, nodes.get(id), at);
+    return runOn(path, end, nodes.get(id), at) ?? outlineOf(nodes.get(id), sheet);
   });
   const id = `${route.from} ${route.to}`;
   for (const [a, b] of segments(path)) model.strokes.push({ id, from: route.from, to: route.to, order: model.order, points: [a, b] });
   model.order += 1;
-  return path;
+  return { path, outlines };
 }
 
-function lineGroup(route, sheet, way, kind) {
+function lineGroup(route, sheet, kind) {
   const { model } = sheet;
   model.hosts.set(route, { order: model.order, path: null, text: route.verb, line: true });
-  const path = drawRoute(route, sheet);
+  const { path, outlines } = drawRoute(route, sheet);
   model.hosts.get(route).path = path;
   const word = sheet.words?.get(route);
   sheet.every.push(...path);
   if (word) sheet.every.push(...corners(word.rect));
+  const halves = route.way(sheet.s).map(([x, y]) => (PIPE / 2) * sheet.camera.scale(x, y, sheet.s));
+  const ends = [route.from, route.to].map((id) => sheet.nodes.get(id));
+  const unbuilt = ends.some((node) => node.state === 'not-started');
+  if (route.tie || route.quiet) {
+    const group = lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word },
+      !route.tie, route.quiet ? `${kind} quiet` : `${kind} tied`);
+    return route.tie ? group.replace(/<polygon class="head"[^>]*>/g, '') : group;
+  }
   // A store's drawer that reaches the next part stands for the line to it, where the line has no word.
   const docked = [[route.from, route.to], [route.to, route.from]].some(([a, b]) => sheet.nodes.get(a)?.docks === b);
-  return lineSvg({ path, heads: route.heads, from: route.from, to: [route.to], word }, way, docked && !word ? `${kind} docked` : kind);
+  return lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word }, true,
+    docked && !word ? `${kind} docked` : kind);
+}
+
+/** The floor of the processes: a thin slab over the row, tied to the ground at its front left corner. */
+function deckSvg(deck, sheet) {
+  const { at, every } = sheet;
+  const faces = facesOf(deck, at);
+  every.push(...faces.flatMap(([, corner]) => corner), at(deck.x0, deck.y0, 0));
+  const [[x1, y1], [x2, y2]] = [at(deck.x0, deck.y0, deck.z0), at(deck.x0, deck.y0, 0)];
+  return [`<line class="tie" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`,
+    `<g class="deck">${faces.map(([name, corner]) => polygon(name, corner)).join('')}</g>`];
+}
+
+/** What a process hands on, as a tablet lying on its line. */
+function tokenSvg({ from, to, mark, at: [x, y, z] }, sheet) {
+  const box = { x0: x - 17, x1: x + 17, y0: y - 12, y1: y + 12, z0: z, z1: z + 6 };
+  const faces = facesOf(box, sheet.at).map(([name, corner]) => polygon(name, corner)).join('');
+  const art = mark && sheet.marks[mark]
+    ? drawMark(topFace({ x0: box.x0 + 4, x1: box.x1 - 4, y0: box.y0 + 3, y1: box.y1 - 3, z: box.z1 }, sheet.at), sheet.marks[mark]) : '';
+  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}">${faces}${art}</g>`;
 }
 
 function floorSvg(floor, sheet) {
@@ -298,8 +335,10 @@ export function paint(scene, s, words = null) {
     model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
   };
   const drawing = { shapes: new Map(), labels: new Map() };
-  const parts = { behind: [], bases: [], row: [], plates: [], people: [] };
-  const layer = { behind: 'behind', base: 'bases', built: 'row', own: 'row', process: 'plates', front: 'people' };
+  const parts = { behind: [], bases: [], row: [], entry: [], plates: [], people: [] };
+  const layer = {
+    behind: 'behind', base: 'bases', built: 'row', own: 'row', entry: 'entry', bench: 'plates', process: 'plates', front: 'people',
+  };
   const opens = new Set([...context.scene.parts, ...context.scene.processes].filter((p) => p.opens).map((p) => p.id));
   const group = (node) => {
     const drawn = drawPart(node, sheet);
@@ -312,13 +351,13 @@ export function paint(scene, s, words = null) {
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   };
   const on = (places) => shown.filter((node) => places.includes(node.place));
-  const ways = (list, way, kind) => list.map((route) => lineGroup(route, sheet, way, kind));
+  const ways = (list, kind) => list.map((route) => lineGroup(route, sheet, kind));
   const under = floor ? floorSvg(floor, sheet) : [];
   const open = groundSvg(sheet);
   on(['behind']).forEach(group);
-  const lying = ways(routes.floor, true, 'line on-floor');
+  const lying = ways(routes.floor, 'line on-floor');
   on(['base']).forEach(group);
-  const climbing = ways(routes.walk, true, 'line on-floor');
+  const climbing = ways(routes.walk, 'line on-floor');
   on(['built', 'own']).forEach(group);
   const legs = legsIn(context).map((leg) => {
     const [foot, head] = [leg.foot, leg.head].map((p) => sheet.at(...p));
@@ -326,16 +365,25 @@ export function paint(scene, s, words = null) {
     const key = `${leg.plate.id} ${leg.part.id}`;
     sheet.model.hosts.set(key, { order: sheet.model.order, path: [foot, head], text: leg.word, line: true });
     const word = sheet.words?.get(key);
-    for (const stroke of [[foot, head], ...(far ? [far] : [])]) {
-      sheet.model.strokes.push({ id: `leg ${leg.plate.id}`, from: leg.plate.id, to: leg.part.id, order: sheet.model.order, points: stroke });
+    for (const [k, stroke] of [[foot, head], ...(far ? [far] : [])].entries()) {
+      const thin = k > 0 || !(leg.up || leg.down); // a leg nothing passes along is a plain support
+      sheet.model.strokes.push({ id: `leg ${leg.plate.id}`, from: leg.plate.id, to: leg.part.id, order: sheet.model.order, points: stroke, thin });
     }
     sheet.model.order += 1;
     sheet.every.push(foot, head, ...(word ? corners(word.rect) : []));
-    return legSvg({ ...leg, foot, head, far, rect: word?.rect, at: word?.at }, true);
+    const half = (PIPE / 2) * sheet.camera.scale(leg.part.x0, leg.part.y0, sheet.s);
+    const [a, b] = [0, 1].map((x) => sheet.at(leg.part.x0 + x, leg.part.y0, leg.part.z1));
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; // a face's edge along the row, as drawn here
+    return legSvg({ ...leg, foot, head, far, half, along, rect: word?.rect, at: word?.at }, true);
   });
-  on(['process']).forEach(group);
+  on(['entry']).forEach(group);
   on(['front']).forEach(group);
-  const over = [...ways(routes.between, true, 'line'), ...ways(routes.over, true, 'line'), ...ways(routes.hand, false, 'line')];
+  const deck = context.deck ? deckSvg(context.deck, sheet) : [];
+  const carried = ways(routes.deck ?? [], 'line');
+  const tokens = (context.tokens ?? []).map((token) => tokenSvg(token, sheet));
+  on(['bench', 'process']).forEach(group);
+  const over = ['between', 'over', 'hand'].flatMap((kind) => ways(routes[kind], 'line'));
   const notes = context.plates.filter((plate) => plate.note).flatMap((plate) => {
     const end = sheet.at(plate.x0, plate.y0, (plate.z0 + plate.z1) / 2);
     sheet.model.hosts.set(plate, { order: sheet.model.order, path: [end], text: plate.note, kind: 'end' });
@@ -346,7 +394,7 @@ export function paint(scene, s, words = null) {
   });
   const out = [
     ...under, ...open, ...parts.behind, ...lying, ...parts.bases, ...climbing, ...parts.row, ...legs,
-    ...parts.plates, ...parts.people, ...over, ...notes,
+    ...parts.entry, ...parts.people, ...deck, ...carried, ...tokens, ...parts.plates, ...over, ...notes,
   ];
   return { out, every: sheet.every, model: sheet.model, ...drawing };
 }

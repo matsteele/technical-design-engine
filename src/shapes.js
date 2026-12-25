@@ -253,4 +253,4 @@ ${WALLS}
 .drawing.perspective [data-place] polygon.window{fill:var(--floor,#f8f8f5)}
 .drawing.perspective [data-place] polygon.step{fill:var(--paper,#fff)}
 .drawing.perspective [data-place] polygon.eye{fill:var(--ink,#23272b)}
-.drawing.perspective .line.docked .flow,.drawing.perspective .line.docked .head{opacity:0}`;
+.drawing.perspective .line.docked>:not(text){opacity:0}`;

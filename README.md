@@ -318,6 +318,16 @@ part stays a box, or you draw the view by hand.
 `flat` it is ignored, with a warning, and so is `lift`. A hand-made `drawing.svg` has the look it was drawn with (the class
 `layers` on its `<svg>`), and only the lifts it was drawn with.
 
+**Ways in, a bench and given places (the turning view).** A part with `"place": "entry"` is a way in: it stands on
+the floor between the people and the row, in front of what `front_of` names. A part with `"place": "bench"` is used
+only by processes: it and the processes then stand on a floor of their own over the row. Both need the turning view. Every line is named
+`from>to`, a process's own too: `bench-part>process` for what it uses and `process>part` for what it hands on. `to`
+may be a list, `"hands_on": {"name": "...", "mark": "..."}` lays a tablet on the line, and
+`"uses": [{"id": "...", "name": "..."}]` names the shared line. A flow may carry `"tie": true` (a thin dotted line),
+`"both": true` (two arrow heads) or `"quiet": true` (drawn only where a stop lights both ends). For an arrangement a
+decider has approved, `"layout": {"level": {"at": {"part-id": [x, y]}, "why": "..."}}` gives the middle of each
+part's foot, x along the row and y back: every part of one level or none of it.
+
 **The turning view (being built).** `"look": "perspective"` draws the scene as a building seen from one place.
 The layout is its own: names are painted on the fronts of their boxes, a box grows taller for a longer name, a plate
 is a beam, and boxes are moved apart until no name is covered, both as the drawing stands closed and as it settles
@@ -387,8 +397,9 @@ the part, the newest on top with the mark, only at a stop that lights it, as `"l
 | Strong fill | the stop's subject: every face of a lit part of the row and of a lit plate |
 | Pale top | a lit base or context part (there already), with a heavier line; its other faces stay |
 | Outline | `state`, as before: dashed is `not-started`. `focus` is a heavier line |
-| Surface under a line | a line whose two ends are both lit; not a line from plate to plate |
-| Accent | a leg that carries a head |
+| A flow | a pipe: a collar on each part it joins, an arrow head, dashed where an end is `not-started` |
+| Lit pipe | a flow whose two ends are both lit |
+| Accent | what is pointed at |
 | Layer names, left of the drawing | the places present, at a stop that frames the whole drawing with nothing open or lifted, where they are 9 px or more |
 | What may lift | a `built` part with `extends` |
 

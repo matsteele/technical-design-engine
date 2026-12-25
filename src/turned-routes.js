@@ -107,7 +107,7 @@ function betweenRoutes(context, shown, camera) {
     context.between.push({ from, to });
     const z = low + 0.45 * (high - low);
     const way = (s) => {
-      const start = leaves(left, z, camera, s, right.x0 - 2 * INSET) + CLEAR;
+      const start = leaves(left, z, camera, s, right.x0 - 2 * INSET); // on the face: a pipe leaves no gap
       const points = [[start, 0, z], [right.x0, 0, z]];
       return a < b ? points : points.reverse();
     };

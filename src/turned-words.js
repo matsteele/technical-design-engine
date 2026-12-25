@@ -3,11 +3,14 @@
 // thing as the view settles. A place counts only if it is clear closed and settled.
 import { meets, overlap, width } from './lines.js';
 import { paint } from './turned-paint.js';
+import { PIPE } from './pipe.js';
 
 const SIZE = 13;
 const HIGH = 15;
 const SHARES = [0.5, 0.35, 0.65, 0.22, 0.78, 0.1, 0.9];
 const AWAY = [0, 9, 20, 32, 46, 62];
+const TUBE = 1; // the room a word needs about a pipe's centre line, past a thin line's
+const OFF = PIPE / 2 - 1; // added to an offset beside a line, so that a word stands clear of its pipe
 export const NEARBY = 12; // a verb stands this close to the line it names, in every view
 const KEYS = [1, 0];
 
@@ -32,8 +35,8 @@ function beside(paths, stretch, wide, away) {
   });
   const rise = Math.max(...slopes.map(([dy, dx]) => (dx > 1 ? dy / dx : 99)));
   const run = Math.max(...slopes.map(([dy, dx]) => (dy > 1 ? dx / dy : 99)));
-  const up = HIGH / 2 + 2 + (wide / 2) * rise + away;
-  const out = wide / 2 + 4 + (HIGH / 2) * run + away;
+  const up = HIGH / 2 + 2 + OFF + (wide / 2) * rise + away;
+  const out = wide / 2 + 4 + OFF + (HIGH / 2) * run + away;
   // A sloped word's half width lifts it off the line, so a level stretch is tried above and below first.
   const level = [[0, -up], [0, up]];
   const upright = [[out, 0], [-out, 0]];
@@ -70,7 +73,7 @@ function alongPath(paths, text) {
 /** A plate's note: left of its end, then a step above or below that, then further out. */
 function byEnd(text) {
   const half = width(text, SIZE, false) / 2 + 2;
-  const spots = [6, 26, 56, 96, 140].flatMap((out) => [0, -17, 17, -33, 33, -49, -66, 49].map((dy) => [-half - out, dy]));
+  const spots = [6 + OFF, 26, 56, 96, 140].flatMap((out) => [0, -17, 17, -33, 33, -49, -66, 49].map((dy) => [-half - out, dy]));
   return [...spots.slice(0, 6), [0, -28], [half, -30], ...spots.slice(6)].map(([dx, dy]) => ({ stretch: 0, share: 0, dx, dy }));
 }
 
@@ -79,8 +82,11 @@ const edgesOf = (points) => points.map((p, i) => [p, points[(i + 1) % points.len
 /** How much a rectangle meets: lines through it, names and words under it, boxes over it or cut by it. */
 function faults(rect, { model }, order, words) {
   const quad = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]];
-  // The floor's edge is better not crossed, but a word may lie over it.
-  const crossed = model.strokes.filter((stroke) => meets(stroke.points, quad))
+  // The floor's edge is better not crossed, but a word may lie over it. A flow is a pipe, so its stroke is as wide
+  // as one; the floor's edges and the open ground's are thin.
+  const [x0, y0, x1, y1] = [rect[0] - TUBE, rect[1] - TUBE, rect[2] + TUBE, rect[3] + TUBE];
+  const wider = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const crossed = model.strokes.filter((stroke) => meets(stroke.points, stroke.from && !stroke.thin ? wider : quad))
     .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? 0.25 : 1), 0);
   const named = model.names.filter((name) => meets(name.points, quad)).length;
   const covered = model.solids.filter((solid) => (solid.order > order ? meets(quad, solid.points)
