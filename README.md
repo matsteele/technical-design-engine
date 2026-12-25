@@ -2,7 +2,7 @@
 
 The technical design engine turns a technical design, written as JSON text and a drawing, into one web page. The page reads two ways:
 **Scan**, with a still of the drawing under each section's title, and **Scroll**, with the drawing beside the text
-moving from stop to stop. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
+moving from stop to stop; under 768 px wide the drawing stays at the top and the text runs below it. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
 
 ## Start
 
@@ -22,9 +22,60 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
     {"engine": "0.5.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
-`opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
-Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
-capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
+`opens` is `"scan"` (the default) or `"scroll"`: the reading the page first loads in, on a narrow window too, and at the
+stop where the address names a section or point. A link followed while reading keeps the reading the reader is in.
+A link to a point leaves it in sight: under the bar, and in Scroll just above the reading line.
+An address that cannot be decoded counts as none.
+An address may name the reading, whatever `opens` says, and a link to it changes the reading: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
+works).
+In Scroll the address follows the reader: once the page rests, it holds the stop being read, with the reading left out
+where it is the page's own, so a copied address shares that stop. It adds nothing to the history.
+Also optional: `moved` (below), `font` (below), `look` (below), `levels` (below), `flat` (draw the scene flat), `ban` (more words the page may
+not use, below), `fail` (below), `names` (words with two capitals in a row that need no glossary entry, such as
+`"names": ["API"]`), `checks` (below), `live` (below) and `x`.
+
+**Strict checks, with no code.** `ban` takes plain words and phrases, and patterns:
+
+    "ban": ["analyst", {"pattern": "\\bv\\d+\\b", "why": "no version numbers",
+                        "except": [{"at": "data/p-format", "text": "the v2 format", "why": "the format's own name"}]}]
+
+A pattern is a JavaScript regular expression with the `u` flag, read over each whole string; `"case": true` makes it
+tell capitals apart. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
+`at` (or `design.json`, `glossary.json`, `requirements.json` or `drawing`).
+
+`"fail"` names warnings of the engine that fail the check in this design: `schema`, `parts`, `requirements`, `frames`,
+`pictures`, `lift`, `points` and `acronyms`, the names of the checks that warn. To excuse one warning, give the name
+as `{"check": "points", "except": [{"text": "'p-format'", "why": "a list of three"}]}`, where `text` is a piece of the
+warning's line.
+
+Every exception needs its `why`, and one that no longer excuses anything fails, so the list cannot go stale.
+
+**A design's own checks.** `"checks": ["checks/owners.js"]` names ES modules inside the design folder. `check`
+runs them after its own, in the order named; `build` and the other commands never do. **They are programs, with all
+the rights of whoever runs `check`: run `check` only on a design you trust.** Each exports one function:
+
+    export default async ({ folder, design, page }) => ({
+      looked: 4,
+      findings: [{ where: 'text.json, owners', says: 'no owner is named' }],
+    });
+
+`folder` is the design folder's full path. `design` is what was loaded: `config`, `files` (each `{name, data}`),
+`drawing`, `states`, `requirements` and `glossary`. `page` is `{html, refs}`, the build of the current sources.
+`looked` is how many things the check read, and `findings` what is wrong with them, each a `where` and a `says`
+string. A finding fails. So does a `looked` of zero or none, since a check that looked at nothing has not passed, and
+a module that is missing, throws, or returns anything else. `build` says that they were not run. Without a page to look at, they are not run. A module that wants another program calls it
+itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it says so), name it `.mjs`.
+
+`moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
+`#old-address`, with or without a reading, goes to the new one. A target may name a reading (`"scan/stop"`), which
+holds where the address names none. A target that does not exist fails the build.
+
+`font` is the design's own font, embedded in the page: `"font": {"file": "fonts/x.woff2", "name": "Inter",
+"weight": "400 700"}`, or a list of these for more weights; the first name is the page's font. The files are WOFF2,
+inside the design folder, 400 KB in all. The drawing places and sizes its boxes from a table of Helvetica's letter
+widths, which the font does not change: in a wider font a name can run past its part, meet another name or be cut.
+`check --full` measures the names as the font draws them: `cut` and `overlap` as always, and `names` also fails a
+name that runs past its part in this font and would not in Helvetica. Shorten the name or take a narrower font.
 
 **`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.
 
@@ -32,13 +83,51 @@ capitals in a row that need no glossary entry, such as `"names": ["API"]`), `liv
       "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
                {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
 
-A picture may also `lift` one part (below).
+A picture may also `lift` one part (below). A file may carry `"group": "..."`, a heading over its sections and any
+that follow, up to another heading.
+
+A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
+current name marked. A section says where it is with `"at": "Check it"`; one with no `at` is where the section before
+it is, so the first needs one. The group and the trail go together or alone.
 
 A body item is a point (`text`), a `question`, a `heading`, `steps`, a `table` or a `para`. `sample/text.json`
-shows each. `more` on a point, question or para makes a button that opens a drawer.
+shows each. `more` on a point, question or para makes a button that opens a drawer. Where the drawer is one table or one
+list, the button says so: "(table, 8 rows)", "(list, 5 items)".
+
+A question may carry `source`, shown on hover and focus of its words as a point's is. A question's options start closed, under a button that says how many there are. Print shows them open, and so does a
+page with scripts off. The suggested option may say who or what suggested it: `{"label": "Keep 7 days",
+"suggested": true, "source": "the planning note"}` reads "(suggested by the planning note)".
+
+A point whose phrases have states (`[[...]]`, not those in its drawers) has their sum as its bullet: a thin green check
+when all exist, a half filled disc when any exists or is in progress, an empty ring when none does. The words (`done`,
+`started`, `not started`) are read out by a screen reader and show on hover. A step keeps its number, and the mark
+stands after it. With `live`, the mark follows the tracker and leaves canceled issues out; where all are canceled, the
+plain bullet returns.
+
+A step is a string, or a point with its own body (`text`, `sub`, `more` and the rest). Where a sequence goes on
+across stops, a point says its number with `"step": 4`, and the steps after it in that list count on:
+
+    {"steps": [{"step": 4, "text": "The job writes the file.", "sub": ["One file for each request."]}, "It sends the link."]}
+
+The numbers the reader sees are the ones written. The `steps` check takes the lists that write a number, in page
+order, and fails a gap or a repeat in a sequence. A sequence runs on inside a group (the sections before the first
+heading count as one) until a list starts again at 1.
 
 Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
+
+**Finding the way.** `group` in a text file names the stops it holds. With two or more names they stand in the bar,
+the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways. Scan also lists
+the groups and their stops at the top. In Scroll a column of dots beside the text holds the stops of the current
+group, each with its number and title on hover and focus. The arrows, Page Up and Down and Space step through the
+stops (Shift and Space back), Home and End go to the first and last, left and right change group. A stop taller than
+the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or in Scan.
+
+The text takes 37% of the width. A reader may drag the divider, or move it with the arrow keys when it has focus; the
+width is kept in the reader's browser, and a double click sets it back.
+
+A click on a part of the drawing goes to the nearest point `about` it, one of the stop on show first. A part no point
+is about does nothing. In Scan, a still too small to read opens larger instead.
 
 **`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
 
@@ -86,6 +175,10 @@ A process:
 | `to` | The part its result lands in, or the process it hands on to |
 | `state` | As for a part; where absent, that of the least built part it uses |
 | `opens` | As for a part |
+
+**The key.** One line under the drawing says what is used in it: the states, where a part or item is not built or not
+finished, and every mark, its picture beside its name. A mark's name is read by the reader, so name a mark of your own
+for what it means.
 
 **Places.** Each direction means one thing. Along the row is the order of the flow. The base below is what the
 row stands on. Outside systems are behind it, people in front of it, and up is a process or an opened part.
@@ -254,7 +347,10 @@ end). That one fails `cut`: widen the frame with `picture.box`, or add the part 
 
 **`states.json`**: the saved state behind each `[[...]]`: `exists`, `in-progress` or `not-started`.
 
-    {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1"}}
+    {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1", "title": "Write the export", "read": "24 Dec 2026"}}
+
+`title` and `read` are optional. Hovering or focusing the phrase shows the item's title and when it was read, where
+there is one to show.
 
 **`requirements.json`**: what `{{...}}` names. A mark shows the id and text on hover and focus, and lights
 `part`, which is optional.
@@ -289,7 +385,9 @@ the mock-ups inherit that. A page without the add-on keeps the stricter policy.
 `{KEY: "exists" | "in-progress" | "not-started"}`. It may load and call nothing, unless it is written
 `{"file": "live.js", "host": "https://tracker.example/api/"}`: one https origin with a path, from which the
 page may then load scripts and to which it may connect. The page calls `liveStates` at load, every five
-minutes and on return. A missing key, another value or an error keeps the saved state.
+minutes and on return. A missing key, another value or an error keeps the saved state. `"canceled"` keeps it too,
+and leaves that phrase out of its point's mark; a saved state cannot be `canceled`. In place of the word, an answer
+may be `{"state": "exists", "title": "..."}`, whose title is shown on hover.
 
 ## Commands
 
@@ -309,8 +407,9 @@ under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scr
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
-of the main row), `words` (sources too), and the warnings `points` (a point of more than two sentences) and
+`views` (the limits above), `shut` (where a group holds two stops or more, its first opens no view), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
+of the main row), `words` (the em-dash, the banned words and `ban`, read across each whole string, so a link or a part
+phrase hides none; code is left alone; sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).
 
 ## Exit codes

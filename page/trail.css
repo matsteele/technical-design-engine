@@ -1,0 +1,3 @@
+.trail{display:flex;flex-wrap:wrap;list-style:none;margin:36px 0 -28px;padding:0;font-size:13px;color:var(--quiet)}
+.trail li{margin:0} .trail li+li::before{content:"\203A";display:inline-block;padding:0 7px;font-weight:400;color:var(--quiet)}
+.trail [aria-current]{color:var(--ink);font-weight:700;text-decoration:underline}

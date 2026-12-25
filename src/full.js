@@ -5,9 +5,8 @@ import { join } from 'node:path';
 import { findChrome, withChrome } from './browser.js';
 import { installProbe } from './probe.js';
 
-/** Every window the page is looked at in. Below the narrow width the page has no Scroll reading. */
+/** Every window the page is looked at in, each in both readings. */
 const WINDOWS = [[1440, 900], [1280, 800], [1024, 768], [390, 844]];
-const NARROW_BELOW = 768;
 const LOADED_WAIT = 200;
 
 /** What each browser check says when it fails. The tests look for the same words. */
@@ -20,6 +19,7 @@ export const MESSAGES = {
   console: 'console error',
   names: 'name of an opened view under 11 px at 1440 or 9 px at 390',
   motion: 'a mark turns only in Scroll, at a stop whose subject is a process that uses its part',
+  wider: 'name wider than its part in the design\'s font (shorten the name, or use a narrower font)',
   unfinished: 'the page script did not finish',
 };
 export const BROWSER_CHECKS = ['cut', 'overlap', 'sideways', 'stops', 'hover', 'console', 'names', 'motion'];
@@ -31,8 +31,8 @@ const NOUNS = {
 /** Failures found, each with the windows it was found in. */
 function collector() {
   const checks = Object.fromEntries(BROWSER_CHECKS.map((name) => [name, { looked: 0, found: new Map() }]));
-  const fail = (name, detail, where) => {
-    const key = `${MESSAGES[name]}: ${detail}`;
+  const fail = (name, detail, where, message = name) => {
+    const key = `${MESSAGES[message]}: ${detail}`;
     checks[name].found.set(key, (checks[name].found.get(key) ?? new Set()).add(where));
   };
   const results = () => BROWSER_CHECKS.map((name) => {
@@ -45,7 +45,7 @@ function collector() {
 
 function takeReading(into, reading, size, width) {
   const { checks, fail } = into;
-  for (const { where, looked, cut, overlap, stops, names, motion } of reading.pictures) {
+  for (const { where, looked, cut, overlap, stops, names, motion, wider } of reading.pictures) {
     if (NAMES_AT.includes(width)) {
       checks.names.looked += names.looked;
       names.small.forEach((name) => fail('names', `${name} at ${where}`, size));
@@ -56,6 +56,7 @@ function takeReading(into, reading, size, width) {
     checks.motion.looked += motion.looked;
     motion.wrong.forEach((what) => fail('motion', `${what} at ${where}`, size));
     cut.forEach((name) => fail('cut', `${name} at ${where}`, size));
+    wider.forEach((name) => fail('names', `${name} at ${where}`, size, 'wider'));
     overlap.forEach((pair) => fail('overlap', `${pair} at ${where}`, size));
     stops.forEach((id) => fail('stops', `${id} at ${where}`, size));
   }
@@ -72,11 +73,12 @@ async function lookAt(newPage, path, [width, height], reducedMotion, into) {
   const size = `${width}x${height}${reducedMotion ? ' reduced motion' : ''}`;
   const page = await newPage({ width, height, reducedMotion });
   await page.goto(path);
+  await page.evaluate('document.fonts.ready.then(() => true)');
   await page.evaluate(`new Promise((done) => setTimeout(done, ${LOADED_WAIT}))`);
   await page.evaluate(`(${installProbe})(${JSON.stringify(MESSAGES)})`);
   let found;
   try {
-    found = await page.evaluate(`probe.run(${width}, ${width >= NARROW_BELOW})`);
+    found = await page.evaluate(`probe.run(${width})`);
   } catch (error) {
     found = { unfinished: `${MESSAGES.unfinished} (${error.message})` };
   }
@@ -86,7 +88,7 @@ async function lookAt(newPage, path, [width, height], reducedMotion, into) {
     for (const name of BROWSER_CHECKS) into.fail(name, found.unfinished, size);
   } else {
     takeReading(into, found.scan, size, width);
-    if (found.scroll) takeReading(into, found.scroll, size, width);
+    takeReading(into, found.scroll, size, width);
   }
   await page.close();
 }

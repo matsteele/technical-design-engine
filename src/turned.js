@@ -5,7 +5,7 @@ import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
 import { artStyle } from './kit.js';
 import {
-  FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame,
+  FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame, keyArt, keyed,
 } from './scene.js';
 import { settle } from './turned-clear.js';
 import { paint } from './turned-paint.js';
@@ -30,13 +30,14 @@ export function renderTurned(scene, options, warnings) {
   const art = shown.some((node) => node.mark) || (views.length && sheetMarks);
   const lid = shown.some((node) => node.place === 'process');
   const project = (x, y, z = 0) => camera.at(x, y, z, strength);
+  const { states, marks } = keyed(scene, shown, picture.shapes, false);
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && artStyle([...picture.out, ...views].join('')), turnedStyle()].filter(Boolean).join('\n');
+    views.length && VIEW_STYLE, art && artStyle([...picture.out, ...views].join('') + keyArt(marks)), turnedStyle()].filter(Boolean).join('\n');
   // The names of the levels only where the design asks for them.
   const named = levels ? levelNames(shown, picture.every, { project }) : [];
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));
   return frame({
-    flat: false, step: 'processes', shown, shapes: picture.shapes, every: picture.every, below: [],
+    flat: false, step: 'processes', shown, states, marks, shapes: picture.shapes, every: picture.every, below: [],
     out: [...named, ...picture.out, ...views], style, composed, look: 'perspective',
   });
 }

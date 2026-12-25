@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { loadLive } from './addons.js';
 import { askedOfViews, liftedParts } from './asked.js';
 import { DesignError, loadConfig, parseJson, readSource } from './config.js';
+import { loadFont } from './fonts.js';
 import { readFrames } from './frames.js';
 import { allMarks } from './marks.js';
 import { loadScene } from './load.js';
@@ -17,7 +18,7 @@ import { readDrawing } from './svg.js';
 export function loadDesign(folder) {
   const design = {
     folder, config: loadConfig(folder), files: [], theme: '', views: [], viewFaults: [],
-    states: new Map(), requirements: null, glossary: null, live: null, frames: new Map(),
+    states: new Map(), requirements: null, glossary: null, live: null, frames: new Map(), font: [],
     errors: { schema: [], svg: [] }, warnings: [], sources: 1,
   };
   const attempt = (kind, work) => {
@@ -35,6 +36,7 @@ export function loadDesign(folder) {
   attempt('schema', () => loadTheme(design));
   attempt('schema', () => { design.live = loadLive(folder, design.config); });
   attempt('schema', () => { design.frames = readFrames(folder); });
+  attempt('schema', () => { design.font = loadFont(folder, design.config); });
   loadDrawing(design, attempt);
   return design;
 }
@@ -92,7 +94,12 @@ function loadStates(design) {
   const data = parseJson(read(design, 'states.json'), 'states.json');
   const fail = (message) => { throw new DesignError(`states.json: ${message}`); };
   for (const [key, entry] of Object.entries(data)) {
-    for (const name of Object.keys(entry)) if (!['state', 'url'].includes(name)) fail(`unknown key '${name}' in '${key}'`);
+    for (const name of Object.keys(entry)) {
+      if (!['state', 'url', 'title', 'read'].includes(name)) fail(`unknown key '${name}' in '${key}'`);
+    }
+    for (const name of ['title', 'read']) {
+      if (entry[name] !== undefined && typeof entry[name] !== 'string') fail(`'${key}' has a ${name} that is not a string`);
+    }
     if (typeof entry.state !== 'string') fail(`'${key}' needs a state`);
     if (entry.url !== undefined && !/^https:\/\/[^\s"<>]+$/.test(entry.url)) fail(`'${key}' has a url that is not https`);
     design.states.set(key, entry);
