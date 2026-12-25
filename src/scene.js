@@ -79,6 +79,7 @@ function makeNode(context, item, minWidth, shape, y0, y1) {
     id: item.id, name: item.name, lines, shape,
     place: item.place ?? 'process', state: item.state ?? 'exists', focus: item.id === context.scene.focus,
     mark: item.mark && context.scene.marks[item.mark],
+    turn: item.motion && { part: item.id, by: context.scene.processes.filter((q) => q.uses?.includes(item.id)).map((q) => q.id) },
     view: context.scene.views.find((view) => view.of === item.id),
     x0: 0, x1: Math.max(minWidth, Math.max(...lines.map((line) => width(line))) + 22),
     y0: flat ? 0 : y0, y1: flat ? 0 : y1,
@@ -380,7 +381,7 @@ function drawNode(node, { flat, projection }) {
     points.push([cx - 18, cy], [cx + 18, cy], [cx - 11, cy - 47], [cx + 11, cy - 47]);
   }
   if (node.view) out.push(closedLook(node.view, lookFace(node, flat), projection));
-  if (node.mark && !flat) out.push(drawMark(node.view ? backOfTop(node, project) : markFace(node, project), node.mark));
+  if (node.mark && !flat) out.push(drawMark(node.view ? backOfTop(node, project) : markFace(node, project), node.mark, node.turn));
   if (node.state === 'in-progress' && names.length) { // a small open mark just before the name
     const [a, b, , d] = names[0];
     out.push(`<circle class="mark" cx="${f1(a - 9)}" cy="${f1((b + d) / 2)}" r="4.5"/>`);

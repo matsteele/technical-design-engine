@@ -124,7 +124,7 @@ function drawPart(node, sheet) {
   }
   const spec = nameOf(node);
   out.push(lookOf(node, spec, sheet));
-  if (node.mark) out.push(drawMark(markOf(node, sheet), node.mark));
+  if (node.mark) out.push(drawMark(markOf(node, sheet), node.mark, node.turn));
   out.push(painted(node, spec, sheet));
   const quad = nameCorners(spec).map((p) => at(...p));
   model.names.push({ id: node.id, place: node.place, order: model.order, points: quad });

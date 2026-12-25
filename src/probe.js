@@ -102,6 +102,21 @@ export function installProbe(messages) {
     return { looked: all.length, small: small.map((text) => `"${named(text)}"`) };
   }
 
+  /** The turning marks of a picture, and those that play where they should not, or stand where they should play. */
+  function motion(svg, stop) {
+    const all = $$('[data-turn]', svg);
+    const moving = svg.closest('#stage') && !matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const wrong = all.flatMap((mark) => {
+      const by = mark.dataset.turnBy.split(' ');
+      const subjects = (stop.lit || []).filter((id) => svg.querySelector(`[data-part="${id}"][data-place="process"]`));
+      const due = Boolean(moving && subjects.length && subjects.every((id) => by.includes(id)));
+      const plays = mark.getAnimations().length > 0;
+      if (plays === due) return [];
+      return [`'${mark.dataset.turn}' ${plays ? 'turns' : 'stands still'}`];
+    });
+    return { looked: all.length, wrong };
+  }
+
   /** One picture at one stop: what is cut, what overlaps, what is not shown. */
   function picture(svg, stop) {
     const frame = svg.getBoundingClientRect();
@@ -114,7 +129,7 @@ export function installProbe(messages) {
     const overlap = all.flatMap((a, i) => all.slice(i + 1)
       .filter((b) => touching(a.corners, b.corners)).map((b) => `"${a.text}" on "${b.text}"`));
     const stops = unshown(svg, stop).map((id) => `'${id}'`);
-    return { looked: all.length, cut, overlap, stops, names: viewNames(svg) };
+    return { looked: all.length, cut, overlap, stops, names: viewNames(svg), motion: motion(svg, stop) };
   }
 
   /** Hover every phrase of `sections` and name each stressed part the picture beside it does not show. */
@@ -164,7 +179,9 @@ export function installProbe(messages) {
 
   /** Names fade in and out as the camera moves: what is on show is read once that is over. */
   function faded(stage) {
-    const running = stage.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}));
+    const running = stage.getAnimations({ subtree: true })
+      .filter((animation) => animation.effect.getTiming().iterations !== Infinity) // a turning mark never ends
+      .map((animation) => animation.finished.catch(() => {}));
     return Promise.race([Promise.all(running), new Promise((done) => setTimeout(done, SETTLE_WITHIN))]);
   }
 

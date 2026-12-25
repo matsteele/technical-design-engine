@@ -59,6 +59,7 @@ export const pointList = (points) => points.map(([x, y]) => `${f1(x)},${f1(y)}`)
 export const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const MARK_ASPECT = 3; // a mark is drawn in the middle of a face, no wider than this many times its depth
+const TURN_ASPECT = 1.5; // a turning mark is narrower, so that its swing stays off the name
 const DOT = 2.6;
 const SMALL_DOT = 1.5;
 const HEAD = 6;
@@ -120,7 +121,7 @@ function stretch(face, share = 1) {
 }
 
 /** The middle of a face, where a mark goes. */
-const middleOf = (face) => stretch(face, Math.min(1, (MARK_ASPECT * face.deep) / face.wide));
+const middleOf = (face, aspect = MARK_ASPECT) => stretch(face, Math.min(1, (aspect * face.deep) / face.wide));
 
 const attrs = (words) => (words.length ? ` class="${words.join(' ')}"` : '');
 const polygon = (points, words) => `<polygon${attrs(words)} points="${pointList(points)}"/>`;
@@ -199,8 +200,18 @@ const taken = (kind) => (PRIMITIVES[kind].points ? 1 : PRIMITIVES[kind].numbers)
 const drawn = (at, primitives) => primitives
   .map(([kind, ...rest]) => DRAW[kind](at, rest.slice(0, taken(kind)), rest.slice(taken(kind)))).join('');
 
-/** A mark drawn in the middle of a face. */
-export const drawMark = (face, primitives) => `<g class="art">${drawn(middleOf(face), primitives)}</g>`;
+/** What a turning mark carries: its part, the processes that use it, and its hinge, its first dot or its middle. */
+function hinge(at, primitives, { part, by }) {
+  const [u, v] = primitives.find(([kind]) => kind === 'dot')?.slice(1, 3) ?? [0.5, 0.5];
+  const [x, y] = at(u, v);
+  return ` data-turn="${part}" data-turn-by="${by.join(' ')}" style="transform-origin:${f1(x)}px ${f1(y)}px"`;
+}
+
+/** A mark drawn in the middle of a face. `turn`, for one that moves, is {part, by}. */
+export function drawMark(face, primitives, turn) {
+  const at = middleOf(face, turn ? TURN_ASPECT : MARK_ASPECT);
+  return `<g class="art"${turn ? hinge(at, primitives, turn) : ''}>${drawn(at, primitives)}</g>`;
+}
 
 /**
  * A mark on the whole of a block's faces: its right side, its top and its front, each with the list the mark

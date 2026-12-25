@@ -19,12 +19,13 @@ export const MESSAGES = {
   hover: 'hover stresses a part the picture does not show',
   console: 'console error',
   names: 'name of an opened view under 11 px at 1440 or 9 px at 390',
+  motion: 'a mark turns only in Scroll, at a stop whose subject is a process that uses its part',
   unfinished: 'the page script did not finish',
 };
-export const BROWSER_CHECKS = ['cut', 'overlap', 'sideways', 'stops', 'hover', 'console', 'names'];
+export const BROWSER_CHECKS = ['cut', 'overlap', 'sideways', 'stops', 'hover', 'console', 'names', 'motion'];
 const NAMES_AT = [1440, 390]; // the windows the names of opened views are measured in
 const NOUNS = {
-  cut: 'names', overlap: 'names', sideways: 'readings', stops: 'pictures', hover: 'hovers', console: 'loads', names: 'names',
+  cut: 'names', overlap: 'names', sideways: 'readings', stops: 'pictures', hover: 'hovers', console: 'loads', names: 'names', motion: 'marks',
 };
 
 /** Failures found, each with the windows it was found in. */
@@ -44,7 +45,7 @@ function collector() {
 
 function takeReading(into, reading, size, width) {
   const { checks, fail } = into;
-  for (const { where, looked, cut, overlap, stops, names } of reading.pictures) {
+  for (const { where, looked, cut, overlap, stops, names, motion } of reading.pictures) {
     if (NAMES_AT.includes(width)) {
       checks.names.looked += names.looked;
       names.small.forEach((name) => fail('names', `${name} at ${where}`, size));
@@ -52,6 +53,8 @@ function takeReading(into, reading, size, width) {
     checks.cut.looked += looked;
     checks.overlap.looked += looked;
     checks.stops.looked += 1;
+    checks.motion.looked += motion.looked;
+    motion.wrong.forEach((what) => fail('motion', `${what} at ${where}`, size));
     cut.forEach((name) => fail('cut', `${name} at ${where}`, size));
     overlap.forEach((pair) => fail('overlap', `${pair} at ${where}`, size));
     stops.forEach((id) => fail('stops', `${id} at ${where}`, size));

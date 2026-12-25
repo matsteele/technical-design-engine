@@ -7,7 +7,7 @@ import { loadViews } from './viewmodel.js';
 export const PLACES = ['base', 'built', 'own', 'behind', 'front'];
 const KEYS = {
   scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout'],
-  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark'],
+  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'motion'],
   flow: ['from', 'to', 'verb'],
   process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens'],
 };
@@ -36,6 +36,7 @@ export function loadScene(source, warnings = [], library = BUILT_IN) {
     if (!PLACES.includes(p.place)) die(`unknown place '${p.place}' on '${p.id}' (use ${PLACES.join(', ')})`);
     if (p.place === 'built' && !p.extends?.length) warnings.push(`built part '${p.id}' extends nothing`);
     checkMark(p, marks);
+    checkMotion(p, processes, warnings);
   }
   const loaded = { ...scene, parts, processes, flows, marks };
   checkReferences(loaded, ids);
@@ -70,6 +71,13 @@ function checkMark(part, marks) {
   if (wrong !== undefined) die(`'${id}' has the mark '${wrong}', which is neither built in nor in marks.json`);
   if (place === 'front') die(`'${id}' is a person, who carries no mark`);
   part.mark = joinMarks(marks, mark);
+}
+
+function checkMotion({ id, motion, mark }, processes, warnings) {
+  if (motion === undefined) return;
+  if (motion !== 'turn') die(`'${id}' has the motion '${motion}': the one there is, is turn`);
+  if (mark === undefined) die(`'${id}' has a motion and no mark to turn: give it one, such as tool`);
+  if (!processes.some((q) => (q.uses ?? []).includes(id))) warnings.push(`no process uses '${id}', so its mark never turns`);
 }
 
 function checkReferences({ parts, processes, flows, focus }, ids) {

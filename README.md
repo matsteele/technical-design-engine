@@ -184,6 +184,10 @@ own `grid` or later built-in name replaces ours.
 `{"top": [...], "front": [...], "side": [...]}`, `front` and `side` optional, each a list in shares of its face;
 where only the top is drawn, its list is used.
 
+`"motion": "turn"` on a part with a mark turns it 22 degrees and back, in the Scroll reading only, at a stop that
+lights a process that uses the part and no process that does not. It is still under reduced motion, in Scan, on
+the sheet and in the drawing on its own. The `motion` check of `check --full` holds that.
+
 **Not drawn yet.** A record that leaves a step sideways with its reason; checks or gates on a flow; cloud, store and screen shapes; a shape of a project's own. Such a
 part stays a box, or you draw the view by hand.
 
