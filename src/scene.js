@@ -2,6 +2,7 @@
 import {
   BACK_DEEP, BACK_HIGH, BACK_LONG, END_GAP, floorCorners, floorJobs, floorPath, floorWords, layBackRow,
 } from './floor.js';
+import { SHAPE_HIGH, SHAPE_WIDE } from './shapes.js';
 import { f0, f1, fixed, sum } from './fmt.js';
 import {
   ART_STYLE, K, M, NARROWEST, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
@@ -80,7 +81,11 @@ function makeNode(context, item, minWidth, shape, y0, y1) {
     place: item.place ?? 'process', state: item.state ?? 'exists', focus: item.id === context.scene.focus,
     mark: item.mark && context.scene.marks[item.mark],
     view: context.scene.views.find((view) => view.of === item.id),
-    x0: 0, x1: Math.max(minWidth, Math.max(...lines.map((line) => width(line))) + 22),
+    // The turning view alone draws shapes.
+    form: context.turned ? item.shape : undefined,
+    file: context.turned && item.file
+      ? { count: item.file.versions, mark: item.file.mark && context.scene.marks[item.file.mark] } : undefined,
+    x0: 0, x1: Math.max(minWidth, (context.turned && SHAPE_WIDE[item.shape]) || 0, Math.max(...lines.map((line) => width(line))) + 22),
     y0: flat ? 0 : y0, y1: flat ? 0 : y1,
   };
   context.nodes.set(item.id, node);
@@ -152,7 +157,7 @@ function raiseRow(context, row, slabs) {
     const under = slabs.filter((s) => s.x0 <= middle && middle <= s.x1 && p.place === 'built').map((s) => s.z1);
     node.z0 = under.length ? Math.max(...under) : (p.place === 'own' && !flat ? 0 : SLAB);
     const tall = context.turned ? Math.max(node.focus ? 58 : 44, nameHigh(node.lines)) : (node.focus ? 64 : 44);
-    node.z1 = node.z0 + tall;
+    node.z1 = node.z0 + Math.max(tall, SHAPE_HIGH[node.form] ?? 0);
   }
 }
 
@@ -236,7 +241,7 @@ function layBehind(context, byPlace, right, over) {
   context.floor = layBackRow(behind, floorJobs(joins(scene), nodes), standing,
     {
       right, fallback, over, projection: context.projection, push: context.push.back, reach: context.push.reach,
-      high: context.turned ? (node) => Math.max(BACK_HIGH, nameHigh(node.lines)) : undefined,
+      high: context.turned ? (node) => Math.max(BACK_HIGH, nameHigh(node.lines), SHAPE_HIGH[node.form] ?? 0) : undefined,
     }, arrivals);
   return behind;
 }

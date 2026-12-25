@@ -32,6 +32,11 @@ The golden drawings with a state key or work in progress changed for the state s
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- In the turning view a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
+  `screen`, `person`, `team`, `judge` or `connector`. A part among the people that has a shape may carry a mark.
+  In the turning view a line ends on the foot of a round shape, and the people are one size on the screen.
+- `"file": {"versions": 3}` on a part of the turning view: a small file over it, shown at a stop that lights
+  `part-id.file`.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.

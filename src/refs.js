@@ -13,7 +13,7 @@ export function itemOf(drawing, name) {
 
 /** What is wrong with a name a text gives: a part, or an item of a view. Null when nothing is. */
 function unknown(drawing, name) {
-  if (drawing.parts.has(name)) return null;
+  if (drawing.parts.has(name) || drawing.files?.has(name)) return null;
   const found = itemOf(drawing, name);
   if (!found) return `'${name}' is not in the drawing`;
   return found.item ? null : `'${name.slice(found.view.length + 1)}' is not an item of view '${found.view}'`;
