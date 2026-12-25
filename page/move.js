@@ -267,6 +267,7 @@ function move(svg, stop, jump = false) {
   state.tween = {from, to, start: now, length: opening && opened ? MOVE.slide : MOVE.frame,
     e0: cameraAt(state.p), e1: cameraAt(state.target)};
   if (instant) {
+    state.leaving = [];          // `light` has hidden what is not open; a view left before may be open again
     state.p = state.target;
     finish(state);
   } else {

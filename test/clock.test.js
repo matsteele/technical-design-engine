@@ -98,3 +98,29 @@ test('a jump, reduced motion and ?motion=off show the end at once', { skip }, ()
     await page.close();
   }
 }));
+
+// The opened view of this stop is on show: its group, its sheets, and its part hidden or kept as a direct visit has it.
+const SHOWN = `[...document.querySelectorAll('#stage g[data-made]')].filter((g) => g.style.display !== 'none' && g.style.opacity !== '0')
+  .map((g) => g.dataset.open)`;
+const dot = (n) => `document.querySelectorAll('#dots button')[${n}].click()`;
+
+test('a jump back to a view that was on its way out shows it', { skip }, () => withChrome(async (newPage) => {
+  const page = await stage(newPage);
+  await page.evaluate(go('sheet'));
+  await rest(page);
+  // On to the shop, and within the jump time of that, by its dot to another stop of the same view.
+  await page.evaluate(`${go('overview')}; new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))`);
+  await page.evaluate(dot(2));
+  await rest(page);
+  assert.deepEqual(await page.evaluate(SHOWN), ['jobs']);
+}));
+
+test('a wheel jerk over a stop and back shows the view again', { skip }, () => withChrome(async (newPage) => {
+  const page = await stage(newPage);
+  await page.evaluate(go('sheet'));
+  await rest(page);
+  await page.evaluate(`${go('overview')}; ${wait(60)}`);
+  await page.evaluate(`${go('sheet')}; ${wait(60)}`);
+  await rest(page);
+  assert.deepEqual(await page.evaluate(SHOWN), ['jobs']);
+}));
