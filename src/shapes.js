@@ -180,8 +180,11 @@ const DRAW = {
   person(pen, node) {
     pen.box(node);
     const [cx, cy] = middles(node);
-    figures(pen, node, node.mark ? cx - 16 : cx, cy, 1);
-    standing(pen, node, node.mark ? cx : node.x0, node.x1 - 4, cy);
+    const count = node.figures ?? 1;
+    const past = 12 * (count - 1); // half of what further figures add to the row
+    const x = node.mark ? cx - 16 - past / 2 : cx;
+    figures(pen, node, x, cy, count);
+    standing(pen, node, node.mark ? x + 16 + past : node.x0, node.x1 - 4, cy);
   },
   team(pen, node) {
     group(pen, node, 2, 10);

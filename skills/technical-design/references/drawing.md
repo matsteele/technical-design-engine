@@ -109,7 +109,9 @@ In `scene.json`, beside `parts`:
 - `form` is `layers` or `steps`. A stop asks with `"open": ["jobs"], "lit": ["jobs.today"]`, a
   point with `"about": ["jobs.today"]`. With no item lit, all stand open.
 - `mark`, on a part or an item, is a built-in (`list`, `table`, `tick`) or the project's own,
-  from `marks.json`.
+  from `marks.json`. In a mark, `expected` draws what is projected, planned, empty or taken away, and `wash` a
+  range or case over a thing. `mark` may be a list, drawn one over the other. `"motion": "turn"` turns a part's
+  mark at the stop of the process that uses it: one in a drawing, for the thing being worked on.
 - The README and `sample/` have the rest: returns, forks, sheets inside an item, every mark, the
   limits.
 

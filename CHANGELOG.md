@@ -13,6 +13,14 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
   line, and is dashed where an end is not started. A leg that carries a result or a start is a pipe too, and no longer
   takes the accent. A drawing without a look is unchanged.
+- Marks have new words: `expected` (a short fine dash), the tones `shade` and `wash`, the weight `hair` and a
+  `small` dot.
+- A `mark` may be a list, drawn one over the other. A mark in `marks.json` may give lists for the top, front and
+  side of a block. New primitive `round`.
+- Eleven more built-in marks: `grid`, `events`, `settle`, `fork`, `wave`, `bands`, `scatter`, `plug`, `tool`,
+  `slots`, `forecast`. A `marks.json` that already has one of these names keeps its own.
+- `"motion": "turn"` on a part turns its mark while a process that uses it is the stop's subject. `check --full`
+  has one more check, `motion`.
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
   marked, and Scan lists the groups and their stops at the top.
 - Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text
@@ -38,6 +46,7 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- A `person` part of the turning view may say `"figures": 2` (1 to 3).
 - In the turning view a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
   `screen`, `person`, `team`, `judge` or `connector`. A part among the people that has a shape may carry a mark.
   In the turning view a line ends on the foot of a round shape, and the people are one size on the screen.
