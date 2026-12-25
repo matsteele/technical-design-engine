@@ -24,7 +24,19 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 
 `opens` is `"scan"` (the default) or `"scroll"`. A link to a section opens Scan, and so does a narrow window.
 Also optional: `look` (below), `flat` (draw the scene flat), `ban` (more words the page may not use), `names` (words with two
-capitals in a row that need no glossary entry, such as `"names": ["API"]`), `live` (below) and `x`.
+capitals in a row that need no glossary entry, such as `"names": ["API"]`), `checks` (below), `live` (below) and `x`.
+
+**A design's own checks.** `"checks": ["checks/owners.js"]` names ES modules inside the design folder. `check`
+runs them after its own, in the order named; `build` and the other commands never do. **They are programs, with all
+the rights of whoever runs `check`: run `check` only on a design you trust.** Each exports one function:
+
+    export default async ({ folder, design, page }) => [{ where: 'text.json, owners', says: 'no owner is named' }];
+
+`folder` is the design folder's full path. `design` is what was loaded: `config`, `files` (each `{name, data}`),
+`drawing`, `states`, `requirements` and `glossary`. `page` is `{html, refs}`, the build of the current sources. An empty
+list passes; each entry, with a `where` and a `says` string, fails. So does a module that is missing, throws, or
+returns anything else. Without a page to look at, they are not run. A module that wants another program calls it
+itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it says so), name it `.mjs`.
 
 **`text.json`**: sections, each with an optional picture (which parts are in view, lit or open) and a body.
 

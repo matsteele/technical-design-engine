@@ -10,7 +10,7 @@ export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json')
 export const FORMAT = 1;
 
 const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
-const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'x'];
+const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'checks', 'x'];
 const READINGS = ['scan', 'scroll'];
 
 // The design is wrong: exit 1. The call is wrong: exit 2.
@@ -60,7 +60,7 @@ export function loadConfig(folder) {
   checkKeys(config);
   const own = typeof config.live === 'string' ? config.live : config.live?.file;
   const live = own === undefined ? [] : [own];
-  for (const name of [...config.text, config.drawing, ...live]) inside(folder, name);
+  for (const name of [...config.text, config.drawing, ...live, ...(config.checks ?? [])]) inside(folder, name);
   return config;
 }
 
@@ -94,6 +94,7 @@ function checkKeys(config) {
   const strings = (list) => Array.isArray(list) && list.every((item) => typeof item === 'string');
   if (!strings(config.text) || !config.text.length) fail("'text' must be a list of file names");
   if (config.ban !== undefined && !strings(config.ban)) fail("'ban' must be a list of words");
+  if (config.checks !== undefined && !strings(config.checks)) fail("'checks' must be a list of module files");
   if (config.names !== undefined && !strings(config.names)) fail("'names' must be a list of words");
   if (config.x !== undefined && (typeof config.x !== 'object' || config.x === null)) fail("'x' must be an object");
   if (config.flat !== undefined && typeof config.flat !== 'boolean') fail("'flat' must be true or false");

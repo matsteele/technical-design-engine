@@ -157,6 +157,8 @@ gets its own explorable estimate early.
 
 - **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
   not use) and `names` (capitals that need no glossary entry).
+- **`checks`** in `design.json` names modules of the design's own that `check` runs, for a rule the engine does not
+  know. They are programs: run `check` only on a design you trust. The engine's README gives their shape.
 - **A text file** is `{"sections": [...]}`. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what

@@ -2,6 +2,13 @@
 
 Each version says what a design must change to move up to it.
 
+## Unreleased
+
+Build again: `page.html` and `made/sheet.html` differ.
+
+- `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
+  They are programs, so run `check` only on a design you trust. `build` never runs them.
+
 ## 0.5.0
 
 Nothing to change in a design: without the new keys the drawing is byte for byte as before. `page.html` and

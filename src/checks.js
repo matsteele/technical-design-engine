@@ -6,6 +6,7 @@ import { loadDesign } from './design.js';
 import { BROWSER_CHECKS, checkPage } from './full.js';
 import { groundFaults } from './ground.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
+import { ownChecks } from './own.js';
 import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
@@ -185,11 +186,12 @@ function checkDesign(folder) {
   });
   const x = {};
   for (const { key } of context.refs?.x ?? []) x[key] = (x[key] ?? 0) + 1;
-  return { results, x, html: page && !design.errors.svg.length ? page.html : null };
+  const given = { folder, design, page };
+  return { results, x, given, html: page && !design.errors.svg.length ? page.html : null };
 }
 
 function format({ name, status, looked, noun, failures, warnings }) {
-  const count = status === 'not run' ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
+  const count = status === 'not run' || looked === undefined ? '' : looked ? `${looked} ${noun}` : '0, none in the text';
   return [
     `${status.padEnd(8)}${name.padEnd(13)}${count}`.trimEnd(),
     ...[...failures, ...warnings].map((message) => `          ${message}`),
@@ -199,11 +201,12 @@ function format({ name, status, looked, noun, failures, warnings }) {
 export async function runCheck(folder, { full } = {}, find = findChrome) {
   const chrome = full ? find() : null;
   if (full && !chrome) throw new CallError('--full needs Chrome: set CHROME_PATH to its program');
-  const { results, x, html } = checkDesign(folder);
+  const { results, x, given, html } = checkDesign(folder);
   // Nothing to build: the browser checks are not run.
   const inBrowser = full && html ? await checkPage(html, { chrome }) : null;
   const notRun = inBrowser ? [] : BROWSER_CHECKS;
-  const all = [...results, ...(inBrowser ?? [])];
+  const own = await ownChecks(given.design.config.checks ?? [], given);
+  const all = [...results, ...(inBrowser ?? []), ...own];
   const found = Object.entries(x).map(([key, count]) => `${key} ${count}`).join(', ');
   const lines = [...all.flatMap(format), `keys under x: ${found || 'none'}`, `NOT RUN: ${notRun.length} browser checks`];
   process.stdout.write(`${lines.join('\n')}\n`);
