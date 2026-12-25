@@ -38,7 +38,7 @@ test('an exception that excuses nothing fails', () => {
   for (const stale of [excused('data', 'v12'), excused('process/p-x', 'v99'), excused('process/p-y', 'v12')]) {
     const found = words([{ ...rule, except: [excused('process', 'v12'), excused('process', 'v13'), stale] }], [POINT]);
     assert.equal(found.failures.length, 1, JSON.stringify(stale));
-    assert.match(found.failures[0], /excuses nothing/);
+    assert.match(found.failures[0], /excuses nothing of .*: correct its 'at' or 'text', or remove it$/);
   }
 });
 
@@ -71,7 +71,7 @@ test('an excused warning stays a warning, and an exception that excuses none fai
   assert.match(kept.found.points.warnings[0], /\(excused: a list of three\)/);
   const stale = checked({ fail: fail("'p-gone'") });
   assert.equal(stale.status, 1);
-  assert.match(stale.stdout, /excuses no warning of 'points'/);
+  assert.match(stale.stdout, /excuses no warning of 'points': correct its 'text', or remove it/);
 });
 
 test('an unknown name under `fail` lists the known ones', () => {

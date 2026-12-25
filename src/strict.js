@@ -101,7 +101,7 @@ export function patternFailures(rules, strings) {
       })
       .map(([, match]) => `${where}: '${match}' in "${text}"${reason}`));
     const stale = except.filter((entry) => !used.has(entry))
-      .map((entry) => `design.json: the exception at '${entry.at}' for "${entry.text}" excuses nothing of '${pattern}': remove it`);
+      .map((entry) => `design.json: the exception at '${entry.at}' for "${entry.text}" excuses nothing of '${pattern}': correct its 'at' or 'text', or remove it`);
     return [...new Set(failures), ...stale];
   });
 }
@@ -127,7 +127,7 @@ export function strictly(results, fail = []) {
       else failures.push(warning);
     }
     failures.push(...except.filter((entry) => !used.has(entry))
-      .map((entry) => `design.json: the exception for "${entry.text}" excuses no warning of '${result.name}': remove it`));
+      .map((entry) => `design.json: the exception for "${entry.text}" excuses no warning of '${result.name}': correct its 'text', or remove it`));
     return { ...result, status: statusWith(result, failures, warnings), failures, warnings };
   });
 }
