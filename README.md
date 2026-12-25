@@ -305,7 +305,7 @@ minutes and on return. A missing key, another value or an error keeps the saved 
 The browser checks, at 1440x900, 1280x800, 1024x768 and 390x844, with and without reduced motion: `cut` (a name
 cut by the frame), `overlap` (name on name; hidden names count in neither), `sideways` (the page scrolls sideways), `stops` (each stop shows its
 lit and open parts in both readings), `hover` (hovering text stresses only what the picture shows), `console` and `names` (a name of an opened view
-under 11 px at 1440 wide, or 9 px at 390).
+under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scroll, at its process's stops).
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
