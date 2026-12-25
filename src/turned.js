@@ -8,6 +8,7 @@ import {
   FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame, keyed,
 } from './scene.js';
 import { settle } from './turned-clear.js';
+import { placed } from './placed.js';
 import { paint } from './turned-paint.js';
 import { LOOK_STYLE, VIEW_STYLE } from './views.js';
 import { SHAPE_STYLE } from './shapes.js';
@@ -40,6 +41,7 @@ export function renderTurned(scene, options, warnings) {
   const { states, marks } = keyed(scene, shown, picture.shapes, false);
   return frame({
     flat: false, step: 'processes', shown, states, marks, shapes: picture.shapes, every: picture.every, below: [],
-    out: [...named, ...picture.out, ...views], style, composed, look: 'perspective',
+    out: [...named, ...picture.out, ...views], style, composed: composed && !placed(scene), look: 'perspective',
+    placed: placed(scene),
   });
 }

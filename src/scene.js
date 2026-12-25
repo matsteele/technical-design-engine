@@ -9,6 +9,7 @@ import {
 } from './kit.js';
 import { levelNames } from './levels.js';
 import { PIPE, pipe } from './pipe.js';
+import { layPlaced, placed } from './placed.js';
 import { liftable, raiseLifted } from './lift.js';
 import {
   Router, bounds, compare, corners, hits, hull, overlap, personPorts, placeLabel, ports, segments, width,
@@ -317,6 +318,11 @@ export function layout(scene, flat, warnings, turned = false, push = { back: 0, 
   const byPlace = Object.fromEntries(PLACES.map((place) => [
     place, scene.parts.filter((p) => p.place === place).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
   ]));
+  if (turned && placed(scene)) {
+    const make = (item, minWidth, shape) => makeNode(context, item, minWidth, shape, 0, 0);
+    const tall = (node) => Math.max(context.turned ? Math.max(node.focus ? 58 : 44, nameHigh(node.lines)) : 44, SHAPE_HIGH[node.form] ?? 0);
+    return layPlaced(context, make, tall);
+  }
   const row = layRow(context, byPlace);
   const slabs = laySlabs(context, byPlace, row);
   raiseRow(context, row, slabs);
@@ -761,7 +767,7 @@ export function partGroup(node, drawn, look, projection) {
 }
 
 export const SHOWN = { boxes: ['built', 'own'], layers: PLACES, processes: [...PLACES, 'process'] };
-export const ORDER = { behind: 0, base: 1, built: 2, own: 2, process: 3, front: 4 };
+export const ORDER = { behind: 0, base: 1, built: 2, own: 2, entry: 2.5, bench: 3, process: 3, front: 4 };
 
 /** The floor's polygon, where the tilted picture has a person or an outside system to stand on it. */
 function floorSvg(context, shown, every) {
@@ -890,7 +896,7 @@ function markKey(marks, from, y) {
   return { svg, end: x - 16 };
 }
 
-export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look }) {
+export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look, placed: given }) {
   let [x0, y0, x1, y1] = bounds(every);
   let bands = [];
   if (flat && step !== 'boxes') { // the same places as labelled bands
@@ -909,6 +915,6 @@ export function frame({ flat, step, shown, states, marks, shapes, every, below, 
     y1 += 8;
   }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look === TURNING ? TURNING : 'layers'}` : ''}"${composed ? ' data-composition="lid"' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look === TURNING ? TURNING : 'layers'}` : ''}"${composed ? ' data-composition="lid"' : ''}${given ? ' data-placed=""' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
     + `width="${f0(w)}" height="${f0(h)}">\n<style>${style}</style>\n${[...below, ...bands, ...out].join('\n')}\n</svg>\n`;
 }

@@ -59,6 +59,8 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
   are clean, few and never crossed where a reorder avoids it.
 - With a look, a flow is a pipe joined to a part at both ends (`visual-library.md`, `flow`). Ties, leaders and the
   links inside an opened view stay thin lines.
+- A way in that people use stands between them and the row (`place: entry`); what only processes use stands with
+  them on their own floor (`place: bench`). Type no places: `layout.level` is for an arrangement already approved.
 - A check is a gate on the flow it guards, never a box beside it. Draw as a gate only what
   the system enforces.
 - Each party is drawn as what it is: one person, a team, a verifier.

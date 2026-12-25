@@ -79,8 +79,8 @@ const PLACES = ['above', 'right', 'left'];
 
 /** `layout.VIEW.at` with `why`: the one place a design may say where something stands. */
 function checkLayout(layout, views) {
-  keys(layout, views.map((view) => view.id), 'layout');
-  for (const [id, entry] of Object.entries(layout)) {
+  keys(layout, [...views.map((view) => view.id), 'level'], 'layout');
+  for (const [id, entry] of Object.entries(layout).filter(([id]) => id !== 'level')) {
     const where = `layout of '${id}'`;
     keys(entry, ['at', 'why'], where);
     if (!PLACES.includes(entry.at)) die(`${where}: at is ${PLACES.join(', ')}`);

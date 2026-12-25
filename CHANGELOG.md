@@ -6,6 +6,9 @@ Each version says what a design must change to move up to it.
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
 
+- In the turning view: a part may be `entry` (with `front_of`) or `bench`; a flow may carry `tie`, `both` and
+  `quiet`; a process's `to` may be a list, its `hands_on` may carry a mark and its `uses` a name; and
+  `layout.level` gives the places a decider approved.
 - With a look, a flow is drawn as a pipe: a round tube with rounded bends, a collar where it meets each part and an
   arrow head on it. It takes the subject's tint where a stop lights both its ends, which replaces the surface under a
   line, and is dashed where an end is not started. A leg that carries a result or a start is a pipe too, and no longer

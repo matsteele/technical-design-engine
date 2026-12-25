@@ -96,6 +96,11 @@ const pipes = (P, tint) => [
   `${P} .unbuilt .way{stroke-dasharray:5 4}`,
   `${P} .line .flow,${P} .leg.headed line.near{stroke:none}`,
   `${P} .line .head,${P} .leg .head{fill:${INK}}`,
+  `${P} .line.tied .flow{fill:none;stroke:${INK};stroke-width:1.2;stroke-dasharray:1 3.5}`,
+  `${P} .line.quiet{display:none} ${P} .line.quiet:has(.way.on){display:inline}`,
+  `${P} .deck polygon{stroke:${INK};stroke-width:.8} ${P} .deck .top{fill:${tint('--pipe-shine')}} ${P} .deck .front,${P} .deck .side{fill:${tint('--pipe')}}`,
+  `${P} .token polygon{stroke:${INK};stroke-width:.8;fill:${tint('--pipe-shine')}} ${P} .way.on~* .token polygon{fill:${tint('--path')}}`,
+  `${P} line.tie{stroke:${QUIET};stroke-width:1;stroke-dasharray:1 3}`,
 ];
 
 const style = (P, own, tint) => [...own, ...pipes(P, tint), ...views(P), ...lift(P), ...levels(P), hover(P)].join('\n');

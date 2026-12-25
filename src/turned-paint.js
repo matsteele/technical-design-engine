@@ -242,10 +242,34 @@ function lineGroup(route, sheet, kind) {
   const halves = route.way(sheet.s).map(([x, y]) => (PIPE / 2) * sheet.camera.scale(x, y, sheet.s));
   const ends = [route.from, route.to].map((id) => sheet.nodes.get(id));
   const unbuilt = ends.some((node) => node.state === 'not-started');
+  if (route.tie || route.quiet) {
+    const group = lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word },
+      !route.tie, route.quiet ? `${kind} quiet` : `${kind} tied`);
+    return route.tie ? group.replace(/<polygon class="head"[^>]*>/g, '') : group;
+  }
   // A store's drawer that reaches the next part stands for the line to it, where the line has no word.
   const docked = [[route.from, route.to], [route.to, route.from]].some(([a, b]) => sheet.nodes.get(a)?.docks === b);
   return lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word }, true,
     docked && !word ? `${kind} docked` : kind);
+}
+
+/** The floor of the processes: a thin slab over the row, tied to the ground at its front left corner. */
+function deckSvg(deck, sheet) {
+  const { at, every } = sheet;
+  const faces = facesOf(deck, at);
+  every.push(...faces.flatMap(([, corner]) => corner), at(deck.x0, deck.y0, 0));
+  const [[x1, y1], [x2, y2]] = [at(deck.x0, deck.y0, deck.z0), at(deck.x0, deck.y0, 0)];
+  return [`<line class="tie" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`,
+    `<g class="deck">${faces.map(([name, corner]) => polygon(name, corner)).join('')}</g>`];
+}
+
+/** What a process hands on, as a tablet lying on its line. */
+function tokenSvg({ from, to, mark, at: [x, y, z] }, sheet) {
+  const box = { x0: x - 17, x1: x + 17, y0: y - 12, y1: y + 12, z0: z, z1: z + 6 };
+  const faces = facesOf(box, sheet.at).map(([name, corner]) => polygon(name, corner)).join('');
+  const art = mark && sheet.marks[mark]
+    ? drawMark(topFace({ x0: box.x0 + 4, x1: box.x1 - 4, y0: box.y0 + 3, y1: box.y1 - 3, z: box.z1 }, sheet.at), sheet.marks[mark]) : '';
+  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}">${faces}${art}</g>`;
 }
 
 function floorSvg(floor, sheet) {
@@ -311,8 +335,10 @@ export function paint(scene, s, words = null) {
     model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
   };
   const drawing = { shapes: new Map(), labels: new Map() };
-  const parts = { behind: [], bases: [], row: [], plates: [], people: [] };
-  const layer = { behind: 'behind', base: 'bases', built: 'row', own: 'row', process: 'plates', front: 'people' };
+  const parts = { behind: [], bases: [], row: [], entry: [], plates: [], people: [] };
+  const layer = {
+    behind: 'behind', base: 'bases', built: 'row', own: 'row', entry: 'entry', bench: 'plates', process: 'plates', front: 'people',
+  };
   const opens = new Set([...context.scene.parts, ...context.scene.processes].filter((p) => p.opens).map((p) => p.id));
   const group = (node) => {
     const drawn = drawPart(node, sheet);
@@ -351,8 +377,12 @@ export function paint(scene, s, words = null) {
     const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; // a face's edge along the row, as drawn here
     return legSvg({ ...leg, foot, head, far, half, along, rect: word?.rect, at: word?.at }, true);
   });
-  on(['process']).forEach(group);
+  on(['entry']).forEach(group);
   on(['front']).forEach(group);
+  const deck = context.deck ? deckSvg(context.deck, sheet) : [];
+  const carried = ways(routes.deck ?? [], 'line');
+  const tokens = (context.tokens ?? []).map((token) => tokenSvg(token, sheet));
+  on(['bench', 'process']).forEach(group);
   const over = ['between', 'over', 'hand'].flatMap((kind) => ways(routes[kind], 'line'));
   const notes = context.plates.filter((plate) => plate.note).flatMap((plate) => {
     const end = sheet.at(plate.x0, plate.y0, (plate.z0 + plate.z1) / 2);
@@ -364,7 +394,7 @@ export function paint(scene, s, words = null) {
   });
   const out = [
     ...under, ...open, ...parts.behind, ...lying, ...parts.bases, ...climbing, ...parts.row, ...legs,
-    ...parts.plates, ...parts.people, ...over, ...notes,
+    ...parts.entry, ...parts.people, ...deck, ...carried, ...tokens, ...parts.plates, ...over, ...notes,
   ];
   return { out, every: sheet.every, model: sheet.model, ...drawing };
 }
