@@ -150,6 +150,8 @@ Before a redraw, list what the old drawing did that worked: each idea, with keep
 drop, and a reason for every drop. Show the list with the first rough picture. An idea the
 decider approved after seeing it is kept unless they say otherwise.
 
+For a page being adopted, the same list covers the text, the behaviour and the checks (`adopt.md`).
+
 ## 10. The look
 
 - An architect's drawing: line work and few tones.
@@ -170,6 +172,9 @@ decider approved after seeing it is kept unless they say otherwise.
 
 **A font of the design's own** (`font` in `design.json`) reaches the drawing, but its boxes are still sized from a
 table of Helvetica's letter widths. Run `check --full` after adding one, and shorten the names it fails.
+
+Where a guard scans for numbers, `.designs/house.md` sets the decimals of coordinates (`house.md`): never move a part
+to quiet a guard.
 
 ## 11. Layers of ideas
 

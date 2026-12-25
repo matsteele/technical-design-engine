@@ -42,17 +42,24 @@ The golden drawings with a state key or work in progress changed for the state s
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
+  `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
+- The skill: a page built another way is adopted first (`references/adopt.md`), and only a page that
+  `check --publish` passed is published.
+- `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
+  that scans for numbers cannot match one by chance.
 - A `person` part of the turning view may say `"figures": 2` (1 to 3).
 - In the turning view a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
   `screen`, `person`, `team`, `judge` or `connector`. A part among the people that has a shape may carry a mark.
   In the turning view a line ends on the foot of a round shape, and the people are one size on the screen.
 - `"file": {"versions": 3}` on a part of the turning view: a small file over it, shown at a stop that lights
   `part-id.file`.
-- `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
-  They are programs, so run `check` only on a design you trust. `build` never runs them, and
-  says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
 - Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
   full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
+- `must_keep` in `design.json`: sections and questions that must go on existing unless `moved` names them. `require`:
+  fields that may not be empty, with excused exceptions.
+- A pattern in `ban` may carry `catches`, an example it must catch. A term in both `names` and `glossary.json` fails:
+  take it out of one.
 - `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
 - `words` reads the title of each state in use, from `states.json`.
 - A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a

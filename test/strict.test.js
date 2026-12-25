@@ -118,3 +118,18 @@ test('a match in a group heading is excused at the text file\'s name', () => {
   run(['build', folder]);
   assert.equal(run(['check', folder]).status, 0);
 });
+
+test('a pattern that misses its own example fails, and a term is not both a name and a glossary entry', () => {
+  const folder = sampleDesign();
+  edit(folder, 'design.json', (config) => ({ ...config, ban: [{ pattern: '\\bv\\d+\\b', catches: 'the v2 format' }] }));
+  run(['build', folder]);
+  assert.match(run(['check', folder]).stdout, /pass {4}words/);
+  edit(folder, 'design.json', (config) => ({
+    ...config, names: ['API'], ban: [{ pattern: 'v\\d+', case: true, catches: 'V2' }],
+  }));
+  write(folder, 'glossary.json', JSON.stringify({ API: 'application programming interface' }));
+  const { stdout, status } = run(['check', folder]);
+  assert.equal(status, 1);
+  assert.match(stdout, /does not catch its example "V2"/);
+  assert.match(stdout, /'API' is in 'names' and in glossary\.json/);
+});

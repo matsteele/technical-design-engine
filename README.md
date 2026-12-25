@@ -32,7 +32,7 @@ In Scroll the address follows the reader: once the page rests, it holds the stop
 where it is the page's own, so a copied address shares that stop. It adds nothing to the history.
 Also optional: `moved` (below), `font` (below), `look` (below), `levels` (below), `flat` (draw the scene flat), `ban` (more words the page may
 not use, below), `fail` (below), `names` (words with two capitals in a row that need no glossary entry, such as
-`"names": ["API"]`), `checks` (below), `live` (below) and `x`.
+`"names": ["API"]`; a term may not also be in `glossary.json`), `live` (below) and `x`.
 
 **Strict checks, with no code.** `ban` takes plain words and phrases, and patterns:
 
@@ -40,7 +40,8 @@ not use, below), `fail` (below), `names` (words with two capitals in a row that 
                         "except": [{"at": "data/p-format", "text": "the v2 format", "why": "the format's own name"}]}]
 
 A pattern is a JavaScript regular expression with the `u` flag, read over each whole string, in 2 s at most; `"case": true` makes it
-tell capitals apart. The title of a state in `states.json` is read too; a title that `live` fetches cannot be. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
+tell capitals apart. `"catches"` holds an example the pattern must catch, so that a pattern that stopped matching
+fails. The title of a state in `states.json` is read too; a title that `live` fetches cannot be. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
 `at`. Outside the sections, `at` names a file: `design.json`, `glossary.json`, `requirements.json`, `states.json`,
 or a text file by its name, for its group heading and the names of its trail. `drawing` names the words on the drawing.
 
@@ -51,21 +52,47 @@ warning's line.
 
 Every exception needs its `why`, and one that no longer excuses anything fails, so the list cannot go stale.
 
-**A design's own checks.** `"checks": ["checks/owners.js"]` names ES modules inside the design folder. `check`
-runs them after its own, in the order named; `build` and the other commands never do. **They are programs, with all
-the rights of whoever runs `check`: run `check` only on a design you trust.** Each exports one function:
+`must_keep` names what must go on existing, and `require` the fields that may not be empty:
 
-    export default async ({ folder, design, page }) => ({
-      looked: 4,
-      findings: [{ where: 'text.json, owners', says: 'no owner is named' }],
-    });
+    "must_keep": {"sections": ["overview"], "questions": ["data/q-retention"]},
+    "require": {"section": ["opener", "picture"], "question": ["question", "affects"], "option": ["leads_to"],
+                "suggested": ["source"], "except": {"actors": "opens straight on its points"}}
 
-`folder` is the design folder's full path. `design` is what was loaded: `config`, `files` (each `{name, data}`),
-`drawing`, `states`, `requirements` and `glossary`. `page` is `{html, refs}`, the build of the current sources.
-`looked` is how many things the check read, and `findings` what is wrong with them, each a `where` and a `says`
-string. A finding fails. So does a `looked` of zero or none, since a check that looked at nothing has not passed, and
-a module that is missing, throws, or returns anything else. `build` says that they were not run. Without a page to look at, they are not run. A module that wants another program calls it
-itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it says so), name it `.mjs`.
+A section or question of `must_keep` that is gone fails the check `kept`, unless `moved` names it. A question that
+became a point fails either way. `require` takes `section`, `question`, `option` and `suggested` (the suggested
+option), each with fields of that kind; `question` in the list of a question means that it ends with a question mark.
+`except` is a section or `section/question` with its reason; one that excuses nothing fails.
+
+**Guards: the repository's own commands.** `.designs/house.md`, the file of the house's rules, names them in a
+block named `guards`, a list in JSON:
+
+    ```guards
+    [{"name": "figures", "run": "python3 tools/scan.py {page} {sources}", "protects": "no customer figure on a page"}]
+    ```
+
+`check --publish` runs `check --full` and then each guard on the `page.html` just checked. Where all pass, it writes
+`made/publish.json`: the SHA-256 of the page and each guard's result. It removes an old one first. The engine builds a
+file and uploads nothing, so it cannot stop an upload: publish only a page whose hash is in that file
+(`shasum -a 256 page.html`). `build` and plain `check` name the guards they did not run. With no block,
+`check --publish` warns and certifies the page on the engine's checks alone.
+
+A guard runs from the repository's folder, with no shell: the line is split into words, quotes hold spaces, and a
+pipe, `&&` or a redirect is an error. `{page}`, `{sources}` (one argument for each text file of the design, never a
+font or `made/`) and `{design}` each stand as a whole argument. Each command is printed before it runs. A non-zero
+exit, a missing program, no answer in 60 seconds or a `page.html` changed since the check fails. Where a program
+reports "nothing found" with another status, say so with `"passes_on": 1`; then every other status fails. **Guards
+are programs, with all the rights of whoever runs `check --publish`: run it only in a repository you trust.**
+
+**Decimals.** A guard that scans for numbers can match a coordinate of the drawing by chance. A block named
+`decimals` in `house.md` holds a whole number from 1 to 4:
+
+    ```decimals
+    2
+    ```
+
+Every coordinate of the drawing made from `scene.json` is then printed with that many places, the last never 0 (a 0
+becomes 1, an error of 0.01 at two places), so none has the form of a figure quoted to fewer places. Lengths, such as
+widths and radii, stay as they are. Without the block the drawing is as before.
 
 `moved` keeps old addresses working: `"moved": {"old-address": "stop", "older": "stop/point"}`. A page opened at
 `#old-address`, with or without a reading, goes to the new one. A target may name a reading (`"scan/stop"`), which

@@ -23,11 +23,12 @@ function patternProblem({ pattern, case: exact }) {
 
 function banProblem(entry) {
   if (typeof entry === 'string') return null;
-  const shaped = only(entry, ['pattern', 'case', 'why', 'except']) && filled(entry.pattern)
+  const shaped = only(entry, ['pattern', 'case', 'why', 'catches', 'except']) && filled(entry.pattern)
+    && (entry.catches === undefined || filled(entry.catches))
     && ['undefined', 'boolean'].includes(typeof entry.case) && (entry.why === undefined || filled(entry.why))
     && exceptions(entry.except, ['at', 'text', 'why']);
   if (!shaped) {
-    return `'ban' takes words and {"pattern", "case"?, "why"?, "except"?: [{"at", "text", "why"}]}, not ${JSON.stringify(entry)}`;
+    return `'ban' takes words and {"pattern", "case"?, "why"?, "catches"?, "except"?: [{"at", "text", "why"}]}, not ${JSON.stringify(entry)}`;
   }
   return patternProblem(entry);
 }
@@ -81,7 +82,7 @@ const covers = (except, at) => except.at === at || at.startsWith(`${except.at}/`
 
 /** Failures of the patterns over `strings`, each {text, where, at}. */
 export function patternFailures(rules, strings) {
-  return rules.filter((rule) => typeof rule !== 'string').flatMap(({ pattern, case: exact, why, except = [] }) => {
+  return rules.filter((rule) => typeof rule !== 'string').flatMap(({ pattern, case: exact, why, catches, except = [] }) => {
     const { found, stuck } = search(pattern, flags(exact), strings.map((string) => string.text));
     if (!found) {
       const { where, text } = strings[stuck];
@@ -102,7 +103,9 @@ export function patternFailures(rules, strings) {
       .map(([, match]) => `${where}: '${match}' in "${text}"${reason}`));
     const stale = except.filter((entry) => !used.has(entry))
       .map((entry) => `design.json: the exception at '${entry.at}' for "${entry.text}" excuses nothing of '${pattern}': correct its 'at' or 'text', or remove it`);
-    return [...new Set(failures), ...stale];
+    const missed = catches !== undefined && !search(pattern, flags(exact), [catches]).found?.[0].length
+      ? [`design.json: the pattern '${pattern}' does not catch its example "${catches}"`] : [];
+    return [...new Set(failures), ...stale, ...missed];
   });
 }
 

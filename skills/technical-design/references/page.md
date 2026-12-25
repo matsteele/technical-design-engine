@@ -98,9 +98,7 @@ design adds, and the rules it keeps, each with its reason.
 - Name the real thing: the service and the path, not "the acquisition component".
 - One word per thing, and one thing per word, in the text and on the drawing. Put each replaced
   word under `ban` in `design.json`, so `check` finds it, inside a link or a phrase that names a part too. `ban` also takes patterns,
-  and `fail` makes named warnings fail, each with excused exceptions (the engine's README). Use these before writing
-  a `checks` module. A section's name must not also name a
-  part.
+  and `fail` makes named warnings fail, each with excused exceptions (the engine's README). A section's name must not also name a part.
 - A term is explained where it first appears, in the system's own words.
 - Every record, log or hand-off a point names says where it lives and what writes it.
 - A number that will be quoted carries its label in the same sentence: what it measures, on
@@ -171,10 +169,12 @@ gets its own explorable estimate early.
 `init` writes a sample, and the engine's README shows every file.
 
 - **`design.json`** names the text and the drawing. Optional: `opens`, `ban` (words the page may
-  not use), `names` (capitals that need no glossary entry), `moved` and `font` (a WOFF2 file of the
+  not use; give a pattern an example it `catches`), `names` (capitals that need no glossary entry, and none that has one), `moved` and `font` (a WOFF2 file of the
   design's own, 400 KB in all).
-- **`checks`** in `design.json` names modules of the design's own that `check` runs, for a rule the engine does not
-  know. They are programs: run `check` only on a design you trust. The engine's README gives their shape.
+- **`must_keep`** in `design.json` names sections and questions that must go on existing unless `moved` names them,
+  and **`require`** the fields that may not be empty, with exceptions and their reasons. The engine's README shows both.
+- **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). `check --publish` runs
+  them on the checked page and writes `made/publish.json`. The engine's README gives the block.
 - **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,
   each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
