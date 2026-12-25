@@ -39,6 +39,7 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- A `person` part of the turning view may say `"figures": 2` (1 to 3).
 - In the turning view a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
   `screen`, `person`, `team`, `judge` or `connector`. A part among the people that has a shape may carry a mark.
   In the turning view a line ends on the foot of a round shape, and the people are one size on the screen.

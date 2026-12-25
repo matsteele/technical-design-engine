@@ -84,9 +84,10 @@ function makeNode(context, item, minWidth, shape, y0, y1) {
     view: context.scene.views.find((view) => view.of === item.id),
     // The turning view alone draws shapes.
     form: context.turned ? item.shape : undefined,
+    figures: item.figures,
     file: context.turned && item.file
       ? { count: item.file.versions, mark: item.file.mark && context.scene.marks[item.file.mark] } : undefined,
-    x0: 0, x1: Math.max(minWidth, (context.turned && SHAPE_WIDE[item.shape]) || 0, Math.max(...lines.map((line) => width(line))) + 22),
+    x0: 0, x1: Math.max(minWidth, (context.turned && (SHAPE_WIDE[item.shape] ?? 96 + 22 * ((item.figures ?? 1) - 1))) || 0, Math.max(...lines.map((line) => width(line))) + 22),
     y0: flat ? 0 : y0, y1: flat ? 0 : y1,
   };
   context.nodes.set(item.id, node);

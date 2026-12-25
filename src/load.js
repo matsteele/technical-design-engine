@@ -8,7 +8,8 @@ import { loadViews } from './viewmodel.js';
 export const PLACES = ['base', 'built', 'own', 'behind', 'front'];
 const KEYS = {
   scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout'],
-  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'motion', 'shape', 'file'],
+  part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'motion', 'shape', 'file',
+    'figures'],
   flow: ['from', 'to', 'verb'],
   process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens'],
 };
@@ -76,7 +77,10 @@ function checkMark(part, marks) {
 }
 
 function checkShape(part, marks) {
-  const { id, shape, file } = part;
+  const { id, shape, file, figures } = part;
+  if (figures !== undefined && (shape !== 'person' || ![1, 2, 3].includes(figures))) {
+    die(`'figures' on '${id}' is 1, 2 or 3, and only for the shape 'person'`);
+  }
   if (shape !== undefined && !SHAPES.includes(shape)) die(`'${id}' has the shape '${shape}', which is none of ${SHAPES.join(', ')}`);
   if (file === undefined) return;
   checkKeys(file, ['versions', 'mark'], `'file' on '${id}'`);
