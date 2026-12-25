@@ -13,6 +13,7 @@ const ARROW_IN = 6;
 const HEAD = 6;
 const PALE = 0.45; // the mark of an unnamed sheet that is not lit
 const BESIDE_START = 20; // a stack beside its part begins this far up it
+const NAMED_AT = 0.7; // how far back along a side a name is tied: level with the middle of its sheet
 
 const line = (name, points) => `<polyline class="${name}" points="${pointList(points)}"/>`;
 const face = (name, points) => `<polygon class="${name}" points="${pointList(points)}"/>`;
@@ -69,7 +70,8 @@ function label(slab, state, { project, columns, any, signs }) {
   if (!slab.item.name) return { svg: '', rect: null };
   const { z, t } = slab[state];
   const left = slab.side === 'left';
-  const [ax, ay] = project(left ? slab.x0 : slab.x1, left ? slab.y0 : slab.y1, z + t / 2);
+  const back = slab.y0 + (left ? 1 - NAMED_AT : NAMED_AT) * (slab.y1 - slab.y0);
+  const [ax, ay] = project(left ? slab.x0 : slab.x1, back, z + t / 2);
   const x = left ? columns.left : columns.right;
   const { size, cls, bold } = nameSize(slab, any);
   const sign = signs && slab.item.state === 'in-progress';

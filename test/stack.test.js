@@ -176,3 +176,22 @@ test('a text may light a link, and six is the most', () => {
   assert.throws(() => load(LINKS([{ from: 'today', leaves: 'up' }])), /left or right/);
   assert.throws(() => load(LINKS([{ through: ['today'], fan: 2 }])), /unknown key 'fan'/);
 });
+
+test('a name stands level with the middle of its sheet, not above it', () => {
+  const svg = pictures('jobs', []).open.svg;
+  const top = svg.match(/<polygon class="top" points="([^"]+)"/)[1].split(' ').map((p) => Number(p.split(',')[1]));
+  const front = svg.match(/<polygon class="front" points="([^"]+)"/)[1].split(' ').map((p) => Number(p.split(',')[1]));
+  const name = Number(svg.match(/<text[^>]* y="([\d.-]+)"/)[1]);
+  assert.ok(name > Math.min(...top) + 8 && name < Math.max(...front), `${name} in ${Math.min(...top)} to ${Math.max(...front)}`);
+});
+
+test('five steps fit the height of a view, over a box and over a process', () => {
+  for (const of of ['workshop', 'fix']) {
+    const scene = opened();
+    scene.views = [{ id: 'five', of, form: 'steps', items: [0, 1, 2, 3, 4].map((i) => ({ id: `s${i}`, name: `Step ${i}` })) }];
+    const faults = [];
+    const svg = renderScene(loadScene(scene, [], marks), { look: TURNING, faults });
+    assert.deepEqual(faults, []);
+    assert.ok(Number(svg.match(/id="open-five"[^>]*data-box="[\d.-]+ [\d.-]+ \d+ (\d+)"/)[1]) <= 420);
+  }
+});
