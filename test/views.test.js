@@ -68,7 +68,6 @@ const WRONG = [
   ['a dot in an id', (v) => { v[0].items[0].id = 'a.b'; }, /needs an id of letters/],
   ['a repeated item', (v) => { v[0].items[1].id = 'today'; }, /repeats/],
   ['keeps below a half', (v) => { v[1].items[1].keeps = 0.2; }, /from 0\.5 to 1/],
-  ['keeps on layers', (v) => { v[0].items[1].keeps = 0.8; }, /are for steps/],
   ['a back to nothing', (v) => { v[1].back = ['test', 'nothing']; }, /back names two of its items/],
   ['beside first', (v) => { v[1].items[0].beside = true; }, /none before it/],
   ['a mark there is not', (v) => { v[1].items[0].mark = 'nothing'; }, /which there is not/],

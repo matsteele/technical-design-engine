@@ -22,7 +22,13 @@ const share = ([start, length], p) => clamp((p - start) / length);
 const cubic = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
 const soft = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
 const NUMBER = /-?\d+(?:\.\d+)?/g;
-const LATE = "text,.leader,.tie,.dot";
+
+/* What a number follows: the camera, or inside an opened view its sheets coming apart, or its names */
+function trackOf(element, name) {
+  if (!element.closest("g[data-made]") || element.matches("g[data-made]")) return "camera";
+  return name === "opacity" && element.matches('.label, [data-key$=":arrows"], [data-key$=":tie"]') ? "names" : "sheets";
+}
+const tracks = p => ({camera: cubic(clamp(p / MOVE.camera)), sheets: cubic(share(MOVE.sheets, p)), names: share(MOVE.names, p)});
 
 const atOnce = () => still.matches || new URLSearchParams(location.search).get("motion") === "off";
 let clock = null;                                               // what the stage is doing
@@ -31,13 +37,13 @@ let clock = null;                                               // what the stag
 function movingNumbers(svg) {
   return $$("*", svg).flatMap(element => [...element.attributes].filter(a => a.name.startsWith("data-s-")).map(a => {
     const name = a.name.slice(7), closed = element.getAttribute(name) || "";
-    return {element, name, text: closed.split(NUMBER), from: (closed.match(NUMBER) || []).map(Number),
+    return {element, name, track: trackOf(element, name), text: closed.split(NUMBER), from: (closed.match(NUMBER) || []).map(Number),
       to: (a.value.match(NUMBER) || []).map(Number), places: name === "transform" ? 4 : 2};
   }));
 }
-function putNumbers({numbers}, e) {
-  for (const {element, name, text, from, to, places} of numbers) {
-    const value = from.map((v, i) => text[i] + +(v + (to[i] - v) * e).toFixed(places)).join("");
+function putNumbers({numbers}, at) {
+  for (const {element, name, track, text, from, to, places} of numbers) {
+    const value = from.map((v, i) => text[i] + +(v + (to[i] - v) * at[track]).toFixed(places)).join("");
     element.setAttribute(name, value + text[from.length]);
   }
 }
@@ -126,13 +132,17 @@ function endFades(state) {
   state.fades = [];
 }
 
-/* The drawing at its position on the timeline */
+/* The part that an opened view stands in place of, where it does */
+const partOf = (svg, view) => view.hasAttribute("data-apart") && $(`g[id$="part-${view.dataset.part}"]`, svg);
+
+/* The drawing at its position on the timeline. A view takes its part's place once its sheets start to move. */
 function draw(state) {
-  putNumbers(state, cubic(clamp(state.p / MOVE.camera)));
-  const open = state.p >= END;
+  putNumbers(state, tracks(state.p));
+  const on = state.p >= MOVE.sheets[0];
   for (const view of views(state.svg)) {
-    view.style.opacity = open ? "" : share(MOVE.sheets, state.p);
-    $$(LATE, view).forEach(e => e.style.opacity = open ? "" : share(MOVE.names, state.p));
+    view.style.opacity = on ? "" : "0";
+    const part = partOf(state.svg, view);
+    if (part) part.style.visibility = on ? "hidden" : "";
   }
 }
 
@@ -145,9 +155,17 @@ function frameAt(state, now) {
   return t >= 1;
 }
 
-function finish(state) {
-  for (const view of state.leaving) view.style.display = "none";
+function dropLeaving(state) {
+  for (const view of state.leaving) {
+    view.style.display = "none";
+    const part = partOf(state.svg, view);
+    if (part && !views(state.svg).some(other => other.dataset.part === view.dataset.part)) part.style.visibility = "";
+  }
   state.leaving = [];
+}
+
+function finish(state) {
+  dropLeaving(state);
   state.queue.forEach(({element, name}) => element.classList.add(name));
   state.queue = [];
   endFades(state);
@@ -164,10 +182,7 @@ function tick(now) {
     const up = state.target > state.p;
     state.p = up ? Math.min(state.target, state.p + dt) : Math.max(state.target, state.p - dt * MOVE.leave);
     if (state.turned) draw(state);
-    if (state.leaving.length && state.p <= MOVE.sheets[0]) {
-      state.leaving.forEach(view => view.style.display = "none");
-      state.leaving = [];
-    }
+    if (state.leaving.length && state.p <= MOVE.sheets[0]) dropLeaving(state);
     const due = state.queue.filter(item => item.at <= now);
     due.forEach(({element, name}) => element.classList.add(name));
     state.queue = state.queue.filter(item => item.at > now);
@@ -203,7 +218,7 @@ function move(svg, stop, jump = false) {
   // Measured as it will end: the end's numbers, the frame and the names it cuts, then back to where it is.
   const opening = state.turned && opensMade(source, stop);
   boxesFor(state, opening);
-  putNumbers(state, opening ? 1 : 0);
+  putNumbers(state, tracks(opening ? END : 0));
   const to = viewBox(stop, svg);
   cropNames(svg, stop, to, home);
   setTurning(state, turningAt(svg, stop));
@@ -226,7 +241,7 @@ function move(svg, stop, jump = false) {
       draw(state);
       drawFades(state, 0);
     } else {
-      putNumbers(state, 0);
+      putNumbers(state, tracks(0));
     }
     queueLit(state, stop, lit, now);
     frameAt(state, now);

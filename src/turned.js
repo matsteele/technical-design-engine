@@ -1,6 +1,8 @@
 // The turning view: a design with "look": "perspective", as a building seen in perspective from one place.
+import { f1 } from './fmt.js';
 import { escape } from './kit.js';
 import { levelNames } from './levels.js';
+import { colouredState } from './opened.js';
 import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
 import { artStyle } from './kit.js';
@@ -24,20 +26,39 @@ export function renderTurned(scene, options, warnings) {
   warnings.push(...found.warnings, ...words.warnings);
   const pictureAt = (s) => paint(found, s, words.at(paint(found, s).model));
   // An opened view is drawn settled, at today's size, on the place its part has in the picture at strength `s`.
-  const viewsAt = (s) => {
-    const { context, camera } = found;
+  const viewsAt = (s, state) => {
+    const { context } = found;
     const projectFor = (node) => {
-      const middle = [(node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1];
-      const [there, settled] = [s, 0].map((value) => camera.at(...middle, value));
-      return (x, y, z = 0) => camera.at(x, y, z, 0).map((value, i) => value + there[i] - settled[i]);
+      const [x, y] = offsetOf(found.camera, node, s);
+      return (px, py, pz = 0) => found.camera.at(px, py, pz, 0).map((value, i) => value + [x, y][i]);
     };
-    return drawViews(scene, context.nodes, pictureAt(s), { asked, faults, flat: false, projectFor });
+    return drawViews(scene, context.nodes, pictureAt(s), {
+      asked, faults: state === 'shut' ? [] : faults, flat: false, projectFor, state, signs: !colouredState(options.theme), turned: true,
+    });
   };
-  if (strength !== undefined) return turnedSvg(scene, found, { s: strength, picture: pictureAt(strength), views: viewsAt(strength), levels });
-  // A view is only ever seen at a stop that opens it, so it stands where its part ends up, in both drawings.
-  const views = viewsAt(0);
-  const [closed, settled] = [1, 0].map((s) => turnedSvg(scene, found, { s, picture: pictureAt(s), views, levels }));
+  if (strength !== undefined) {
+    return turnedSvg(scene, found, { s: strength, picture: pictureAt(strength), views: viewsAt(strength), levels });
+  }
+  // A view stands where its part ends up, in both drawings: shut in the closed one, carried there as the part moves.
+  const [closed, settled] = [1, 0].map((s) => turnedSvg(scene, found, {
+    s, picture: pictureAt(s), views: carried(found, viewsAt(0, s ? 'shut' : 'open'), s), levels,
+  }));
   return carry(closed, settled);
+}
+
+/** How far a part stands from where it settles, on the screen, at strength `s`. */
+function offsetOf(camera, node, s) {
+  const middle = [(node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1];
+  const [there, settled] = [s, 0].map((value) => camera.at(...middle, value));
+  return there.map((value, i) => value - settled[i]);
+}
+
+/** The views, each moved as far as its part stands from where it settles at strength `s`. */
+function carried({ camera, context }, views, s) {
+  return views.map((view) => {
+    const [x, y] = offsetOf(camera, context.nodes.get(/data-part="([^"]*)"/.exec(view)[1]), s);
+    return view.replace(' class="view"', ` class="view" transform="translate(${f1(x)} ${f1(y)})"`);
+  });
 }
 
 /** One drawing of the stage `found`: its picture at one strength, under its opened views. */

@@ -21,7 +21,12 @@ const settledOf = (svg) => {
   return root;
 };
 const attributes = (root) => [...elements(root)].filter((node) => node.name !== 'svg' && node.name !== 'style')
-  .map((node) => [node.name, Object.fromEntries(node.attrs)]);
+  .map((node) => [node.name, Object.fromEntries([...node.attrs]
+    .filter(([name]) => !(name === 'transform' && node.attrs.has('data-made'))))]);
+const unsettled = (list) => list.map(([tag, attrs]) => [tag, Object.fromEntries(Object.entries(attrs)
+  .filter(([name]) => !name.startsWith('data-s-') && name !== 'data-box0'))]);
+/** The elements before the first opened view: the building, which every stop shows. */
+const building = (list) => list.slice(0, list.findIndex(([, attrs]) => attrs['data-made']) >>> 0);
 
 test('only what differs is carried, and the box as data-box0', () => {
   const closed = '<svg viewBox="0 0 1 1"><g data-box="1 2"><line x1="1" y1="2"/></g></svg>';
@@ -34,15 +39,17 @@ test('only what differs is carried, and the box as data-box0', () => {
 for (const name of ['sample', 'opened', 'row6']) {
   test(`the drawing of '${name}' is the closed one, and ends at the settled one`, () => {
     const both = drawn(name);
-    const [closed, settled] = [1, 0].map((strength) => parse(drawn(name, { strength })));
-    const without = attributes(parse(both)).map(([tag, attrs]) => [tag, Object.fromEntries(Object.entries(attrs)
-      .filter(([key]) => !key.startsWith('data-s-') && key !== 'data-box0'))]);
-    // A view stands where its part ends up, so it is the same in both.
-    const outside = (list) => list.filter(([, attrs]) => !attrs['data-made']);
-    assert.equal(without.length, attributes(closed).length);
-    assert.deepEqual(outside(without).filter(([tag]) => tag === 'g'), outside(attributes(closed)).filter(([tag]) => tag === 'g'));
-    const ended = attributes(settledOf(both));
-    assert.deepEqual(ended.filter(([tag]) => tag === 'polygon'), attributes(settled).filter(([tag]) => tag === 'polygon')
-      .slice(0, ended.length));
+    const [closed, settled] = [1, 0].map((strength) => attributes(parse(drawn(name, { strength }))));
+    const whole = attributes(parse(both));
+    assert.equal(whole.length, closed.length);
+    assert.deepEqual(building(unsettled(whole)), building(closed));
+    assert.deepEqual(attributes(settledOf(both)), settled);
   });
 }
+
+test('a view is shut in the closed drawing, where its part stands, and open where it ends', () => {
+  const both = drawn('opened');
+  const view = both.slice(both.indexOf('<g id="open-jobs"'));
+  assert.match(view, /^<g[^>]* transform="translate\(-?[\d.]+ -?[\d.]+\)"[^>]* data-s-transform="translate\(0(\.0)? 0(\.0)?\)"/);
+  assert.match(view, /<g class="label" opacity="0" data-s-opacity="1">/);
+});

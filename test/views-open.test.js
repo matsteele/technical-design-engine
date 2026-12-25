@@ -50,13 +50,13 @@ test('views fails on each other limit', () => {
   assert.match(failsViews(lit(['strip', 'sort', 'fit', 'test'])), new RegExp(VIEWS.lit));
   assert.match(failsViews((scene) => { scene.views[1].items[0].name = 'x'.repeat(29); }), new RegExp(VIEWS.name));
   assert.match(failsViews((scene) => { scene.views[1].items[1].beside = true; }), new RegExp(VIEWS.pairs));
-  const five = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, mark: 'tick' }));
-  assert.match(failsViews((scene) => { scene.views[0].items[0].inside = five; }), new RegExp(VIEWS.sheets));
+  const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, mark: 'tick' }));
+  assert.match(failsViews((scene) => { scene.views[0].items[0].inside = six; }), new RegExp(VIEWS.sheets));
   const wide = 'Wwwwwwwwwwwwwwwwwwwwwwwwwwww';
   assert.match(failsViews((scene) => { scene.views[0].items[1].name = wide; }), new RegExp(VIEWS.wide));
   const tall = (scene) => {
-    scene.views[0].items[0].inside = five.slice(0, 4);
-    scene.views[0].items[1].inside = five.slice(0, 4).map(({ id, mark }) => ({ id: `${id}2`, mark }));
+    scene.views[0].items[0].inside = six.slice(0, 4);
+    scene.views[0].items[1].inside = six.slice(0, 4).map(({ id, mark }) => ({ id: `${id}2`, mark }));
   };
   assert.match(failsViews((scene, sections) => { tall(scene); sections[3].picture.lit = ['jobs.today', 'jobs.regular']; }),
     new RegExp(VIEWS.high));

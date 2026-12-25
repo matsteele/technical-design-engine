@@ -782,14 +782,15 @@ function drawParts(context, shown, drawing, every) {
 }
 
 /** The made views of the parts on show, each clear of the parts its stops light. */
-export function drawViews(scene, nodes, { shapes, labels }, { asked, faults, flat, projectFor }) {
+export function drawViews(scene, nodes, { shapes, labels }, { asked, faults, flat, projectFor, state, signs, turned }) {
   return scene.views.filter((view) => shapes.has(view.of)).map((view) => {
     const { lit: sets = [], parts = [] } = asked[view.id] ?? {};
     const avoid = parts.filter((id) => id !== view.of && shapes.has(id)).map((id) => [id, shapes.get(id)]);
     const node = nodes.get(view.of);
     const shape = node.shape === 'proc' ? corners(labels.get(view.of)) : shapes.get(view.of); // a bar's ends may be cut
     return drawView(view, node, {
-      sets, avoid, faults, flat, marks: scene.marks, shape, at: scene.layout?.[view.id]?.at, ...(projectFor && { project: projectFor(node) }),
+      sets, avoid, faults, flat, state, signs, turned, marks: scene.marks, shape, at: scene.layout?.[view.id]?.at,
+      gap: scene.layout?.[view.id]?.gap, ...(projectFor && { project: projectFor(node) }),
     });
   });
 }
@@ -855,7 +856,7 @@ export function keyed(scene, shown, shapes, flat) {
   const drawnViews = scene.views.filter((view) => shapes.has(view.of));
   const sheets = drawnViews.flatMap((view) => view.items.flatMap((item) => [item, ...(item.inside ?? [])]));
   const drawnParts = scene.parts.filter((part) => shown.some((node) => node.id === part.id)); // these name their mark
-  const used = [...drawnParts, ...sheets].map((each) => each.mark).filter(Boolean).flatMap((name) => name.split('+'));
+  const used = [...drawnParts, ...sheets].flatMap((each) => [each.mark, each.lit_mark]).filter(Boolean).flatMap((name) => name.split('+'));
   const marks = flat ? [] : [...new Set(used)]
     .map((name) => [name, scene.marks[name]]);
   return { states: new Set([...shown, ...sheets].map((each) => each.state)), marks };

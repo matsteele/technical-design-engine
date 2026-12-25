@@ -65,9 +65,7 @@ body.scroll #stage svg{height:100%}
 body.scroll .still{display:none}
 @media (prefers-reduced-motion:no-preference){#stage svg:not(.perspective) [data-open]{animation:appear .6s ease}}
 /* in the turning view the clock times an opened view */
-#stage .drawing.perspective g[data-made] text{transition:none}
-/* what a stop leaves out fades as the clock runs */
-@media (prefers-reduced-motion:no-preference){#stage .drawing.perspective g:is([data-part],[data-from]):not([data-made]){transition:opacity .6s}}
+#stage .drawing.perspective g[data-made],#stage .drawing.perspective g[data-made] text{transition:none}
 @keyframes appear{from{opacity:0}}
 </style>
 <!-- FILL: theme -->
@@ -160,7 +158,7 @@ function light(svg, stop) {
     const on = open.includes(g.dataset.open);
     g.style.display = on ? "" : "none";
     if (on && g.dataset.made) showSet(g, stop);
-    else if (on) covered.push(g.dataset.part);
+    if (on && (!g.dataset.made || "apart" in g.dataset)) covered.push(g.dataset.part);
   });
   $$('g[id*="part-"]', svg).forEach(g => {
     g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.part));
@@ -172,6 +170,15 @@ function light(svg, stop) {
     const {from, to} = way.parentElement.dataset;
     way.classList.toggle("on", [from, ...to.split(" ")].every(id => (stop.lit || []).includes(id)));
   });
+  rest(svg, stop);
+}
+/* The surroundings fade by what the stop shows (the rule is restOf in src/opened.js). Only the perspective styles it. */
+function rest(svg, stop) {
+  const made = (stop.open || []).map(name => $(`g[data-open="${name}"][data-made]`, svg)).filter(Boolean);
+  const parts = made.map(view => view.dataset.part), whole = !stop.view || stop.view === "all" || !stop.view.length;
+  const state = made.length ? "open" : whole ? "" : $("[data-from] > path.way.on", svg) ? "path" : (stop.lit || []).length ? "subject" : "";
+  state ? svg.setAttribute("data-rest", state) : svg.removeAttribute("data-rest");
+  $$('g[id*="part-"]', svg).forEach(g => g.classList.toggle("stays", parts.includes(g.dataset.part)));
 }
 /* A still keeps only the made views it opens, each with the one set it shows */
 function trim(svg) {
@@ -460,7 +467,7 @@ const shows = (svg, g) => g.dataset.item ? onShow(svg, g)
 $$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
   const parts = (e.dataset.part || e.dataset.about).split(" "), beside = e.closest("section");
   const groups = () => $$("figure.still svg", beside).concat($$("svg", stage)).flatMap(svg =>
-    parts.flatMap(part => $$(`g[data-part="${part}"]:not([data-open]), g[data-item="${part}"]`, svg)).filter(g => shows(svg, g)));
+    parts.flatMap(part => $$(`g[data-part="${part}"]:not([data-open]), g[data-item="${part}"], g[data-key="${part}"]`, svg)).filter(g => shows(svg, g)));
   const clear = () => $$("g.lit-hover").forEach(g => g.classList.remove("lit-hover"));
   const stress = () => { clear(); groups().forEach(g => g.classList.add("lit-hover")); };
   if (!readings && !groups().length) return;       // nothing to point at from here

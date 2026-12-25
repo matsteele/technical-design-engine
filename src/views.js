@@ -5,8 +5,9 @@ import {
   PARALLEL, drawMark, escape, frontFace, pointList, topFace,
 } from './kit.js';
 import { bounds, corners, hits, width } from './lines.js';
-import { LIMITS, VIEWS } from './viewcheck.js';
+import { LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
+import { stackPictures } from './drawn-stack.js';
 
 const NAME_GAP = 16; // from the widest sheet to the column of names
 const BACK_OUT = 14; // the return arrow, outside the left edge
@@ -55,16 +56,16 @@ function sheetShape({ x0, x1, y0, y1, z }, project) {
 const nameSize = (sheet, any) => (any && !sheet.lit ? DIM_SIZE : LIT_SIZE);
 
 /** The name of a sheet, in the column on its side, level with the middle of the sheet. */
-function sheetName(sheet, any, columns, project) {
+function sheetName(sheet, any, columns, project, signs) {
   if (!sheet.item.name) return { svg: '', points: [] };
   const size = nameSize(sheet, any);
   const y = project(0, (sheet.y0 + sheet.y1) / 2, sheet.z + THICK / 2)[1];
   const left = sheet.side === 'left';
   const x = left ? columns.left : columns.right;
-  const wide = width(sheet.item.name, size, size === LIT_SIZE) + (sheet.item.state === 'in-progress' ? 14 : 0);
+  const wide = width(sheet.item.name, size, size === LIT_SIZE) + (signs && sheet.item.state === 'in-progress' ? 14 : 0);
   const from = left ? x - wide : x;
   const classes = [left ? 'left' : '', size === DIM_SIZE ? FAINT : ''].filter(Boolean).join(' ');
-  const circle = sheet.item.state === 'in-progress'
+  const circle = signs && sheet.item.state === 'in-progress'
     ? `<circle class="mark" cx="${f1(left ? from + 5 : x + 5)}" cy="${f1(y)}" r="4.5"/>` : '';
   const textX = !left && circle ? x + 14 : x;
   return {
@@ -152,13 +153,13 @@ function tiesToPart(part, lowest, side, project) {
 }
 
 /** One lit set: its sheets with their marks and names, the arrows and the ties. */
-function tiltedSet(view, anchor, lit, marks, { part, side, project }) {
+function tiltedSet(view, anchor, lit, marks, { part, side, project, signs = true }) {
   const sheets = stackSheets(view, anchor, lit);
   const columns = columnsOf(view, sheets, project);
   const points = [];
   const items = sheets.map((sheet) => {
     const shape = sheetShape(sheet, project);
-    const name = sheetName(sheet, lit.length > 0, columns, project);
+    const name = sheetName(sheet, lit.length > 0, columns, project, signs);
     const top = topFace({ ...sheet, z: sheet.z + THICK }, project);
     const mark = sheet.open && sheet.item.mark ? drawMark(top, marks[sheet.item.mark]) : '';
     points.push(...shape.points, ...name.points);
@@ -203,10 +204,10 @@ function flatSet(view, anchor, lit) {
 }
 
 /** The sets of a view from one anchor, and the box of their sheets and names on the screen. */
-function drawSets(view, anchor, { sets, marks, flat, part, side, project }) {
+function drawSets(view, anchor, { sets, marks, flat, part, side, project, signs }) {
   const distinct = new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]));
   const drawn = [...distinct].map(([key, lit]) => ({
-    key, ...(flat ? flatSet(view, anchor, lit) : tiltedSet(view, anchor, lit, marks, { part, side, project })),
+    key, ...(flat ? flatSet(view, anchor, lit) : tiltedSet(view, anchor, lit, marks, { part, side, project, signs })),
   }));
   return { drawn, box: bounds(drawn.flatMap((set) => set.points)) };
 }
@@ -241,11 +242,54 @@ function findPlace(view, part, options) {
   return tried[0];
 }
 
+/** Where the name of a plate or a base is, along the row: what comes apart stands over it. */
+function nameAtOf(node) {
+  if (node.shape === 'proc') return { ...node, nameAt: node.nameX ?? (node.x0 + node.x1) / 2 };
+  if (node.shape !== 'slab') return node;
+  return { ...node, nameAt: node.x0 + (node.nameShift ?? 12) + width(node.name) / 2 };
+}
+
+/** The open stack at one place, one set for each lit set. */
+function stackAt(view, part, side, options, names) {
+  const sets = new Map([[], ...options.sets].map((lit) => [[...lit].sort().join(' '), lit]));
+  // Where it stands is settled by the open picture, whichever of the two is drawn.
+  const at = (shift) => [...sets].map(([key, lit]) => {
+    const pictures = stackPictures(view, part, lit, { ...options, side, shift, names });
+    return { key, points: pictures.open.points, svg: pictures[options.state ?? 'open'].svg };
+  });
+  let drawn = at(0);
+  if (side !== 'above') {
+    const [left, , right] = bounds(drawn.flatMap((set) => set.points));
+    const [from, , to] = bounds(options.shape);
+    drawn = at(side === 'right' ? to + BESIDE - left : from - BESIDE - right);
+  }
+  return { drawn, box: bounds(drawn.flatMap((set) => set.points)) };
+}
+
+/** As findPlace, for a stack: in place or over the part with names right, then left, then beside the part. */
+function findStack(view, part, options) {
+  const beside = part.shape === 'proc' ? [] : [['right'], ['left', 'left']];
+  const places = options.at ? [[options.at, options.at === 'left' ? 'left' : undefined]]
+    : [['above'], ['above', 'left'], ...beside];
+  const tried = [];
+  for (const [side, names] of places) {
+    const found = stackAt(view, part, side === 'above' ? 'above' : side, options, names);
+    const covered = options.avoid.find(([, shape]) => hits(found.box, shape));
+    if (!covered) return found;
+    tried.push({ ...found, covered: covered[0] });
+  }
+  const names = [...new Set(tried.map((t) => `'${t.covered}'`))].join(', ');
+  const sides = [...new Set(places.map(([side]) => side))].join(' and ');
+  options.faults.push(`view '${view.id}' ${VIEWS.noPlace}: ${sides} of '${view.of}' it would cover ${names}`);
+  return tried[0];
+}
+
 /** Height over the sheets and names; width over what a narrow window frames, the part among them. */
-function sizeFaults(view, drawn, [left, , right], faults) {
+function sizeFaults(view, drawn, [left, , right], faults, turned) {
+  const most = { ...LIMITS, ...(turned && TURNED_LIMITS) };
   const boxes = drawn.map((set) => bounds(set.points));
-  if (boxes.some(([, y0, , y1]) => y1 - y0 > LIMITS.high)) faults.push(`view '${view.id}' ${VIEWS.high}`);
-  if (right - left > LIMITS.wide) faults.push(`view '${view.id}' ${VIEWS.wide}`);
+  if (boxes.some(([, y0, , y1]) => y1 - y0 > most.high)) faults.push(`view '${view.id}' ${VIEWS.high}`);
+  if (right - left > most.wide) faults.push(`view '${view.id}' ${VIEWS.wide}`);
 }
 
 /** The stretch of a process bar its sheets stand over: a set length, about the middle, where its name is. */
@@ -260,13 +304,17 @@ function overName(bar) {
  */
 export function drawView(view, node, given) {
   const options = { project: PARALLEL.project, ...given };
-  const part = node.shape === 'proc' ? overName(node) : node;
-  const { drawn, box } = findPlace(view, part, options);
+  const part = node.shape === 'proc' && !options.turned ? overName(node) : node;
+  const { drawn, box } = options.turned ? findStack(view, nameAtOf(node), options) : findPlace(view, part, options);
   const framed = bounds([...corners(box), ...options.shape]);
-  if (!options.flat) sizeFaults(view, drawn, framed, options.faults);
+  if (!options.flat) sizeFaults(view, drawn, framed, options.faults, options.turned);
   const [x0, y0, x1, y1] = framed;
   const ids = view.items.flatMap((item) => [item, ...(item.inside ?? [])].map((entry) => entry.id));
+  // Under the turning view a sheet inside an item is also named through it: `view.item.sheet`.
+  if (options.turned) ids.push(...view.items.flatMap((item) => (item.inside ?? []).map((sheet) => `${item.id}.${sheet.id}`)));
+  const apart = options.turned && view.part !== 'shut' && node.shape === 'box' && !options.at;
   return `<g id="open-${view.id}" class="view" style="display:none" data-part="${view.of}" data-made="${view.form}" `
+    + `${apart ? 'data-apart="" ' : ''}`
     + `data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
     + `${drawn.map((set) => `<g class="set" data-lit="${set.key}">${set.svg}</g>`).join('')}</g>`;
 }

@@ -166,6 +166,11 @@ decider approved after seeing it is kept unless they say otherwise.
 - `"look": "perspective"` (being built) draws the same scene as a building in perspective,
   names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
   It names no levels unless `design.json` says `"levels": true`.
+- Its opened views take `--sheet-top`, `--sheet-side`, `--mark` and `--state` from `theme.css`; with `--state` the
+  sheets carry no ring. The page fades what stands round a stop's subject by itself.
+- Its stacks: a box comes apart in place; `"part": "shut"` on a view keeps the part whole under thin sheets.
+  `keeps` narrows a sheet, `layout.VIEW.gap` with `why` sets the space between sheets. Light an inside sheet as
+  `view.item.sheet`; give an item `lit_mark` where its face changes while it is lit.
 - Under it a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`, `screen`,
   `person`, `team`, `judge` or `connector`. A group of people may carry a `mark`, its own object.
   `"file": {"versions": 3}` on a part is a small file in versions, shown at a stop that lights `part-id.file`.
