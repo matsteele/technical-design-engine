@@ -75,3 +75,14 @@ test('gates lift less where they would stand on a part', () => {
 test('the ends of a lit line and the part of a lit file are lit for what stays', () => {
   assert.deepEqual(crop.litParts({ lit: ['a>b', 'c.file', 'd'] }), ['a', 'b', 'c', 'd']);
 });
+
+test('a part that came apart is shown again where the next view of it stands over it', () => {
+  const move = readFileSync(new URL('../page/move.js', import.meta.url), 'utf8');
+  const source = /function dropLeaving[\s\S]*?\n}\n/.exec(move)[0];
+  const part = { style: { visibility: 'hidden' } };
+  const shut = { dataset: { part: 'p' }, hasAttribute: () => false, style: {} };
+  const apart = { dataset: { part: 'p' }, hasAttribute: () => true, style: {} };
+  const dropLeaving = new Function('views', 'partOf', `${source}return dropLeaving;`)(() => [shut], () => part);
+  dropLeaving({ svg: {}, leaving: [apart] });
+  assert.equal(part.style.visibility, '');
+});

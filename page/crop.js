@@ -294,7 +294,8 @@ function cropNames(svg, stop, frame, whole) {
   if (!svg.getBoundingClientRect().width) return;               // not on show: asked again when it is
   const seen = seenArea(svg, frame), shown = stopIds(svg, stop), closer = !holdsAll(frame, whole);
   for (const text of svg.querySelectorAll("text")) {
-    text.classList.toggle("cropped", closer && !aboutIds(text).some(id => shown.has(id)) && crosses(svg, text, seen));
+    const held = ownFrame(stop) && text.closest("[data-from]"); // a phone's own frame may hold one end of a line
+    text.classList.toggle("cropped", closer && (held || !aboutIds(text).some(id => shown.has(id))) && crosses(svg, text, seen));
   }
   clearAround(svg, stop, seen);
   liftAway(svg, stop);
