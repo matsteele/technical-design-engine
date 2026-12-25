@@ -41,16 +41,38 @@ const facts = `(() => {
 })()`;
 
 /** The point stands where it can be read: under the bar in Scan, just above the reading line in Scroll. */
-async function assertPoint(page, reading, where) {
+async function assertPoint(page, reading, where, address = DEEP) {
   const seen = await page.evaluate(facts), said = `${where}: ${JSON.stringify(seen)}`;
   assert.equal(seen.reading, reading, said);
-  assert.equal(seen.hash, DEEP, said);
+  assert.equal(seen.hash, address, said);
   if (reading === 'scan') assert.ok(seen.top >= seen.bar && seen.top <= seen.bar + 16, said);
   else {
     assert.ok(seen.top >= seen.covered && seen.top <= seen.line && seen.top >= seen.line - 16, said);
     assert.equal(seen.stop, 'parts', said);
   }
 }
+
+const pick = (mode) => `document.querySelector('[data-mode=${mode}]').click()`;
+
+test('a link keeps the reading the reader is in', { skip }, () => withChrome(async (newPage) => {
+  const inScan = shop(), inScroll = shop({ opens: 'scroll' });
+  for (const size of SIZES) {
+    let page = await opened(newPage, inScan, size);
+    await page.evaluate(pick('scroll'));
+    await rested(page);
+    await page.evaluate(follow);
+    await rested(page);
+    // in Scroll the address then names the reading, which is not the page's own
+    await assertPoint(page, 'scroll', `${size[0]}, opens in Scan, picked Scroll`, '#scroll/parts/deep');
+    await page.close();
+    page = await opened(newPage, inScroll, size, '#scan/overview');
+    await page.evaluate(follow);
+    await rested(page);
+    await assertPoint(page, 'scan', `${size[0]}, opens in Scroll, reading in Scan`);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  }
+}));
 
 test('the address of a point, loaded or clicked again, leaves the point in sight', { skip },
   () => withChrome(async (newPage) => {

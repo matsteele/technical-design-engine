@@ -306,11 +306,9 @@ new ResizeObserver(() => {
   cropNames(svg, current, box, home);
 }).observe(stage);
 $("#modes").hidden = !readings;
-let chosen = null;                                              // the reading the reader picked, in this visit
 $$("#modes button").forEach(b => b.onclick = () => {
-  chosen = b.dataset.mode;
-  setMode(chosen);
-  if (chosen === "scan" && location.hash) writeAddress(addressOf("scan", inView().id));
+  setMode(b.dataset.mode);
+  if (b.dataset.mode === "scan" && location.hash) writeAddress(addressOf("scan", inView().id));
 });
 addEventListener("scroll", follow, {passive: true});
 /* A made view may leave a lit part out in a narrow window, so the pictures are framed again when the width crosses over */
@@ -333,8 +331,8 @@ function writeAddress(address) {
   try { history.replaceState(history.state, "", address); } catch {}
 }
 /* An address that moved is rewritten to the new one, which is then followed. Where the address names no reading,
-   a page that opens in Scroll keeps to the reader's choice or Scroll; any other opens a section in Scan. */
-function fromHash() {
+   the page's first load opens in its own, and a link followed later (an event) keeps the reader's. */
+function fromHash(link) {
   const hash = decodeURIComponent(location.hash.slice(1));
   if (!hash) return false;
   const moved = JSON.parse($('meta[name="design-moved"]')?.content || "{}");
@@ -347,7 +345,8 @@ function fromHash() {
   }
   const known = inText(at);
   if (!known && !mode) return false;
-  const reading = mode || (opensIn === "scroll" ? chosen || "scroll" : "scan");
+  const readingNow = document.body.classList.contains("scroll") ? "scroll" : "scan";
+  const reading = mode || (link ? readingNow : opensIn);
   setMode(reading, known ? document.getElementById(at) : undefined);
   return true;
 }

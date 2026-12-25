@@ -14,13 +14,14 @@ Nothing to change in a design. `page.html` differs, so build again, and so does 
 - In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
 - A link or an address that leads to a point leaves it in sight: under the bar, and in Scroll just above the reading
   line.
+- A link followed while reading keeps the reading the reader is in. Only an address that names a reading, or the
+  first load, decides it.
 - A divider between text and drawing that the reader can drag, kept in their browser.
 - A click on a part of the drawing goes to the nearest point about it.
 - `"moved"` in `design.json`: an old address leads to the new one.
 - `"font"` in `design.json`: the design's own WOFF2 font, embedded in the page and the drawing on it. `check --full`
   fails a name that such a font makes wider than its part.
-- With `"opens": "scroll"`, a link to a stop or point and a narrow window open in Scroll too, unless the reader has
-  picked Scan. An address may name the reading: `#scan/stop`, `#scroll/stop/point`.
+- With `"opens": "scroll"`, a page opened at a stop or point and a narrow window open in Scroll too. An address may name the reading: `#scan/stop`, `#scroll/stop/point`.
 - In Scroll the address follows the reader, so a copied one shares the stop being read.
 - The key under the drawing names every mark in use beside its picture, and counts the states of an opened view's
   items. `words` and the other text checks read those names.

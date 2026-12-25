@@ -22,10 +22,10 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
     {"engine": "0.5.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
-`opens` is `"scan"` (the default) or `"scroll"`. With `"scan"`, a link to a section opens Scan, and so does a narrow window. With `"scroll"`, a link to a section or
-point and a narrow window open in Scroll, at that stop, unless the reader has picked Scan by its button in this visit.
+`opens` is `"scan"` (the default) or `"scroll"`: the reading the page first loads in, on a narrow window too, and at the
+stop where the address names a section or point. A link followed while reading keeps the reading the reader is in.
 A link to a point leaves it in sight: under the bar, and in Scroll just above the reading line.
-An address may name the reading, whatever `opens` says: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
+An address may name the reading, whatever `opens` says, and a link to it changes the reading: `#scan/stop`, `#scroll/stop/point` (`#scroll-stop` still
 works).
 In Scroll the address follows the reader: once the page rests, it holds the stop being read, with the reading left out
 where it is the page's own, so a copied address shares that stop. It adds nothing to the history.
