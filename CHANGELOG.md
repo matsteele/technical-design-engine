@@ -39,7 +39,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
 - `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
 - A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
   first stop that shows the part shut, and open it at the next.
-- A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`.
+- A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`: a written number
+  goes on from a list before it in the group, or it fails.
 - A question's options start closed, with how many there are. They are open in print and with scripts off.
 - The suggested option may carry `source`, shown beside it. A question may carry one too, shown as a point's is.
 - A point whose phrases have states has their sum as its bullet: a check, a half disc or a ring. With `live` it

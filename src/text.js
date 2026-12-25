@@ -132,7 +132,8 @@ function renderSteps(context, steps) {
     if (typeof step === 'string') return `<li>${inline(context, step)}</li>`;
     return renderPoint(context, step, attribute('value', step.step?.toString()));
   });
-  if (steps.some((step) => step.step)) context.refs.steps.push({ numbers, group: context.group, where: context.where });
+  const written = steps.some((step) => step.step);
+  context.refs.steps.push({ numbers, written, group: context.group, where: context.where });
   return `<ol>\n${items.join('\n')}\n</ol>`;
 }
 

@@ -109,9 +109,9 @@ across stops, a point says its number with `"step": 4`, and the steps after it i
 
     {"steps": [{"step": 4, "text": "The job writes the file.", "sub": ["One file for each request."]}, "It sends the link."]}
 
-The numbers the reader sees are the ones written. The `steps` check takes the lists that write a number, in page
-order, and fails a gap or a repeat in a sequence. A sequence runs on inside a group (the sections before the first
-heading count as one) until a list starts again at 1.
+The numbers the reader sees are the ones written. The `steps` check takes every list in page order and fails a gap
+or a repeat inside a group (the sections before the first heading count as one). A list that starts at 1 begins a new
+sequence. A written number other than 1 goes on from the end of a list before it in the group, plain or numbered.
 
 Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
