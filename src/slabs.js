@@ -22,13 +22,18 @@ const NAME_ROOM = 16; // from one name in the column to the next
 const MANY = 6;
 
 /**
- * What a set of lit names says of each item: `named` where the item itself is lit, `raised` the sheets inside it
- * that stand over it, `on` where either is. `lit` holds `item`, `item.sheet` or `sheet`, without the view's id.
+ * What a set of lit names says of each item. `lit` holds `item`, `item.sheet` or `sheet`, without the view's id.
+ * `raised` are the sheets inside it that stand over it: the ones named, else all of them where the item is lit
+ * and has no `lit_mark`. `mark` is its `lit_mark` only where the item itself is named. `on` where either is.
  */
 export function litOf(view, lit) {
   const of = (item) => {
     const named = lit.includes(item.id);
-    return { named, raised: named ? item.inside ?? [] : [], on: named };
+    const inside = item.inside ?? [];
+    const byName = inside.filter((sheet) => lit.includes(sheet.id) || lit.includes(`${item.id}.${sheet.id}`));
+    const all = named && item.lit_mark === undefined ? inside : [];
+    const mark = named && item.lit_mark !== undefined ? item.lit_mark : item.mark;
+    return { named, mark, raised: byName.length ? byName : all, on: named || byName.length > 0 };
   };
   return new Map(view.items.map((item) => [item.id, of(item)]));
 }
@@ -100,11 +105,11 @@ export function slabsOf(view, box, lit, spec, { gap } = {}) {
     const inner = [];
     let rowOn = false;
     row.forEach((item, at) => {
-      const { named, raised, on } = state.get(item.id);
+      const { named, mark, raised, on } = state.get(item.id);
       const { from, long } = places[at];
       rowOn ||= on;
       slabs.push({
-        key: `${view.id}.${item.id}`, item, row: i, named, on,
+        key: `${view.id}.${item.id}`, item, row: i, named, mark,
         x0: spec.middle + from, x1: spec.middle + from + long, y0: spec.y - size.deep / 2, y1: spec.y + size.deep / 2,
         open: { z, t: spec.thick }, shut, lit: on, face: on || !any,
         side: row.length > 1 && at === 0 ? 'left' : 'right',
@@ -116,7 +121,7 @@ export function slabsOf(view, box, lit, spec, { gap } = {}) {
       for (const sheet of [...raised].reverse()) {
         z += gap ?? INNER_GAP;
         slabs.push({
-          key: `${view.id}.${item.id}.${sheet.id}`, item: sheet, within: item.id, row: i, named: true, on: true,
+          key: `${view.id}.${item.id}.${sheet.id}`, item: sheet, within: item.id, row: i, mark: sheet.mark,
           x0: spec.middle - spec.long / 2, x1: spec.middle + spec.long / 2,
           y0: spec.y - spec.deep / 2, y1: spec.y + spec.deep / 2,
           open: { z, t: INNER_THICK }, shut: { z: shut.z + shut.t, t: 0 }, lit: true, face: true, side: 'right',

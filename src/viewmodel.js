@@ -6,7 +6,7 @@ const FORMS = ['steps', 'layers'];
 const STATES = ['exists', 'in-progress', 'not-started'];
 const VIEW_KEYS = ['id', 'of', 'form', 'items', 'back', 'part'];
 const SHEET_KEYS = ['id', 'name', 'state', 'mark'];
-const ITEM_KEYS = [...SHEET_KEYS, 'inside', 'keeps', 'beside'];
+const ITEM_KEYS = [...SHEET_KEYS, 'inside', 'keeps', 'beside', 'lit_mark'];
 const ID = /^[A-Za-z0-9_-]+$/; // no dot: `view.item` is how a text names an item
 const LEAST_KEPT = 0.5;
 const LEAST_PAIR = 0.2; // one of two sheets beside each other may be much the narrower
@@ -41,6 +41,9 @@ function item(value, view, where, context) {
     die(`${at}: keeps is a share from ${least} to 1`);
   }
   if (beside !== undefined && typeof beside !== 'boolean') die(`${at}: beside is true or false`);
+  const clear = Array.isArray(value.lit_mark) && !value.lit_mark.length; // [] is a clear face
+  const wrong = value.lit_mark === undefined || clear ? undefined : wrongMark(context.marks, value.lit_mark);
+  if (wrong !== undefined) die(`${at} has the mark '${wrong}', which there is not`);
   if (inside !== undefined && !Array.isArray(inside)) die(`${at}: inside is a list of sheets`);
   (inside ?? []).forEach((inner) => {
     sheet(inner, SHEET_KEYS, where, context);
@@ -109,6 +112,7 @@ export function loadViews(scene, marks) {
   const filled = (entry) => ({
     ...entry,
     ...(entry.mark !== undefined && { mark: joinMarks(marks, entry.mark) }),
+    ...(entry.lit_mark !== undefined && { lit_mark: entry.lit_mark.length ? joinMarks(marks, entry.lit_mark) : '' }),
     name: entry.name ?? '',
     state: entry.state ?? 'exists',
     ...(entry.inside && { inside: entry.inside.map(filled) }),

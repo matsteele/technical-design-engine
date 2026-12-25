@@ -469,7 +469,7 @@ const shows = (svg, g) => g.dataset.item ? onShow(svg, g)
 $$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
   const parts = (e.dataset.part || e.dataset.about).split(" "), beside = e.closest("section");
   const groups = () => $$("figure.still svg", beside).concat($$("svg", stage)).flatMap(svg =>
-    parts.flatMap(part => $$(`g[data-part="${part}"]:not([data-open]), g[data-item="${part}"]`, svg)).filter(g => shows(svg, g)));
+    parts.flatMap(part => $$(`g[data-part="${part}"]:not([data-open]), g[data-item="${part}"], g[data-key="${part}"]`, svg)).filter(g => shows(svg, g)));
   const clear = () => $$("g.lit-hover").forEach(g => g.classList.remove("lit-hover"));
   const stress = () => { clear(); groups().forEach(g => g.classList.add("lit-hover")); };
   if (!readings && !groups().length) return;       // nothing to point at from here

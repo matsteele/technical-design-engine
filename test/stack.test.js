@@ -108,3 +108,33 @@ test('the words of a stack: part is shut or left out, keeps in layers, a pair ma
   assert.doesNotThrow(() => load((s) => { s.views[0].items[0].keeps = 0.8; }));
   assert.throws(() => load((s) => { s.views[0].items[1].keeps = 0.2; }), /from 0\.5 to 1/);
 });
+
+const TWO = (scene) => {
+  scene.views[0].items[0].inside = ['a', 'b'].map((id) => ({ id, name: id, mark: 'tick' }));
+};
+const keys = (lit, change = TWO) => sheets(pictures('jobs', lit, change).open.svg).map((k) => k.slice('jobs.'.length));
+
+test('an inside sheet lit by name rises alone; the item alone raises them all', () => {
+  assert.deepEqual(keys(['today']), ['ordered', 'regular', 'today', 'today.b', 'today.a']);
+  assert.deepEqual(keys(['today.b']), ['ordered', 'regular', 'today', 'today.b']);
+  assert.deepEqual(keys(['today', 'today.a']), ['ordered', 'regular', 'today', 'today.a']);
+});
+
+test('a lit_mark shows only where the item itself is named, and then raises nothing', () => {
+  const change = (mark) => (scene) => { TWO(scene); scene.views[0].items[0].lit_mark = mark; };
+  assert.deepEqual(keys(['today'], change('tick')), ['ordered', 'regular', 'today']);
+  const top = (svg) => svg.slice(svg.indexOf('data-key="jobs.today"')).split('</g></g>')[0];
+  const own = top(pictures('jobs', ['today.a'], change('tick')).open.svg);
+  const named = top(pictures('jobs', ['today'], change('tick')).open.svg);
+  assert.notEqual(named, own);
+  assert.doesNotMatch(top(pictures('jobs', ['today'], change([])).open.svg), /class="art"/);
+});
+
+test('an unnamed sheet that is not lit keeps its mark, pale', () => {
+  const change = (scene) => { scene.views[0].items[1].name = ''; };
+  assert.match(pictures('jobs', ['today'], change).open.svg, /<g class="shows" opacity="0\.45">/);
+});
+
+test('a text may name an inside sheet through its item', () => {
+  assert.ok(readDrawing(draw(TWO)).views.get('jobs').items.includes('today.a'));
+});

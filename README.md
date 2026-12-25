@@ -315,6 +315,9 @@ an unlit one small and grey. `keeps` narrows a sheet in length and depth, in `la
 sheets `beside` each other may each give their own (from 0.2). `"layout": {"jobs": {"gap": 72, "why": "..."}}`
 sets the space between every two sheets; `"at"` still puts a view `right` or `left` of its part. A lit sheet
 shows hairlines past its corners, left out under 768 px. Such a view may be 460 units wide and high.
+A stop may light a sheet inside an item by name, `jobs.today.slots`: only the named ones rise, five at most; with
+the item alone, all rise. An item's `"lit_mark"` shows in place of its `mark` where the item itself is lit, and
+then raises no sheet on its own; `[]` is a clear face. An unlit item with an empty name keeps its mark, pale.
 
 **Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
 

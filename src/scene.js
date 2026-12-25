@@ -857,7 +857,7 @@ export function keyed(scene, shown, shapes, flat) {
   const drawnViews = scene.views.filter((view) => shapes.has(view.of));
   const sheets = drawnViews.flatMap((view) => view.items.flatMap((item) => [item, ...(item.inside ?? [])]));
   const drawnParts = scene.parts.filter((part) => shown.some((node) => node.id === part.id)); // these name their mark
-  const used = [...drawnParts, ...sheets].map((each) => each.mark).filter(Boolean).flatMap((name) => name.split('+'));
+  const used = [...drawnParts, ...sheets].flatMap((each) => [each.mark, each.lit_mark]).filter(Boolean).flatMap((name) => name.split('+'));
   const marks = flat ? [] : [...new Set(used)]
     .map((name) => [name, scene.marks[name]]);
   return { states: new Set([...shown, ...sheets].map((each) => each.state)), marks };

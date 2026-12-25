@@ -1,9 +1,10 @@
 // The `views` check: an opened view stays readable. Counts and names are read from the scene, sizes and places
 // from the drawing as it was made.
 import { splitLit } from './asked.js';
+import { litOf } from './slabs.js';
 
 export const LIMITS = {
-  items: 8, pairs: 1, lit: 3, insides: 2, sheets: 4, name: 28, high: 420, wide: 390, // wide: what a 390 px window frames at 9.5 px or more
+  items: 8, pairs: 1, lit: 3, insides: 2, sheets: 5, name: 28, high: 420, wide: 390, // wide: what a 390 px window frames at 9.5 px or more
 };
 // A stack of the turning view has its names further out and its sheets further apart.
 export const TURNED_LIMITS = { high: 460, wide: 460 };
@@ -41,9 +42,10 @@ function litFaults(views, stops) {
     const view = views.find((entry) => entry.id === id);
     if (!view) return [];
     const at = `section '${stop.id}', view '${id}'`;
-    const holding = view.items.filter((item) => lit.includes(item.id) && item.inside?.length);
+    const state = [...litOf(view, lit).values()];
+    const holding = state.filter((entry) => entry.raised.length);
     return [
-      ...(lit.length > LIMITS.lit ? [`${at} ${VIEWS.lit}`] : []),
+      ...(state.filter((entry) => entry.on).length > LIMITS.lit ? [`${at} ${VIEWS.lit}`] : []),
       ...(holding.length > LIMITS.insides ? [`${at} ${VIEWS.insides}`] : []),
     ];
   }));

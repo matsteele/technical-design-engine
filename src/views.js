@@ -308,6 +308,8 @@ export function drawView(view, node, given) {
   if (!options.flat) sizeFaults(view, drawn, framed, options.faults, options.turned);
   const [x0, y0, x1, y1] = framed;
   const ids = view.items.flatMap((item) => [item, ...(item.inside ?? [])].map((entry) => entry.id));
+  // Under the turning view a sheet inside an item is also named through it: `view.item.sheet`.
+  if (options.turned) ids.push(...view.items.flatMap((item) => (item.inside ?? []).map((sheet) => `${item.id}.${sheet.id}`)));
   const apart = options.turned && view.part !== 'shut' && node.shape === 'box' && !options.at;
   return `<g id="open-${view.id}" class="view" style="display:none" data-part="${view.of}" data-made="${view.form}" `
     + `${apart ? 'data-apart="" ' : ''}`

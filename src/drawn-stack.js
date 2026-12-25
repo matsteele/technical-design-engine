@@ -49,18 +49,13 @@ function faces(c, lit) {
     .replaceAll('class="front"', 'class="front inner"')}` : drawn;
 }
 
-const list = (mark) => (Array.isArray(mark) ? mark : [mark ?? []].flat());
-
-/** The marks a slab shows on its top. */
-const marksOn = (slab) => list(slab.mark ?? slab.item.mark);
-
 function markSvg(slab, state, { project, marks }) {
   const { z, t } = slab[state];
-  const names = slab.face || !slab.item.name ? marksOn(slab) : [];
-  if (!names.length) return '';
+  const name = slab.face || !slab.item.name ? slab.mark : undefined;
+  if (!name) return '';
   const top = topFace({ ...slab, z: z + t }, project);
   const strength = state === 'open' ? (slab.face ? 1 : PALE) : 0;
-  return `<g class="shows" opacity="${strength}">${names.map((name) => drawMark(top, marks[name])).join('')}</g>`;
+  return `<g class="shows" opacity="${strength}">${drawMark(top, marks[name])}</g>`;
 }
 
 const nameSize = (slab, any) => {
