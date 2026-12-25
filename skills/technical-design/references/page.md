@@ -49,9 +49,9 @@ in plain software words (`#data`; an address that cannot be decoded counts as no
 `design.json` leads the old address to the new: `{"old": "stop"}` or `{"old": "stop/point"}`. No mini map: no
 second, smaller copy of the drawing.
 
-A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them and Scan
-lists their stops at the top. In Scroll the reader also steps through stops by dots and keys, so keep a stop's text
-near one window high. The reader may widen the text by dragging the divider. A click on a part goes to the nearest point `about` it, so
+A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar
+names them. In Scroll the reader also steps through stops by dots and keys. The reader may widen
+the text by dragging the divider. A click on a part goes to the nearest point `about` it, so
 give each part a reader will ask about such a point.
 
 ## 4. The text
@@ -62,7 +62,7 @@ design adds, and the rules it keeps, each with its reason.
 **Shape**
 
 - An opener of one or two sentences, then points. A point is a bold lead sentence with its
-  sub-points under it. Nothing nests further.
+  sub-points under it.
 - A fact appears once, at the part it is about.
 - A drawer holds only a table or exhaustive detail. A reader who never opens one still knows
   every rule the design keeps.
@@ -90,7 +90,8 @@ design adds, and the rules it keeps, each with its reason.
 - An acronym shows its expansion on hover, taken from the project's documents into
   `glossary.json`, or asked for, never supplied from memory.
 - **State is carried by the phrase that describes a part**, linked to its issue: exists, in
-  progress or not started. No status sentence and no status section. A point's bullet sums its phrases' states.
+  progress or not started. No status sentence and no status section. A point's bullet sums its phrases' states. One set
+  of signs in text and drawing: check, half disc, empty ring.
 
 **Words**
 
@@ -192,7 +193,7 @@ gets its own explorable estimate early.
   text names. `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
   "sub": [strings]}`. `detail` shows under the point.
 - **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
-  stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence.
+  stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence, and any other written number goes on from a list before it.
 - **A question** puts the suggested option first. `until` is the default until it is settled,
   `settled_by` a role. The suggested option may carry
   `source`, who or what suggested it (a role or a document, never a person). Options show closed until opened, so the

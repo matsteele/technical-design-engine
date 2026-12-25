@@ -26,10 +26,10 @@ export function loadLive(folder, { live }) {
 }
 
 /** {script, style} to add to the shell's own: for every page, and for a design that has `live` or uses what needs more. */
-export function extras(live, { framesUsed, summed, trailed }) {
+export function extras(live, { framesUsed, stated, trailed }) {
   const script = [shipped('page', 'crop.js'), shipped('page', 'reading.js')];
   if (live) script.push(`{\n${live}\n${shipped('page', 'live.js')}}`);
   if (framesUsed) script.push(shipped('page', 'frame.js'));
-  const optional = [framesUsed && 'frame.css', summed && 'point-state.css', trailed && 'trail.css'].filter(Boolean);
+  const optional = [framesUsed && 'frame.css', stated && 'state-signs.css', trailed && 'trail.css'].filter(Boolean);
   return { script: script.join('\n'), style: ['reading.css', ...optional].map((name) => shipped('page', name)).join('') };
 }

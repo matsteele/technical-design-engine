@@ -39,9 +39,10 @@ not use, below), `fail` (below), `names` (words with two capitals in a row that 
     "ban": ["analyst", {"pattern": "\\bv\\d+\\b", "why": "no version numbers",
                         "except": [{"at": "data/p-format", "text": "the v2 format", "why": "the format's own name"}]}]
 
-A pattern is a JavaScript regular expression with the `u` flag, read over each whole string; `"case": true` makes it
-tell capitals apart. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
-`at` (or `design.json`, `glossary.json`, `requirements.json` or `drawing`).
+A pattern is a JavaScript regular expression with the `u` flag, read over each whole string, in 2 s at most; `"case": true` makes it
+tell capitals apart. The title of a state in `states.json` is read too; a title that `live` fetches cannot be. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
+`at`. Outside the sections, `at` names a file: `design.json`, `glossary.json`, `requirements.json`, `states.json`,
+or a text file by its name, for its group heading and the names of its trail. `drawing` names the words on the drawing.
 
 `"fail"` names warnings of the engine that fail the check in this design: `schema`, `parts`, `requirements`, `frames`,
 `pictures`, `lift`, `points` and `acronyms`, the names of the checks that warn. To excuse one warning, give the name
@@ -100,7 +101,8 @@ page with scripts off. The suggested option may say who or what suggested it: `{
 
 A point whose phrases have states (`[[...]]`, not those in its drawers) has their sum as its bullet: a thin green check
 when all exist, a half filled disc when any exists or is in progress, an empty ring when none does. The words (`done`,
-`started`, `not started`) are read out by a screen reader and show on hover. A step keeps its number, and the mark
+`started`, `not started`) are read out by a screen reader. A state phrase has the same three signs before it (exists,
+in progress, not started), and so does the drawing's key. A step keeps its number, and the mark
 stands after it. With `live`, the mark follows the tracker and leaves canceled issues out; where all are canceled, the
 plain bullet returns.
 
@@ -109,16 +111,15 @@ across stops, a point says its number with `"step": 4`, and the steps after it i
 
     {"steps": [{"step": 4, "text": "The job writes the file.", "sub": ["One file for each request."]}, "It sends the link."]}
 
-The numbers the reader sees are the ones written. The `steps` check takes the lists that write a number, in page
-order, and fails a gap or a repeat in a sequence. A sequence runs on inside a group (the sections before the first
-heading count as one) until a list starts again at 1.
+The numbers the reader sees are the ones written. The `steps` check takes every list in page order and fails a gap
+or a repeat inside a group (the sections before the first heading count as one). A list that starts at 1 begins a new
+sequence. A written number other than 1 goes on from the end of a list before it in the group, plain or numbered.
 
 Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
 
 **Finding the way.** `group` in a text file names the stops it holds. With two or more names they stand in the bar,
-the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways. Scan also lists
-the groups and their stops at the top. In Scroll a column of dots beside the text holds the stops of the current
+the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways. In Scroll a column of dots beside the text holds the stops of the current
 group, each with its number and title on hover and focus. The arrows, Page Up and Down and Space step through the
 stops (Shift and Space back), Home and End go to the first and last, left and right change group. A stop taller than
 the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or in Scan.
@@ -235,7 +236,8 @@ engine draws it, open above the part and shut on its front, the same items in th
 - A stop opens and lights with `"picture": {"open": ["jobs"], "lit": ["jobs.today"]}`. A point names an item as
   `"about": ["jobs.today"]`, a phrase as `((today's jobs|jobs.today))`. Lit items take the accent tone and show
   their mark and `inside`; the others close up. With none lit, all stand apart with their marks.
-- A dashed outline is `not-started`, lit or not. A small circle before a name is `in-progress`.
+- A dashed outline is `not-started`, lit or not. A half disc before a name is `in-progress`; the key under the drawing
+  pictures it beside a check for what exists and an empty ring for what is not started.
 - A view stands above its part. Where it would cover a part or process its stops light, it stands beside its
   part, right and then left. To say where it stands, give `at` and why:
 
@@ -369,7 +371,7 @@ end). That one fails `cut`: widen the frame with `picture.box`, or add the part 
     {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1", "title": "Write the export", "read": "24 Dec 2026"}}
 
 `title` and `read` are optional. Hovering or focusing the phrase shows the item's title and when it was read, where
-there is one to show.
+there is one to show, and never the state in words.
 
 **`requirements.json`**: what `{{...}}` names. A mark shows the id and text on hover and focus, and lights
 `part`, which is optional.
@@ -426,7 +428,7 @@ under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scr
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `shut` (where a group holds two stops or more, its first opens no view), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
+`views` (the limits above), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
 of the main row), `words` (the em-dash, the banned words and `ban`, read across each whole string, so a link or a part
 phrase hides none; code is left alone; sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).

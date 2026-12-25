@@ -19,8 +19,9 @@ answer for it. A **house** is an organization with its own look and rules.
 ## The steps
 
 The first reply says the skill is in use, names the path with one reason, and lists that
-path's steps as the session's task list. Each step ends in something the decider can see. A
-step with nothing shown was skipped.
+path's steps as the session's task list. With no path given, ask once, with a recommendation
+and its reason. With nobody to answer, take the recommended one and say so. Each step ends in
+something the decider can see. A step with nothing shown was skipped.
 
 Pictures are for the decider's reaction. Build each step on stated defaults, show it and go
 on to the next. Stop only when the decider must pick between pictures or has moved a box.
@@ -32,7 +33,7 @@ so and give the built file.
 
 | # | Step | Path | Who | What the decider sees | Open |
 |---|---|---|---|---|---|
-| 1 | Open and choose the path | both | author | The path, one reason, the step list | this file |
+| 1 | Open and choose the path | both | author | The path, one reason, the step list. With no path given: ask once, with a recommendation and its reason; with nobody to answer, take it and say so | this file |
 | 2 | Read the record | both | author | Sources checked and not checked, and what they settle | `references/decide.md` |
 | 3 | Confirm on one page | both | author | The scope, what each thing is, the doubts and each default in a few plain lines, with the confirmation page linked | `references/decide.md`, `assets/confirmation-template.md` |
 | 4 | Rough picture: boxes, then layers, then processes | both | designer | Each of the three, as a picture. On `spec`, one simple picture | `references/drawing.md` |
@@ -57,9 +58,10 @@ the first of these that exists: `.designs/house.md` in the repository, or the au
 - **`full`**: the same, plus the system as one drawing walked stop by stop. Fits a system
   where several layers each need design, or where the readers are new to it.
 
-The path is the first argument (`/technical-design spec <what>`). With none, take the one that
-fits. The decider can switch it. A spec can grow into a full design at the same link, and only
-when asked.
+The path is the first argument (`/technical-design spec <what>`). With none, ask once, with a
+recommendation and its reason. With nobody to answer, take the recommended one and say so.
+The decider can switch it. A spec can grow into a full design at the same link, and only when
+asked.
 
 **A finished design.** Where the decisions are already made and the page only records them,
 say so with the path. Each decision is stated as made, with its options, reason and number.

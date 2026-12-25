@@ -21,7 +21,8 @@
 .drawing .proc .top{fill:var(--top,#fbfbf9);fill-opacity:.93}
 .drawing .proc .front{fill:var(--side,#d5d5cf)} .drawing .proc .side{fill:var(--slab-side,#c3bfb4)}
 .drawing .proc text{font-size:15px} .drawing .leg line{stroke:var(--edge,#4a5056);stroke-width:1.2}</style>
-<text class="band" x="-209" y="193">Solid: exists. Dashed: not started.</text>
+<g class="key-sign"><path d="M-208.1,193.2 l3,3.5 l6,-7.5" style="fill:none;stroke:var(--done,#3a7d55);stroke-width:1.8"/></g><text class="band" x="-194" y="193">Solid: exists.</text>
+<g class="key-sign"><circle class="mark ring" cx="-93.3" cy="193.2" r="4.5"/></g><text class="band" x="-83" y="193">Dashed: not started.</text>
 <polygon class="floor" points="-208.6,167.2 100.3,167.2 443.5,-366.7 134.6,-366.7"/>
 <g id="part-files" class="box exists" data-place="behind" data-state="exists" data-box="108 -350 150 93"><title>File storage</title><polygon class="side" points="226.5,-256.9 258.0,-305.9 258.0,-349.9 226.5,-300.9"/><polygon class="top" points="108.3,-300.9 226.5,-300.9 258.0,-349.9 139.8,-349.9"/><polygon class="front" points="108.3,-256.9 226.5,-256.9 226.5,-300.9 108.3,-300.9"/><text transform="matrix(1,0,-0.27,0.88,183.2,-325.4)" y="0.0">File storage</text></g>
 <g class="line on-floor" data-from="export-job" data-to="files"><polygon class="head" style="stroke:none" points="167.4,-256.9 158.2,-250.9 165.8,-246.1"/><path class="flow" d="M105.8,-161.1 L163.1,-250.2"/><text class="small" x="212.7" y="-242.4">writes the file</text></g>

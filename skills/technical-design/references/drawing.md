@@ -155,7 +155,7 @@ decider approved after seeing it is kept unless they say otherwise.
 - An architect's drawing: line work and few tones.
 - The outline shows state. The lit outline, or with the layers look the fill, shows what the
   stop is about. Never use one for both.
-- A dashed outline means only "not started". A dotted hairline is a tie: the same thing in two
+- A dashed outline means only "not started", and a half disc before a name "in progress". A dotted hairline is a tie: the same thing in two
   places, such as an opened view over its part. A tie is never an outline.
 - Line weight sets the subject above its ground. Nothing is faded: a part is drawn in full or
   left out. Parts that look alike differ by a mark, not by colour alone.

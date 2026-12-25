@@ -37,10 +37,16 @@ function checkParts({ design, refs }) {
   return result(looked, 'names', [...missingParts(design, refs), ...empty], unnamedParts(design.drawing, about));
 }
 
+/** What states.json holds of each state in use and the page shows on hover. A title that `live` fetches is not here. */
+const stateStrings = ({ design, refs }) => [...new Set(refs.states.map((phrase) => phrase.key))].flatMap((key) => {
+  const { title, read } = design.states.get(key) ?? {};
+  return [title, read].filter(Boolean).map((text) => ({ text, where: `states.json, '${key}'`, at: 'states.json' }));
+});
+
 function checkWords(context) {
   const ban = context.design.config.ban ?? [];
   const patterns = [...BANNED, ...ban.filter((entry) => typeof entry === 'string')].map((word) => [word, wordPattern(word)]);
-  const strings = [...context.refs.read, ...drawnStrings(context)];   // whole strings, so that markup hides nothing
+  const strings = [...context.refs.read, ...stateStrings(context), ...drawnStrings(context)];   // whole strings, so that markup hides nothing
   const failures = strings.flatMap(({ text, where }) => [
     ...(text.includes(EM_DASH) ? [`${where}: an em-dash in "${text}"`] : []),
     ...patterns.filter(([, pattern]) => pattern.test(text)).map(([word]) => `${where}: '${word}' in "${text}"`),
@@ -93,22 +99,29 @@ function checkShut({ refs }) {
   return result(groups.length, 'groups', failures);
 }
 
-/** The numbers written on steps run on by one through a group, across its stops; a list from 1 starts again. */
+/**
+ * The numbers written on steps go on by one through a group, across its stops. A list from 1 starts a sequence, and
+ * a later list may go on from any sequence of the group, so that a plain list can stand between two halves of one.
+ */
 function checkSteps({ refs }) {
-  const last = new Map();
+  const groups = new Map();                                     // each group's sequences, by the number they end on
   const failures = [];
   for (const { numbers, group, where } of refs.steps) {
-    if (numbers[0] === 1) last.delete(group);
-    for (const number of numbers) {
-      const before = last.get(group);
-      if (before !== undefined && number !== before + 1) {
-        failures.push(`${where}: step ${number} follows step ${before}${group ? ` in group '${group.name}'` : ''}: `
-          + `write ${before + 1}, or ${number > before ? 'add what is missing' : 'number it once'}`);
-      }
-      last.set(group, number);
-    }
+    const ends = groups.get(group) ?? [];
+    groups.set(group, ends);
+    const goesOn = ends.lastIndexOf(numbers[0] - 1);
+    const wrong = (number, before) => {
+      const inGroup = group ? ` in group '${group.name}'` : '';
+      if (before === undefined) return `${where}: step ${number} has no step before it${inGroup}: write 1, or add what is missing`;
+      return `${where}: step ${number} follows step ${before}${inGroup}: `
+        + `write ${before + 1}, or ${number > before ? 'add what is missing' : 'number it once'}`;
+    };
+    if (numbers[0] !== 1 && goesOn < 0) failures.push(wrong(numbers[0], ends.at(-1)));
+    failures.push(...numbers.slice(1).flatMap((number, i) => (number === numbers[i] + 1 ? [] : [wrong(number, numbers[i])])));
+    if (goesOn < 0) ends.push(numbers.at(-1));
+    else ends.splice(goesOn, 1, numbers.at(-1));
   }
-  return result(refs.steps.length, 'numbered lists', failures);
+  return result(refs.steps.filter((list) => list.written).length, 'numbered lists', failures);
 }
 
 function checkLift({ design, refs }) {
