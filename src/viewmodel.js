@@ -1,5 +1,6 @@
 // The opened views of a scene: what a design may write about them, checked and filled in.
 import { DesignError } from './config.js';
+import { joinMarks, wrongMark } from './marks.js';
 
 const FORMS = ['steps', 'layers'];
 const STATES = ['exists', 'in-progress', 'not-started'];
@@ -25,7 +26,8 @@ function sheet(item, allowed, where, { marks, taken }) {
   taken.add(item.id);
   if (item.name !== undefined && typeof item.name !== 'string') die(`the name of ${at} must be a string`);
   if (item.state !== undefined && !STATES.includes(item.state)) die(`${at} has the state '${item.state}'`);
-  if (item.mark !== undefined && !Object.hasOwn(marks, item.mark)) die(`${at} has the mark '${item.mark}', which there is not`);
+  const wrong = item.mark === undefined ? undefined : wrongMark(marks, item.mark);
+  if (wrong !== undefined) die(`${at} has the mark '${wrong}', which there is not`);
 }
 
 function item(value, view, where, context) {
@@ -101,6 +103,7 @@ export function loadViews(scene, marks) {
   if (clash) die(`'${clash.id}' is both a part and an item of a view`);
   const filled = (entry) => ({
     ...entry,
+    ...(entry.mark !== undefined && { mark: joinMarks(marks, entry.mark) }),
     name: entry.name ?? '',
     state: entry.state ?? 'exists',
     ...(entry.inside && { inside: entry.inside.map(filled) }),

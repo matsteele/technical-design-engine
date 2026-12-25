@@ -4,9 +4,9 @@ import { levelNames } from './levels.js';
 import { colouredState } from './opened.js';
 import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
-import { ART_STYLE } from './kit.js';
+import { artStyle } from './kit.js';
 import {
-  FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame, keyed,
+  FLOOR_STYLE, PLATE_STYLE, STYLE, drawViews, frame, keyArt, keyed,
 } from './scene.js';
 import { settle } from './turned-clear.js';
 import { paint } from './turned-paint.js';
@@ -35,12 +35,13 @@ export function renderTurned(scene, options, warnings) {
   const art = shaped || shown.some((node) => node.mark) || (views.length && sheetMarks);
   const lid = shown.some((node) => node.place === 'process');
   const project = (x, y, z = 0) => camera.at(x, y, z, strength);
+  const { states, marks } = keyed(scene, shown, picture.shapes, false);
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && ART_STYLE, turnedStyle(), shaped && SHAPE_STYLE].filter(Boolean).join('\n');
+    views.length && VIEW_STYLE, art && artStyle([...picture.out, ...views].join('') + keyArt(marks)), turnedStyle(),
+    shaped && SHAPE_STYLE].filter(Boolean).join('\n');
   // The names of the levels only where the design asks for them.
   const named = levels ? levelNames(shown, picture.every, { project }) : [];
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));
-  const { states, marks } = keyed(scene, shown, picture.shapes, false);
   return frame({
     flat: false, step: 'processes', shown, states, marks, shapes: picture.shapes, every: picture.every, below: [],
     out: [...named, ...picture.out, ...views], style, composed, look: 'perspective',
