@@ -7,7 +7,7 @@ import { CallError, DesignError, ENGINE_ROOT, inside, loadConfig, versionNotice 
 import { drawScene, loadDesign, readMarks, textsOf } from './design.js';
 import { frameData } from './frames.js';
 import { escapeHtml } from './inline.js';
-import { pageStyle } from './look.js';
+import { LOOK, TURNING, pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
 import { badFrames, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
@@ -58,7 +58,7 @@ export function renderPage(design) {
   const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
   const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
   const added = extended(source, extras(design.live, used.length > 0));
-  const shell = design.drawing.look ? extended(added, { style: pageStyle() }) : added;
+  const shell = design.drawing.look ? extended(added, { style: pageStyle(design.drawing.turned ? TURNING : LOOK) }) : added;
   const { title, lede, opens } = design.config;
   const { states, requirements } = design;
   const head = { states, requirements, refs, section: '', where: 'design.json', seen: null };

@@ -3,10 +3,13 @@ import { f1, fixed } from './fmt.js';
 import { drawMark, escape, frontFace, pointList, topFace } from './kit.js';
 import { bounds, corners, hull, segments } from './lines.js';
 import { legSvg } from './plates.js';
+import { closedLook } from './views.js';
 import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
 import { figureOf, legsIn } from './turned-routes.js';
 import { PITCH, boxesOf, floorOutline, nameCorners, nameOf } from './turned-world.js';
 
+const LOOK_WIDE = 100; // the window of a closed look on a slab or a plate
+const CLEAR_NAME = 6; // a seam on a front stops this far short of the name
 const SLAB_MARK = 96; // the stretch at the right end of a slab's front that its mark takes
 const EDGE_DEEP = 7; // the floor's edge on its near sides
 
@@ -51,6 +54,49 @@ function markOf(node, sheet) {
   return topFace({ x0: x0 + 8, x1: x1 - 8, y0: y0 + 8, y1: y1 - 8, ...back, z: z1 }, sheet.at);
 }
 
+/** The stretch of a part a closed look takes: all of a box, the right end of a slab or a plate. */
+const lookSpan = ({ shape, x0, x1 }) => (shape === 'box' ? [x0, x1] : [x1 - LOOK_WIDE - 6, x1 - 8]);
+
+/**
+ * A closed view, in its own form's shape. Layers: the box is its layers, shut, a seam round its front and side
+ * for each boundary. Steps: a chain of nodes along the top, forks and the way back included.
+ */
+function lookOf(node, spec, sheet) {
+  if (!node.view) return '';
+  const { x0, x1, y0, y1, z0, z1 } = node;
+  const [from, to] = lookSpan(node);
+  if (node.view.form !== 'layers') {
+    const top = { top: true, x0: from + 6, x1: to - 6, y0, y1, z: z1 };
+    return closedLook(node.view, top, { K: 1, M: 1, project: sheet.at });
+  }
+  const line = (a, b) => {
+    const [[ax, ay], [bx, by]] = [sheet.at(...a), sheet.at(...b)];
+    return `<line class="seam" x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}"/>`;
+  };
+  const count = node.view.items.length;
+  const seams = Array.from({ length: count - 1 }, (_, i) => {
+    const z = z0 + ((i + 1) * (z1 - z0)) / count;
+    const crosses = z > spec.low - 3 && z < spec.high + 3;
+    const spans = crosses ? [[from, spec.from - CLEAR_NAME], [spec.to + CLEAR_NAME, to]] : [[from, to]];
+    const front = spans.filter(([a, b]) => b - a > 1).map(([a, b]) => line([a, y0, z], [b, y0, z]));
+    return `${front.join('')}${line([x1, y0, z], [x1, y1, z])}`;
+  });
+  return `<g class="look">${seams.join('')}</g>`;
+}
+
+/** A lifted part's footprint and ties, and its body, raised as far as its height is drawn at its middle. */
+function liftable(node, body, sheet) {
+  const { x0, x1, y0, y1, z0, lift: { up } } = node;
+  const corner = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const ties = corner.slice(0, 3).map(([x, y]) => {
+    const [[ax, ay], [bx, by]] = [sheet.at(x, y, z0), sheet.at(x, y, z0 + up)];
+    return `<line class="tie" x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}"/>`;
+  });
+  const rise = Math.round(up * sheet.camera.scale((x0 + x1) / 2, (y0 + y1) / 2, sheet.s));
+  const print = polygon('print', corner.map(([x, y]) => sheet.at(x, y, z0)));
+  return { rise, svg: `<g class="lift">${print}${ties.join('')}</g><g class="body" style="--up:${-rise}px">${body}</g>` };
+}
+
 /** A part's faces, figure, mark and name. Notes what it covers, and its name, in the order they are painted. */
 function drawPart(node, sheet) {
   const { at, camera, s, model } = sheet;
@@ -75,14 +121,18 @@ function drawPart(node, sheet) {
     points.push(...figure);
     model.solids.push({ id: node.id, place: node.place, order: model.order, points: figure, figure: true });
   }
-  if (node.mark) out.push(drawMark(markOf(node, sheet), node.mark));
   const spec = nameOf(node);
+  out.push(lookOf(node, spec, sheet));
+  if (node.mark) out.push(drawMark(markOf(node, sheet), node.mark));
   out.push(painted(node, spec, sheet));
   const quad = nameCorners(spec).map((p) => at(...p));
   model.names.push({ id: node.id, place: node.place, order: model.order, points: quad });
   points.push(...quad);
   model.order += 1;
-  return { svg: out.join(''), shape: hull(points), names: [bounds(quad)], quad };
+  const body = out.join('');
+  if (!node.lift) return { svg: body, shape: hull(points), names: [bounds(quad)], quad };
+  const lifted = liftable(node, body, sheet);
+  return { svg: lifted.svg, rise: lifted.rise, shape: hull(points), names: [bounds(quad)], quad };
 }
 
 /** A line's screen path, and what it lies over, at this strength. */
@@ -155,7 +205,8 @@ export function paint(scene, s, words = null) {
     drawing.labels.set(node.id, bounds(drawn.quad));
     sheet.every.push(...drawn.shape);
     const list = parts[layer[node.place]];
-    list.push(partGroup(node, drawn, true, null));
+    const raised = node.lift ? { ...node, lift: { ...node.lift, up: drawn.rise } } : node;
+    list.push(partGroup(raised, drawn, true, null));
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   };
   const on = (places) => shown.filter((node) => places.includes(node.place));

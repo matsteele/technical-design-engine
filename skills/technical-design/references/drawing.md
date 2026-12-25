@@ -156,7 +156,8 @@ decider approved after seeing it is kept unless they say otherwise.
   left out. Parts that look alike differ by a mark, not by colour alone.
 - One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
   text is level.
-- `"look": "perspective"` (being built) draws the same scene as a building in perspective.
+- `"look": "perspective"` (being built) draws the same scene as a building in perspective,
+  names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
 
 ## 11. Layers of ideas
 

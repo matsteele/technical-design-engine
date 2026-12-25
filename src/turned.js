@@ -1,6 +1,6 @@
 // The turning view: a design with "look": "perspective", as a building seen in perspective from one place.
 import { escape } from './kit.js';
-import { layersStyle } from './look.js';
+import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
 import { ART_STYLE } from './kit.js';
 import {
@@ -19,13 +19,18 @@ export function renderTurned(scene, options, warnings) {
   warnings.push(...found.warnings, ...words.warnings);
   const picture = paint(found, strength, words.at(strength));
   const { context, shown, floor, camera } = found;
-  const project = (x, y, z = 0) => camera.at(x, y, z, strength);
-  const views = drawViews(scene, context.nodes, picture, { asked, faults, flat: false, project });
+  // An opened view is drawn settled, at today's size, on the place its part has in this picture.
+  const projectFor = (node) => {
+    const middle = [(node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1];
+    const [there, settled] = [strength, 0].map((s) => camera.at(...middle, s));
+    return (x, y, z = 0) => camera.at(x, y, z, 0).map((value, i) => value + there[i] - settled[i]);
+  };
+  const views = drawViews(scene, context.nodes, picture, { asked, faults, flat: false, projectFor });
   const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((s) => s.mark)));
   const art = shown.some((node) => node.mark) || (views.length && sheetMarks);
   const lid = shown.some((node) => node.place === 'process');
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
-    views.length && VIEW_STYLE, art && ART_STYLE, layersStyle()].filter(Boolean).join('\n');
+    views.length && VIEW_STYLE, art && ART_STYLE, turnedStyle()].filter(Boolean).join('\n');
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));
   return frame({
     flat: false, step: 'processes', shown, shapes: picture.shapes, every: picture.every, below: [],

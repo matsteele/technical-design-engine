@@ -48,7 +48,7 @@ function nameQuads(group, size) {
 
 /** {solids, names, strokes, words}, each with the order it is painted in and the part or line it belongs to. */
 export function readBack(svg) {
-  const found = { solids: [], names: [], strokes: [], words: [] };
+  const found = { solids: [], names: [], strokes: [], words: [], seams: [] };
   let order = 0;
   const walk = (node, owner) => {
     order += 1;
@@ -72,11 +72,15 @@ export function readBack(svg) {
       });
     }
     if (classes(node).includes('name')) for (const points of nameQuads(node, at.size)) found.names.push({ ...at, order, points });
+    if (node.name === 'line' && classes(node).includes('seam')) {
+      const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((name) => Number(node.attrs.get(name)));
+      found.seams.push({ ...at, order, points: [[x1, y1], [x2, y2]] });
+    }
     if (node.name === 'path' && classes(node).includes('flow')) {
       const path = pairs(node.attrs.get('d'));
       path.slice(1).forEach((b, i) => found.strokes.push({ ...at, order, points: [path[i], b] }));
     }
-    if (node.name === 'line') {
+    if (node.name === 'line' && (classes(node).includes('near') || classes(node).includes('far'))) {
       const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((name) => Number(node.attrs.get(name)));
       found.strokes.push({ ...at, leg: true, order, points: [[x1, y1], [x2, y2]] });
     }

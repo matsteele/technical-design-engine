@@ -4,6 +4,7 @@ import { findChrome } from './browser.js';
 import { CallError, VERSION, inside, versionNotice } from './config.js';
 import { loadDesign } from './design.js';
 import { BROWSER_CHECKS, checkPage } from './full.js';
+import { contrastFaults } from './contrast.js';
 import { groundFaults } from './ground.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { renderPage, writeInside } from './page.js';
@@ -146,6 +147,11 @@ function checkAcronyms(context) {
 }
 
 // name, what it needs, whether looking at nothing fails, the check
+/** Under the turning view, what a stop lights must stand out from what it does not. */
+function checkContrast({ design }) {
+  return result(2, 'colour schemes', contrastFaults(design.theme));
+}
+
 const CHECKS = [
   ['schema', [], true, ({ design }) => result(
     design.sources, 'files', design.errors.schema, [versionNotice(design.config)].filter(Boolean))],
@@ -168,6 +174,9 @@ const CHECKS = [
   ['views', ['text', 'drawing'], false, checkViews],
 ];
 
+// Only a turned drawing has a contrast to hold.
+const TURNED_CHECKS = [['contrast', ['drawing'], false, checkContrast]];
+
 function statusOf({ looked, failures, warnings }, mustLook) {
   if (failures.length || (mustLook && !looked)) return 'fail';
   return warnings.length ? 'warn' : 'pass';
@@ -181,7 +190,8 @@ function checkDesign(folder) {
   const unpictured = textReads && !page ? renderText(design.files, design.states, design).refs : null;
   const context = { design, page, refs: page?.refs ?? unpictured };
   const ready = { source: design.drawingSource !== undefined, text: textReads, drawing: Boolean(design.drawing) };
-  const results = CHECKS.map(([name, needs, mustLook, check]) => {
+  const checks = design.drawing?.turned ? [...CHECKS, ...TURNED_CHECKS] : CHECKS;
+  const results = checks.map(([name, needs, mustLook, check]) => {
     if (!needs.every((need) => ready[need])) return { name, status: 'not run', failures: [], warnings: [] };
     const found = check(context);
     return { name, status: statusOf(found, mustLook), ...found };
