@@ -1,5 +1,6 @@
 // People stand on the floor in front of the row. Their lines lie on it, climb the front of a base and cross its
 // top to the front foot of a part: the back row's rule, turned round. World units: x along, y back, z up.
+import { SHAPE_HIGH } from './shapes.js';
 import { END_GAP } from './floor.js';
 import { sum } from './fmt.js';
 import { NARROWEST, PARALLEL, nameHigh } from './kit.js';
@@ -179,7 +180,7 @@ export function layPeople(context, people, rowNodes) {
   ends(people, links, shift);
   const count = lanes(links, context.push?.reach);
   const far = NEAR - WORD - LANE * count - LEAD - high / M - (context.push?.front ?? 0);
-  for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, high];
+  for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, Math.max(high, SHAPE_HIGH[node.form] ?? 0)];
   for (const link of links) link.path = pathOf(link, far, M, high);
   return links;
 }

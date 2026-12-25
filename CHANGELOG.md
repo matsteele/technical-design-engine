@@ -37,6 +37,11 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   `check --publish` passed is published.
 - `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
   that scans for numbers cannot match one by chance.
+- In the turning view a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
+  `screen`, `person`, `team`, `judge` or `connector`. A part among the people that has a shape may carry a mark.
+  In the turning view a line ends on the foot of a round shape, and the people are one size on the screen.
+- `"file": {"versions": 3}` on a part of the turning view: a small file over it, shown at a stop that lights
+  `part-id.file`.
 - Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
   full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
 - `must_keep` in `design.json`: sections and questions that must go on existing unless `moved` names them. `require`:

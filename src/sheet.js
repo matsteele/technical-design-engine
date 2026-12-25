@@ -145,6 +145,7 @@ function applyStop(node, stop, covered) {
   const href = node.attrs.get('href');
   if (href) node.attrs.set('href', `#${stop.id}-${href.slice(1)}`);
   if (node.attrs.has('data-from')) showWay(node, stop);
+  if (stop.lit.includes(node.attrs.get('data-file'))) node.attrs.delete('style');
   const id = node.attrs.get('id');
   if (id === undefined) return;
   const [kind, name] = [id.slice(0, 5), id.slice(5)];

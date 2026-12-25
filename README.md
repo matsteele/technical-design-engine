@@ -313,6 +313,25 @@ neighbours runs from the side of one front to the next, and a routed line is sol
 Every floating word is tied to a place on its own line or plate and is clear in both views. The names of the levels
 are drawn only with `"levels": true`.
 
+**Part shapes** (turning view). A part may say `"shape"`, and is drawn that way inside its own box:
+
+| `shape` | Drawn |
+|---|---|
+| `store` | three shelves, and a drawer that docks at the next part of the row, in place of the line to it |
+| `casing` | a box with a window on linked steps |
+| `tray` | an open tray with what is being put together in it |
+| `files` | a box of upright sheets, the newest in front |
+| `cylinder`, `cloud` | a round store; a hosted system that is not ours |
+| `screen` | a plinth and an upright panel with the part's `mark` |
+| `person`, `team`, `judge` | one figure; figures behind a table; three behind a higher bench with a seal |
+| `connector` | the part's `mark` standing, or a plain face, cabled to a block |
+
+A part among the people that has a shape may carry a `mark`, which stands beside its figures. A line ends on the
+foot of a round shape, and the people are one size on the screen, that of the middle one of their row.
+
+A part may also hold a small file in versions, `"file": {"versions": 3, "mark": "list"}` (2 to 5). It is drawn over
+the part, the newest on top with the mark, only at a stop that lights it, as `"lit": ["part-id.file"]`.
+
 | Drawn | Read from |
 |---|---|
 | Fill at rest | `place`: `base` grey, `built` and `own` and a plate a pale top, `behind` and `front` white |

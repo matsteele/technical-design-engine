@@ -164,6 +164,9 @@ For a page being adopted, the same list covers the text, the behaviour and the c
 - `"look": "perspective"` (being built) draws the same scene as a building in perspective,
   names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
   It names no levels unless `design.json` says `"levels": true`.
+- Under it a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`, `screen`,
+  `person`, `team`, `judge` or `connector`. A group of people may carry a `mark`, its own object.
+  `"file": {"versions": 3}` on a part is a small file in versions, shown at a stop that lights `part-id.file`.
 
 **A font of the design's own** (`font` in `design.json`) reaches the drawing, but its boxes are still sized from a
 table of Helvetica's letter widths. Run `check --full` after adding one, and shorten the names it fails.
