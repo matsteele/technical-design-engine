@@ -47,6 +47,10 @@ itself. Where Node reads a `.js` file as CommonJS (a `package.json` above it say
 A picture may also `lift` one part (below). A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
 
+A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
+current name marked. A section says where it is with `"at": "Check it"`; one with no `at` is where the section before
+it is, so the first needs one. The group and the trail go together or alone.
+
 A body item is a point (`text`), a `question`, a `heading`, `steps`, a `table` or a `para`. `sample/text.json`
 shows each. `more` on a point, question or para makes a button that opens a drawer.
 

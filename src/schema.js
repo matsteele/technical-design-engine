@@ -8,9 +8,9 @@ const TAKEN = /^(text|stage|drawing|close|modes|filter|drawer|drawer-.*|part-.*|
 
 // key -> what it must be. A trailing '!' marks a required key.
 const SHAPES = {
-  file: { group: 'string', sections: 'sections!', x: 'object' },
+  file: { group: 'string', trail: 'trail', sections: 'sections!', x: 'object' },
   section: {
-    id: 'id!', title: 'string!', eyebrow: 'string', opener: 'string', picture: 'picture', body: 'body!', x: 'object',
+    id: 'id!', title: 'string!', at: 'plain', eyebrow: 'string', opener: 'string', picture: 'picture', body: 'body!', x: 'object',
   },
   picture: { view: 'view', lit: 'names', open: 'names', lift: 'names', box: 'box' },
   text: {
@@ -46,7 +46,24 @@ const isString = (value) => typeof value === 'string';
 export function validateFile(file, name, { requirements = false } = {}) {
   const errors = [];
   object(file, 'file', 'a text file', { errors, where: name, requirements });
+  errors.push(...trailErrors(file).map((error) => `${name}${error}`));
   return errors;
+}
+
+/** A trail's names differ, its first section says where it is, and each `at` is one of the names. */
+function trailErrors(file) {
+  const { trail, sections } = isObject(file) ? file : {};
+  if (!Array.isArray(sections) || (trail !== undefined && !Array.isArray(trail))) return [];
+  const where = (section) => `, section '${section?.id}'`;
+  if (!trail) {
+    return sections.filter((section) => section?.at !== undefined)
+      .map((section) => `${where(section)}: 'at' needs a 'trail' on the file`);
+  }
+  const twice = [...new Set(trail.filter((name, i) => trail.indexOf(name) !== i))].map((name) => `: the trail names '${name}' twice`);
+  const first = sections[0] && sections[0].at === undefined ? [`${where(sections[0])}: the first section under a trail needs 'at'`] : [];
+  const unknown = sections.filter((section) => isString(section?.at) && !trail.includes(section.at))
+    .map((section) => `${where(section)}: 'at' is '${section.at}', which the trail does not name`);
+  return [...twice, ...first, ...unknown];
 }
 
 /** Errors of a parsed requirements.json. */
@@ -117,6 +134,8 @@ const CHECKS = {
   blocks: list(block),
   drawerBlocks: list((value, at, noun) => (isObject(value) && 'frame' in value
     ? object(value, 'frameBlock', 'a frame block', at) : block(value, at, noun))),
+  trail: (value, at, noun) => (Array.isArray(value) && value.length > 1
+    ? list(string)(value, at, noun) : at.errors.push(`${at.where}: ${noun} must be a list of two names or more`)),
   number: must((v) => Number.isInteger(v) && v > 0, 'a whole number from 1'),
   steps: list((step, at, noun) => (isString(step) ? inline(step, at) : object(step, 'stepPoint', `a point in ${noun}`, at))),
   subs: list((sub, at, noun) => (isString(sub) ? inline(sub, at) : object(sub, 'subPoint', `a sub-point in ${noun}`, at))),

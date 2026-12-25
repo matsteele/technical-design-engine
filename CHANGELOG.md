@@ -15,6 +15,7 @@ Build again: `page.html` and `made/sheet.html` differ.
 - The suggested option may carry `source`, shown beside it.
 - A point whose phrases have states carries a mark that sums them: done, started or not started. With `live` it
   follows the tracker and leaves canceled issues out. A `live` file of your own may answer `"canceled"`.
+- `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.
 
 ## 0.5.0
 

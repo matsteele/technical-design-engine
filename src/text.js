@@ -13,7 +13,7 @@ const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : 
 export function renderText(files, states, { requirements = null, glossary = null } = {}) {
   const refs = {
     parts: [], links: [], states: [], visible: [], questions: [], sections: [], points: [], x: [], stops: [], marks: [], frames: [],
-    written: [], steps: [], sums: [],
+    written: [], steps: [], sums: [], trails: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
   const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null, group: null };
@@ -25,7 +25,11 @@ export function renderText(files, states, { requirements = null, glossary = null
     countX(context, data, name);
     enterGroup(context, data.group);
     const group = data.group ? `<p class="group">${inline(context, data.group)}</p>\n` : '';
-    return group + data.sections.map((section) => renderSection(context, section, name)).join('\n');
+    let at;                                                     // a section with none is where the one before it is
+    return group + data.sections.map((section) => {
+      at = section.at ?? at;
+      return renderSection(context, section, name, data.trail && { names: data.trail, at });
+    }).join('\n');
   });
   return { sections: html.join('\n'), templates: context.templates.join('\n'), refs };
 }
@@ -41,10 +45,18 @@ function countX(context, object, where) {
   for (const key of Object.keys(object.x ?? {})) context.refs.x.push({ key, where });
 }
 
-function renderSection(context, section, file) {
+/** Where a section stands among a few names, the current one marked. */
+function renderTrail(context, { names, at }) {
+  context.refs.trails.push(at);
+  const items = names.map((name) => `<li${name === at ? ' aria-current="step"' : ''}>${inline(context, name)}</li>`);
+  return `<ol class="trail" aria-label="Where this is">${items.join('')}</ol>\n`;
+}
+
+function renderSection(context, section, file, trail) {
   context.section = section.id;
-  context.seen = new Set();
   context.where = `${file}, section '${section.id}'`;
+  const above = trail ? renderTrail(context, trail) : '';          // before `seen`: it holds no tip
+  context.seen = new Set();
   context.refs.sections.push({ id: section.id, where: context.where });
   countX(context, section, context.where);
   const named = context.refs.parts.length;
@@ -59,7 +71,7 @@ function renderSection(context, section, file) {
     picture = attribute('data-picture', JSON.stringify(section.picture));
   }
   context.seen = null;
-  return `<section id="${section.id}"${picture}>\n${eyebrow}<h2>${title}</h2>\n${opener}${body}\n</section>`;
+  return `<section id="${section.id}"${picture}>\n${above}${eyebrow}<h2>${title}</h2>\n${opener}${body}\n</section>`;
 }
 
 /** A section's picture as the sheet and the checks read it. */
