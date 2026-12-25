@@ -108,6 +108,58 @@
     });
   }
 
+  /* The divider between the text and the drawing: the width of the text, in percent of the window */
+  if (readings) {
+    const KEY = "design-split", AT_REST = 37, LEAST = 25, MOST = 60, STEP = 2;
+    // Storage may be refused; the width then lasts as long as the page is open.
+    const kept = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+    const keep = value => {
+      try {
+        if (value === null) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, value);
+      } catch {}
+    };
+    const divider = make("div", {id: "divider", tabIndex: 0});
+    const attributes = {role: "separator", "aria-orientation": "vertical", "aria-label": "Width of the text",
+      "aria-valuemin": LEAST, "aria-valuemax": MOST};
+    for (const [name, value] of Object.entries(attributes)) divider.setAttribute(name, value);
+    let width = AT_REST;
+    const set = value => {
+      width = Math.round(Math.min(MOST, Math.max(LEAST, value)) * 10) / 10;
+      document.documentElement.style.setProperty("--split", `${width}%`);
+      divider.setAttribute("aria-valuenow", width);
+    };
+    divider.setAttribute("aria-valuenow", AT_REST);
+    if (Number(kept())) set(Number(kept()));
+    let dragged = false;
+    divider.onpointerdown = event => {
+      event.preventDefault();                                   // no text is selected on the way
+      divider.setPointerCapture(event.pointerId);
+      divider.focus();
+      dragged = false;
+    };
+    divider.onpointermove = event => {
+      if (!divider.hasPointerCapture(event.pointerId)) return;
+      const room = $("main").getBoundingClientRect();
+      set((event.clientX - room.left) / room.width * 100 - 2);  // the divider stands 2% right of the text
+      dragged = true;
+    };
+    divider.onpointerup = () => { if (dragged) keep(width); };
+    divider.onkeydown = event => {
+      const to = {ArrowLeft: width - STEP, ArrowRight: width + STEP, Home: LEAST, End: MOST}[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      set(to);
+      keep(width);
+    };
+    divider.ondblclick = () => {
+      set(AT_REST);
+      document.documentElement.style.removeProperty("--split");
+      keep(null);
+    };
+    stage.before(divider);
+  }
+
   addEventListener("scroll", update, {passive: true});
   new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
   update();

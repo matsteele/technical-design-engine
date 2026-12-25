@@ -48,6 +48,9 @@ group, each with its number and title on hover and focus. The arrows, Page Up an
 stops (Shift and Space back), Home and End go to the first and last, left and right change group. A stop taller than
 the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or in Scan.
 
+The text takes 37% of the width. A reader may drag the divider, or move it with the arrow keys when it has focus; the
+width is kept in the reader's browser, and a double click sets it back.
+
 **`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
 
     {"focus": "export-job",

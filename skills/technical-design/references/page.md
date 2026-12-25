@@ -47,7 +47,7 @@ second, smaller copy of the drawing.
 
 A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar names them and Scan
 lists their stops at the top. In Scroll the reader also steps through stops by dots and keys, so keep a stop's text
-near one window high.
+near one window high. The reader may widen the text by dragging the divider.
 
 ## 4. The text
 

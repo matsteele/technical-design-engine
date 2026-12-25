@@ -12,6 +12,7 @@ Nothing to change in a design. `page.html` differs, so build again.
   runs below. A narrow window still opens in Scan. `check --full` now looks at Scroll at 390 px as well, so it can
   fail on a design that passed before.
 - In Scroll: a dot for each stop of the current group, and keys that step through stops and groups.
+- A divider between text and drawing that the reader can drag, kept in their browser.
 
 ## 0.5.0
 

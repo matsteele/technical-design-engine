@@ -127,3 +127,46 @@ test('a narrow window reads Scroll with the drawing above the text, in the narro
     assert.equal(await page.evaluate('document.documentElement.scrollWidth <= 390'), true);
     assert.deepEqual(page.errors, []);
   }));
+
+const widthOfText = `Math.round(document.querySelector('#text').getBoundingClientRect().width / innerWidth * 100)`;
+const stored = `localStorage.getItem('design-split')`;
+const onDivider = (event) => `document.querySelector('#divider').dispatchEvent(${event})`;
+
+test('the divider moves by drag and by arrows, is kept, and a double click resets it', { skip },
+  () => withChrome(async (newPage) => {
+    const folder = shop();
+    const page = await opened(newPage, folder, { hash: '#scroll-overview' });
+    assert.equal(await page.evaluate(widthOfText), 37);
+    const mouse = (type, x) => page.call('Input.dispatchMouseEvent', { type, x, y: 500, button: 'left', clickCount: 1 });
+    const handle = await page.evaluate(`Math.round(document.querySelector('#divider').getBoundingClientRect().left)`);
+    await mouse('mousePressed', handle);
+    await mouse('mouseMoved', 720);
+    await mouse('mouseReleased', 720);
+    await wait(page);
+    assert.equal(await page.evaluate(widthOfText), 48);
+    assert.equal(await page.evaluate(stored), '48');
+    assert.equal(await page.evaluate(at), 'overview');
+    await page.evaluate(`document.querySelector('#divider').focus()`);
+    await press(page, 'ArrowLeft', 'ArrowLeft', 37);
+    assert.equal(await page.evaluate(widthOfText), 46);
+    assert.equal(await page.evaluate(at), 'overview', 'the arrows on the divider do not step');
+    const next = await opened(newPage, folder, { hash: '#scroll-sheet' });
+    assert.equal(await next.evaluate(widthOfText), 46);
+    await next.evaluate(onDivider(`new MouseEvent('dblclick')`));
+    assert.equal(await next.evaluate(widthOfText), 37);
+    assert.equal(await next.evaluate(stored), null);
+    assert.deepEqual([...page.errors, ...next.errors], []);
+  }));
+
+test('the divider works where the browser refuses storage', { skip }, () => withChrome(async (newPage) => {
+  const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('refused', 'SecurityError'); }});`,
+  });
+  await page.goto(join(shop(), 'page.html'), '#scroll-overview');
+  await wait(page);
+  await page.evaluate(`document.querySelector('#divider').focus()`);
+  await press(page, 'ArrowRight', 'ArrowRight', 39);
+  assert.equal(await page.evaluate(widthOfText), 39);
+  assert.deepEqual(page.errors, []);
+}));
