@@ -363,7 +363,7 @@ an unlit one small and grey. `keeps` narrows a sheet in length and depth, in `la
 sheets `beside` each other may each give their own (from 0.2). `"layout": {"jobs": {"gap": 72, "why": "..."}}`
 sets the space between every two sheets; `"at"` still puts a view `right` or `left` of its part. A lit sheet
 shows hairlines past its corners, left out under 768 px. There the names of what is not lit are left
-out too, and no name of an opened view is drawn under 9 px. Such a view may be 460 units wide and high.
+out too, and no name of an opened view is drawn under 9 px. Such a view may be 500 units wide and 460 high, and one item may hold six sheets.
 A stop may light a sheet inside an item by name, `jobs.today.slots`: only the named ones rise, five at most; with
 the item alone, all rise. An item's `"lit_mark"` shows in place of its `mark` where the item itself is lit, and
 then raises no sheet on its own; `[]` is a clear face. An unlit item with an empty name keeps its mark, pale.

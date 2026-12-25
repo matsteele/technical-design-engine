@@ -87,8 +87,8 @@ The golden drawings with a state key or work in progress changed for the state s
   ring, and what stands round the subject of a stop fades.
 - In the turning view `layers` and `steps` are a stack: a box comes apart in place, a process or a base about its
   name. New words: `"part": "shut"` on a view, `gap` in `layout.VIEW`, `keeps` and `beside` in `layers` too.
-- A stop may light a sheet inside an item as `view.item.sheet`; `"lit_mark"` on an item; an item may hold five
-  sheets (it was four), in every look.
+- A stop may light a sheet inside an item as `view.item.sheet`; `"lit_mark"` on an item; an item may hold six
+  sheets (it was four), in every look. An opened view of the turning view may be 500 units wide.
 - `links` on a view of the turning view: `from`/`to` with `fan`, `gather` and `tie`, `through`, `leaves`,
   `around` with `thick`, `case` and `row`, and `enlarge`; an `id` shows a link at one stop. Six to a view.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.

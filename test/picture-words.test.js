@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { loadScene } from '../src/load.js';
 import { allMarks } from '../src/marks.js';
 import { renderScene } from '../src/scene.js';
+import { TURNED_LIMITS, viewFaults } from '../src/viewcheck.js';
 import { edit, read, run, sampleDesign } from './support.js';
 
 const crop = new Function(`${readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8')}\nreturn { restFrame };`)();
@@ -53,4 +54,12 @@ test('on a phone the frame holds what narrow lists, the opened view over its par
   const stop = { view: 'all', narrow: ['a', 'b'] };
   assert.deepEqual(crop.restFrame(drawing, stop, [stop], [0, 0, 900, 900], [390, 400], true).frame, [-16, -16, 272, 82]);
   assert.deepEqual(crop.restFrame(drawing, stop, [stop], [0, 0, 900, 900], [1400, 900], false).frame, [0, 0, 900, 900]);
+});
+
+test('one item holds six sheets and not seven, and a stack may be 500 units wide', () => {
+  const view = (count) => [{ id: 'v', of: 'p', form: 'layers', items: [{ id: 'a', name: 'A', inside: Array.from(
+    { length: count }, (_, i) => ({ id: `s${i}`, name: `S${i}` })) }] }];
+  assert.deepEqual(viewFaults(view(6), [], []), []);
+  assert.match(viewFaults(view(7), [], [])[0], /more than 6 sheets/);
+  assert.equal(TURNED_LIMITS.wide, 500);
 });
