@@ -148,6 +148,8 @@ Before a redraw, list what the old drawing did that worked: each idea, with keep
 drop, and a reason for every drop. Show the list with the first rough picture. An idea the
 decider approved after seeing it is kept unless they say otherwise.
 
+For a page being adopted, the same list covers the text, the behaviour and the checks (`adopt.md`).
+
 ## 10. The look
 
 - An architect's drawing: line work and few tones.

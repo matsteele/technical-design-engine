@@ -70,9 +70,10 @@ The page has no open list and no build status.
 A single new decision on a project with a design page is added to that page's register.
 
 1. Find the page (the link given, the tracker issue, the repository) and its source in
-   `.designs/`. Change the source and republish. Never edit a published page in place. With no source there, look elsewhere in the
-   repository, else rewrite the live page's text as content files and say so. With no `direction.md` or `register.md`, write them first from the old
-   ledger, register and comment threads.
+   `.designs/`. Change the source and republish. Never edit a published page in place. With no source there, the page was built another
+   way: adopt it first, by `references/adopt.md`, and make no other change until that is done. Where the project already
+   keeps its directions or its register under another name, use those and put their paths in `record.md`. With none,
+   write them first from the old ledger, register and comment threads.
 2. Read `direction.md`, then the states and the records your change touches.
 3. Enter at the step the change belongs to. A redraw starts at step 4 with the carry-over list
    (`references/drawing.md`), inside the real page, with the text and the toggle kept and the
@@ -120,6 +121,8 @@ The technical design engine (version 0.5.0, Node 22, nothing to install) builds 
 - `build` writes `page.html`.
 - `sheet` writes `made/sheet.html`, the sheet of stops.
 - `check` reports on the design. `check --full` adds the browser checks and needs Chrome.
+- `check --publish` runs `check --full`, then the house's guards on the page just checked, and writes the page's hash
+  to `made/publish.json`. Publish only a page whose hash is there.
 
 Write only the content files (`references/page.md`, section 9). Never edit the engine or
 `page.html`.

@@ -33,6 +33,8 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   with `"levels": true` in `design.json`.
 - Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
   `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
+- The skill: a page built another way is adopted first (`references/adopt.md`), and only a page that
+  `check --publish` passed is published.
 - `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
   that scans for numbers cannot match one by chance.
 - Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
