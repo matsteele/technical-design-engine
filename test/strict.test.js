@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edit, read, run, sampleDesign } from './support.js';
+import { edit, read, run, sampleDesign, write } from './support.js';
 
 /** The sample checked with `config` added to design.json and `points` to its third section. */
 function checked(config, points = []) {
@@ -77,4 +77,21 @@ test('an excused warning stays a warning, and an exception that excuses none fai
 test('an unknown name under `fail` lists the known ones', () => {
   assert.match(checked({ fail: ['words'] }).stderr, /no warning is named 'words'; the names are schema, parts, [a-z, ]*acronyms/);
   assert.match(checked({ fail: [{ check: 'points', except: [{ text: 'a' }] }] }).stderr, /'fail' takes names/);
+});
+
+test('the title of a state in use is read, and an exception can name states.json', () => {
+  const titled = (except) => {
+    const folder = sampleDesign();
+    write(folder, 'states.json', JSON.stringify({ 'DEMO-9': { state: 'exists', title: 'A quoted title \u2014 v14' } }));
+    edit(folder, 'text.json', (text) => { text.sections[0].body.push({ text: '[[A job|DEMO-9]] runs.' }); });
+    edit(folder, 'design.json', (data) => ({ ...data, ban: ['quoted', { ...rule, except }] }));
+    run(['build', folder]);
+    run(['check', folder]);
+    return JSON.parse(read(folder, 'made/checks.json')).results.find((entry) => entry.name === 'words').failures;
+  };
+  const found = titled([]).join('\n');
+  assert.match(found, /states\.json, '[^']+': 'quoted' in/);
+  assert.match(found, /states\.json, '[^']+': an em-dash in/);
+  assert.match(found, /states\.json, '[^']+': 'v14' in/);
+  assert.ok(!titled([excused('states.json', 'v14')]).some((line) => line.includes("'v14'")));
 });

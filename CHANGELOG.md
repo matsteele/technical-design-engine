@@ -37,6 +37,7 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
 - Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
   full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
 - `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
+- `words` reads the title of each state in use, from `states.json`.
 - A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
   first stop that shows the part shut, and open it at the next.
 - A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`: a written number

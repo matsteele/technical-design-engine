@@ -40,7 +40,7 @@ not use, below), `fail` (below), `names` (words with two capitals in a row that 
                         "except": [{"at": "data/p-format", "text": "the v2 format", "why": "the format's own name"}]}]
 
 A pattern is a JavaScript regular expression with the `u` flag, read over each whole string; `"case": true` makes it
-tell capitals apart. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
+tell capitals apart. The title of a state in `states.json` is read too; a title that `live` fetches cannot be. An exception excuses a match that lies inside its `text`, in the section or `section/point` it is
 `at` (or `design.json`, `glossary.json`, `requirements.json` or `drawing`).
 
 `"fail"` names warnings of the engine that fail the check in this design: `schema`, `parts`, `requirements`, `frames`,

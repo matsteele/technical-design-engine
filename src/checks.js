@@ -37,10 +37,16 @@ function checkParts({ design, refs }) {
   return result(looked, 'names', [...missingParts(design, refs), ...empty], unnamedParts(design.drawing, about));
 }
 
+/** What states.json holds of each state in use and the page shows on hover. A title that `live` fetches is not here. */
+const stateStrings = ({ design, refs }) => [...new Set(refs.states.map((phrase) => phrase.key))].flatMap((key) => {
+  const { title, read } = design.states.get(key) ?? {};
+  return [title, read].filter(Boolean).map((text) => ({ text, where: `states.json, '${key}'`, at: 'states.json' }));
+});
+
 function checkWords(context) {
   const ban = context.design.config.ban ?? [];
   const patterns = [...BANNED, ...ban.filter((entry) => typeof entry === 'string')].map((word) => [word, wordPattern(word)]);
-  const strings = [...context.refs.read, ...drawnStrings(context)];   // whole strings, so that markup hides nothing
+  const strings = [...context.refs.read, ...stateStrings(context), ...drawnStrings(context)];   // whole strings, so that markup hides nothing
   const failures = strings.flatMap(({ text, where }) => [
     ...(text.includes(EM_DASH) ? [`${where}: an em-dash in "${text}"`] : []),
     ...patterns.filter(([, pattern]) => pattern.test(text)).map(([word]) => `${where}: '${word}' in "${text}"`),
