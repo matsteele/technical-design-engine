@@ -42,10 +42,10 @@ test('opening moves every number from closed to settled, and leaving brings it b
   async (newPage) => {
     const page = await stage(newPage);
     const closed = await page.evaluate(NOW);
-    await page.evaluate(`${go('sheet')}; ${wait(350)}`);
-    assert.equal(await page.evaluate(AT_REST), false);
-    const [midway, end] = [await page.evaluate(NOW), await page.evaluate(SETTLED)];
-    assert.notEqual(midway, closed);
+    // The first number that differs from the closed one, taken in its own frame: a fixed wait can miss the middle.
+    const [midway, rested, end] = await page.evaluate(`${go('sheet')}; new Promise((done) => { const look = () => (
+      ${NOW} !== '${closed}' ? done([${NOW}, ${AT_REST}, ${SETTLED}]) : requestAnimationFrame(look)); look(); })`);
+    assert.equal(rested, false);
     assert.notEqual(midway, end);
     await rest(page);
     assert.deepEqual(numbers(await page.evaluate(NOW)), numbers(end));
