@@ -11,7 +11,7 @@ const COMMANDS = {
   init: { flags: {}, run: runInit },
   draw: { flags: { '--step': STEPS, '--flat': null }, run: runDraw },
   build: { flags: {}, run: runBuild },
-  check: { flags: { '--full': null }, run: runCheck },
+  check: { flags: { '--full': null, '--publish': null }, run: runCheck },
   sheet: { flags: {}, run: runSheet },
 };
 const HELP = `technical-design-engine ${VERSION}
@@ -21,6 +21,7 @@ Usage: node technical-design-engine.js <command> <design folder>
   draw   draw scene.json to made/drawing.svg  [--step ${STEPS.join('|')}] [--flat]
   build  write page.html
   check  check the design and report  [--full: the checks in headless Chrome too]
+         [--publish: --full, then the guards of .designs/house.md, then made/publish.json]
   sheet  write made/sheet.html, every stop as a small picture, and print its warnings
 `;
 

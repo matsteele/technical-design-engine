@@ -138,3 +138,60 @@ test('an unnamed sheet that is not lit keeps its mark, pale', () => {
 test('a text may name an inside sheet through its item', () => {
   assert.ok(readDrawing(draw(TWO)).views.get('jobs').items.includes('today.a'));
 });
+
+const LINKS = (links) => (scene) => { scene.views[0].links = links; };
+const open = (lit, links) => pictures('jobs', lit, LINKS(links)).open.svg;
+const linked = (svg) => [...svg.matchAll(/<g class="linked[^"]*" data-key="jobs\.([^"]+)"/g)].map((m) => m[1]);
+const ALL = [
+  { from: 'today', to: 'regular', fan: 3 }, { from: 'regular', to: 'ordered', gather: 3 },
+  { from: 'today', to: 'ordered', tie: true }, { through: ['today', 'ordered'], name: 'one rider' },
+  { from: 'regular', leaves: 'left', name: 'why', mark: 'tick' },
+  { id: 'one', around: ['today', 'regular'], name: 'one list', thick: 12, mark: 'tick', row: { name: 'saves', count: 4 } },
+];
+
+test('each kind of link draws the same elements shut and open', () => {
+  const links = [...ALL, { from: 'today', enlarge: [0.4, 0.5], by: 2.8, mark: 'tick' }, { around: ['regular'], case: 30, name: 'inside' }];
+  const { shut, open: opened2 } = pictures('jobs', ['one'], LINKS(links));
+  assert.equal(skeleton(shut.svg), skeleton(opened2.svg));
+  assert.equal(linked(opened2.svg).length, 8);
+});
+
+test('a link with an id is drawn only where the id is lit, and lighting it hushes no sheet', () => {
+  assert.equal(linked(open([], ALL)).includes('one'), false);
+  assert.equal(linked(open(['one'], ALL)).includes('one'), true);
+  assert.match(open(['one'], ALL), /class="item exists open"/);
+});
+
+test('a link to a sheet that is not drawn is left out, and a tie has no head', () => {
+  const scene = (s) => { TWO(s); s.views[0].links = [{ from: 'a', to: 'b' }, { from: 'today', to: 'regular', tie: true }]; };
+  assert.deepEqual(linked(pictures('jobs', [], scene).open.svg), ['link1']);
+  assert.deepEqual(linked(pictures('jobs', ['today'], scene).open.svg), ['link0', 'link1']);
+  assert.doesNotMatch(pictures('jobs', [], scene).open.svg, /class="head"/);
+});
+
+test('a text may light a link, and six is the most', () => {
+  assert.ok(readDrawing(draw(LINKS(ALL))).views.get('jobs').items.includes('one'));
+  assert.throws(() => load(LINKS([{ from: 'today', to: 'nothing' }])), /not a sheet of the view/);
+  assert.throws(() => load(LINKS([{ id: 'today', from: 'today', to: 'regular' }])), /repeats the id/);
+  assert.throws(() => load(LINKS([{ from: 'today', leaves: 'up' }])), /left or right/);
+  assert.throws(() => load(LINKS([{ through: ['today'], fan: 2 }])), /unknown key 'fan'/);
+});
+
+test('a name stands level with the middle of its sheet, not above it', () => {
+  const svg = pictures('jobs', []).open.svg;
+  const top = svg.match(/<polygon class="top" points="([^"]+)"/)[1].split(' ').map((p) => Number(p.split(',')[1]));
+  const front = svg.match(/<polygon class="front" points="([^"]+)"/)[1].split(' ').map((p) => Number(p.split(',')[1]));
+  const name = Number(svg.match(/<text[^>]* y="([\d.-]+)"/)[1]);
+  assert.ok(name > Math.min(...top) + 8 && name < Math.max(...front), `${name} in ${Math.min(...top)} to ${Math.max(...front)}`);
+});
+
+test('five steps fit the height of a view, over a box and over a process', () => {
+  for (const of of ['workshop', 'fix']) {
+    const scene = opened();
+    scene.views = [{ id: 'five', of, form: 'steps', items: [0, 1, 2, 3, 4].map((i) => ({ id: `s${i}`, name: `Step ${i}` })) }];
+    const faults = [];
+    const svg = renderScene(loadScene(scene, [], marks), { look: TURNING, faults });
+    assert.deepEqual(faults, []);
+    assert.ok(Number(svg.match(/id="open-five"[^>]*data-box="[\d.-]+ [\d.-]+ \d+ (\d+)"/)[1]) <= 420);
+  }
+});

@@ -67,10 +67,10 @@ async function replaced(newPage, html) {
   const { page, shown } = await open(newPage, html, FAKE);
   const states = await shown();
   assert.deepEqual(states.slice(0, 5), [
-    ['exists', 'part 1 (exists)', 'exists, read'],
-    ['in-progress', 'part 2 (in progress)', 'in progress, read'],
+    ['exists', 'part 1 (exists)', 'read'],
+    ['in-progress', 'part 2 (in progress)', 'read'],
     SAVED(3), SAVED(4),
-    ['not-started', 'part 5 (not started)', 'not started, read'],
+    ['not-started', 'part 5 (not started)', 'read'],
   ]);
   assert.equal(states[10][0], 'exists');
   assert.deepEqual(await page.evaluate('window.calls'),
@@ -96,7 +96,7 @@ const ANSWERS = `window.mode = 'fine'; window.answer = () => window.mode === 'er
 
 async function badValuesIgnored(newPage, html) {
   const { page, shown, again } = await open(newPage, html, ANSWERS);
-  assert.deepEqual((await shown()).slice(0, 4), [['exists', 'part 1 (exists)', 'exists, read'], SAVED(2), SAVED(3), SAVED(4)]);
+  assert.deepEqual((await shown()).slice(0, 4), [['exists', 'part 1 (exists)', 'read'], SAVED(2), SAVED(3), SAVED(4)]);
   await again('error');
   assert.deepEqual((await shown())[0], SAVED(1));
   assert.deepEqual(page.errors, []);

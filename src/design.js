@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { loadLive } from './addons.js';
 import { askedOfViews, liftedParts } from './asked.js';
 import { DesignError, loadConfig, parseJson, readSource } from './config.js';
+import { printCoordinates } from './coordinates.js';
 import { loadFont } from './fonts.js';
 import { readFrames } from './frames.js';
+import { houseDecimals } from './house.js';
 import { allMarks } from './marks.js';
 import { loadScene } from './load.js';
 import { TURNING } from './look.js';
@@ -69,8 +71,10 @@ export function drawScene(design, name, options) {
   const { look } = design.config;
   const given = { flat: design.config.flat, look, levels: design.config.levels, asked, lifts, theme: design.theme, ...options };
   // The turning view is checked settled: the same drawing at strength 0, made only if a check asks.
-  design.settled = look === TURNING && !given.flat ? () => renderScene(scene, { ...given, strength: 0 }, []) : null;
-  return renderScene(scene, { ...given, faults: design.viewFaults }, design.warnings);
+  const places = houseDecimals(design.folder);
+  const print = (svg) => (places ? printCoordinates(svg, places) : svg);
+  design.settled = look === TURNING && !given.flat ? () => print(renderScene(scene, { ...given, strength: 0 }, [])) : null;
+  return print(renderScene(scene, { ...given, faults: design.viewFaults }, design.warnings));
 }
 
 /** For `draw`: the sections of the text files that read, so that the drawing holds the lit sets they ask for. */

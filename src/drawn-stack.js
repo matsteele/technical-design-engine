@@ -2,6 +2,7 @@
 // group with its `data-key`, so that a move from one to the other changes numbers only.
 import { f1 } from './fmt.js';
 import { drawMark, escape, pointList, topFace } from './kit.js';
+import { linksSvg } from './links.js';
 import { bounds, width } from './lines.js';
 import { INNER_SIZE, NAME_OFF, NAME_SIZE, OVERSHOOT, QUIET_SIZE } from './opened.js';
 import { FIRST, measure, slabsOf } from './slabs.js';
@@ -12,6 +13,7 @@ const ARROW_IN = 6;
 const HEAD = 6;
 const PALE = 0.45; // the mark of an unnamed sheet that is not lit
 const BESIDE_START = 20; // a stack beside its part begins this far up it
+const NAMED_AT = 0.7; // how far back along a side a name is tied: level with the middle of its sheet
 
 const line = (name, points) => `<polyline class="${name}" points="${pointList(points)}"/>`;
 const face = (name, points) => `<polygon class="${name}" points="${pointList(points)}"/>`;
@@ -68,7 +70,8 @@ function label(slab, state, { project, columns, any, signs }) {
   if (!slab.item.name) return { svg: '', rect: null };
   const { z, t } = slab[state];
   const left = slab.side === 'left';
-  const [ax, ay] = project(left ? slab.x0 : slab.x1, left ? slab.y0 : slab.y1, z + t / 2);
+  const back = slab.y0 + (left ? 1 - NAMED_AT : NAMED_AT) * (slab.y1 - slab.y0);
+  const [ax, ay] = project(left ? slab.x0 : slab.x1, back, z + t / 2);
   const x = left ? columns.left : columns.right;
   const { size, cls, bold } = nameSize(slab, any);
   const sign = signs && slab.item.state === 'in-progress';
@@ -181,9 +184,11 @@ function picture(view, slabs, state, context) {
     `${view.id}.${id}:in`, [outer.find((s) => s.item.id === id), ...slabs.filter((s) => s.within === id)], state, project,
   ));
   const lines = spec.inPlace ? ties(view.id, outer, state, project) : fromPart(view, box, slabs[0], state, context);
+  const find = (id) => slabs.find((slab) => slab.item.id === id);
+  const links = linksSvg(view, context.lit, state, { ...context, find });
   return {
-    svg: `${lines}${inner.join('')}${sheets.map((entry) => entry.svg).join('')}${arrows(view, slabs, state, context)}`,
-    points: sheets.flatMap((entry) => entry.points),
+    svg: `${lines}${inner.join('')}${sheets.map((entry) => entry.svg).join('')}${arrows(view, slabs, state, context)}${links.svg}`,
+    points: [...sheets.flatMap((entry) => entry.points), ...links.points],
   };
 }
 
@@ -203,9 +208,10 @@ export function stackPictures(view, part, lit, { marks, project, signs = true, g
   if (side !== 'above') spec.start = part.z0 + BESIDE_START;
   else if (whole && part.lines?.length > 1) spec.start = part.z1 + FIRST + 10 * (part.lines.length - 1);
   const slabs = slabsOf(view, moved, lit, spec, { gap });
+  const any = slabs.some((slab) => slab.lit);
   const sided = names === 'left' ? slabs.map((slab) => ({ ...slab, side: 'left' })) : slabs;
   const context = {
-    box: part, spec, marks, project, signs, side, any: lit.length > 0, columns: columnsOf(view, sided, spec, project),
+    box: part, spec, marks, project, signs, side, lit, any, columns: columnsOf(view, sided, spec, project),
   };
   const [shut, open] = ['shut', 'open'].map((state) => picture(view, sided, state, context));
   return { shut, open, box: bounds(open.points) };

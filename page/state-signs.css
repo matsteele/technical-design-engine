@@ -1,0 +1,19 @@
+/* One set of state signs, before a phrase and as a point's bullet: a check for what exists, a half disc for what is in
+   progress, an empty ring for what is not started. The drawing draws the same three. */
+:root{--done:#3a7d55}
+@media (prefers-color-scheme:dark){:root{--done:#7cbf96}}
+.sum,a.state::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;
+  print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.sum{position:relative}
+.sum[data-sum="not started"],a.state[data-state=not-started]::before{border:1.5px solid var(--quiet)}
+.sum[data-sum=started],a.state[data-state=in-progress]::before{border:1.5px solid var(--quiet);
+  background:linear-gradient(90deg,var(--quiet) 50%,transparent 50%) border-box}
+.sum[data-sum=done]::before,a.state[data-state=exists]::before{width:4px;height:8px;border:solid var(--done);
+  border-width:0 1.5px 1.5px 0;border-radius:0;transform:rotate(45deg)}
+.sum[data-sum=done]::before{content:"";position:absolute;left:3px;top:0}
+/* The sign stands in the phrase's own padding, so that a line never breaks between the two */
+a.state{position:relative;padding-left:17px}
+a.state::before{position:absolute;left:0;top:calc(50% - 6.5px);margin:0}
+a.state[data-state=exists]::before{left:3px;top:calc(50% - 6px)}
+ul.points>li:has(>.sum:not([hidden])){position:relative;list-style-type:none}
+ul.points>li>.sum{position:absolute;left:-15px;top:.45em;margin:0}

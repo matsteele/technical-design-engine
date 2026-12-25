@@ -152,12 +152,14 @@ Before a redraw, list what the old drawing did that worked: each idea, with keep
 drop, and a reason for every drop. Show the list with the first rough picture. An idea the
 decider approved after seeing it is kept unless they say otherwise.
 
+For a page being adopted, the same list covers the text, the behaviour and the checks (`adopt.md`).
+
 ## 10. The look
 
 - An architect's drawing: line work and few tones.
 - The outline shows state. The lit outline, or with the look the fill, shows what the
   stop is about. Never use one for both.
-- A dashed outline means only "not started". A dotted hairline is a tie: the same thing in two
+- A dashed outline means only "not started", and a half disc before a name "in progress". A dotted hairline is a tie: the same thing in two
   places, such as an opened view over its part. A tie is never an outline.
 - Line weight sets the subject above its ground. Nothing is faded: a part is drawn in full or
   left out. Parts that look alike differ by a mark, not by colour alone.
@@ -170,13 +172,17 @@ decider approved after seeing it is kept unless they say otherwise.
   sheets carry no ring. The page fades what stands round a stop's subject by itself.
 - Its stacks: a box comes apart in place; `"part": "shut"` on a view keeps the part whole under thin sheets.
   `keeps` narrows a sheet, `layout.VIEW.gap` with `why` sets the space between sheets. Light an inside sheet as
-  `view.item.sheet`; give an item `lit_mark` where its face changes while it is lit.
+  `view.item.sheet`; give an item `lit_mark` where its face changes while it is lit. A view's `links` draw lines, pins, records that
+  leave, cases and lifted details between its sheets (README); give a link an `id` to show it at one stop only.
 - Under it a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`, `screen`,
   `person`, `team`, `judge` or `connector`. A group of people may carry a `mark`, its own object.
   `"file": {"versions": 3}` on a part is a small file in versions, shown at a stop that lights `part-id.file`.
 
 **A font of the design's own** (`font` in `design.json`) reaches the drawing, but its boxes are still sized from a
 table of Helvetica's letter widths. Run `check --full` after adding one, and shorten the names it fails.
+
+Where a guard scans for numbers, `.designs/house.md` sets the decimals of coordinates (`house.md`): never move a part
+to quiet a guard.
 
 ## 11. Layers of ideas
 

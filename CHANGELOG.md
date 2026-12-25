@@ -4,7 +4,8 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
-Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks.
+Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
+The golden drawings with a state key or work in progress changed for the state signs below.
 
 - The `"layers"` look is removed; `"look": "perspective"` is the one look. A design with `"look": "layers"` stops
   the build: write `perspective` or take the key out, and draw a hand-made `drawing.svg` again. `init` writes no
@@ -26,7 +27,7 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
 - `"motion": "turn"` on a part turns its mark while a process that uses it is the stop's subject. `check --full`
   has one more check, `motion`.
 - A long page can be moved through: with two or more `group` names, they stand in the bar with the current one
-  marked, and Scan lists the groups and their stops at the top.
+  marked.
 - Scroll is offered under 768 px wide too: the drawing stays at the top, each stop in its narrow frame, and the text
   runs below. On a page that opens in Scan, a narrow window still does. `check --full` now looks at Scroll at 390 px as well, so it can
   fail on a design that passed before.
@@ -50,6 +51,12 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   softer tints, closed views drawn in their own form, and a check, `contrast`, that runs on a turned drawing only. Its lines end on
   their boxes both closed and settled, its words are clear in both, and the names of the levels are drawn only
   with `"levels": true` in `design.json`.
+- Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
+  `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
+- The skill: a page built another way is adopted first (`references/adopt.md`), and only a page that
+  `check --publish` passed is published.
+- `decimals` in `.designs/house.md`: the places drawing coordinates are printed with, the last never 0, so that a guard
+  that scans for numbers cannot match one by chance.
 - A `person` part of the turning view may say `"figures": 2` (1 to 3).
 - In the turning view a part may say its `shape`: `store`, `casing`, `tray`, `files`, `cylinder`, `cloud`,
   `screen`, `person`, `team`, `judge` or `connector`. A part among the people that has a shape may carry a mark.
@@ -63,20 +70,31 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
   name. New words: `"part": "shut"` on a view, `gap` in `layout.VIEW`, `keeps` and `beside` in `layers` too.
 - A stop may light a sheet inside an item as `view.item.sheet`; `"lit_mark"` on an item; an item may hold five
   sheets (it was four), in every look.
+- `links` on a view of the turning view: `from`/`to` with `fan`, `gather` and `tie`, `through`, `leaves`,
+  `around` with `thick`, `case` and `row`, and `enlarge`; an `id` shows a link at one stop. Six to a view.
 - `"checks": ["checks/x.js"]` in `design.json`: modules of the design's own that `check` runs after the engine's.
   They are programs, so run `check` only on a design you trust. `build` never runs them, and
   says so. Each returns `{looked, findings}`, and fails where it looked at nothing.
 - Fixed: a banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first
   full stop, passed `words`. It is now read across the whole string, so `check` may fail where it passed.
+- `must_keep` in `design.json`: sections and questions that must go on existing unless `moved` names them. `require`:
+  fields that may not be empty, with excused exceptions.
+- A pattern in `ban` may carry `catches`, an example it must catch. A term in both `names` and `glossary.json` fails:
+  take it out of one.
 - `ban` takes patterns with excused exceptions, and `"fail"` in `design.json` names warnings that fail the check.
+- `words` reads the title of each state in use, from `states.json`.
 - A new check, `shut`: the first stop of a group of two or more opens no view. To move up, give such a section a
   first stop that shows the part shut, and open it at the next.
-- A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`.
+- A step may be a point with its own body, and may write its number with `"step"`. A new check, `steps`: a written number
+  goes on from a list before it in the group, or it fails.
 - A question's options start closed, with how many there are. They are open in print and with scripts off.
 - The suggested option may carry `source`, shown beside it. A question may carry one too, shown as a point's is.
+- One set of state signs in text and drawing: a check for exists, a half disc for in progress, an empty ring for not
+  started. A state phrase's dots are replaced by them, the drawing's small circle is a half disc, and its key pictures
+  all three. A dashed outline still says not started.
 - A point whose phrases have states has their sum as its bullet: a check, a half disc or a ring. With `live` it
   follows the tracker and leaves canceled issues out. A `live` file of your own may answer `"canceled"`.
-- A state phrase gives the item's title and the date read on hover and focus: `title` and `read` in `states.json`,
+- A state phrase gives the item's title and the date read on hover and focus, never the state in words: `title` and `read` in `states.json`,
   optional, or what `live` answers. The Linear add-on now reads titles.
 - A drawer's button over one table or one list says so, with how many rows or items.
 - `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.

@@ -18,7 +18,8 @@
 .drawing .flow{fill:none;stroke:var(--edge,#4a5056);stroke-width:1.5;stroke-linejoin:round}
 .drawing .lit polygon,.drawing .lit .figure,.drawing .lit-hover polygon{stroke:var(--lit,#c25a00);stroke-width:3}
 .drawing .floor{fill:var(--floor,#f3f2ee);stroke:var(--quiet,#666d74);stroke-width:.8}</style>
-<text class="band" x="-209" y="193">Solid: exists. Dashed: not started.</text>
+<g class="key-sign"><path d="M-208.1,193.2 l3,3.5 l6,-7.5" style="fill:none;stroke:var(--done,#3a7d55);stroke-width:1.8"/></g><text class="band" x="-194" y="193">Solid: exists.</text>
+<g class="key-sign"><circle class="mark ring" cx="-93.3" cy="193.2" r="4.5"/></g><text class="band" x="-83" y="193">Dashed: not started.</text>
 <polygon class="floor" points="-208.6,167.2 100.3,167.2 443.5,-366.7 134.6,-366.7"/>
 <g id="part-files" class="box exists" data-place="behind" data-state="exists" data-box="108 -350 150 93"><title>File storage</title><polygon class="side" points="226.5,-256.9 258.0,-305.9 258.0,-349.9 226.5,-300.9"/><polygon class="top" points="108.3,-300.9 226.5,-300.9 258.0,-349.9 139.8,-349.9"/><polygon class="front" points="108.3,-256.9 226.5,-256.9 226.5,-300.9 108.3,-300.9"/><text transform="matrix(1,0,-0.27,0.88,183.2,-325.4)" y="0.0">File storage</text></g>
 <g id="part-worker" class="slab exists" data-place="base" data-state="exists" data-box="-34 -105 258 138"><title>Job worker</title><polygon class="side" points="156.2,33.6 224.6,-72.8 224.6,-104.8 156.2,1.6"/><polygon class="top" points="-33.6,1.6 156.2,1.6 224.6,-104.8 34.8,-104.8"/><polygon class="front" points="-33.6,33.6 156.2,33.6 156.2,1.6 -33.6,1.6"/><text x="54.4" y="17.6" style="text-anchor:start">Job worker</text></g>

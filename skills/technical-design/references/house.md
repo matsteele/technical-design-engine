@@ -16,6 +16,10 @@ goes there. With no such file, offer to write it from what the repository alread
   confirmed from the code.
 - **Bar for a decision record.**
 - **Screens.** The component library that mock-ups are built from.
+- **Guards.** The commands to run before a publish, in a `guards` block, each with what it protects. A guard serves
+  every design in the repository, never one page. "Could not check" is a failure.
+- **Decimals.** How many places a drawing's coordinates are printed with, in a `decimals` block, where a guard scans
+  for numbers. The last one is never 0, so a coordinate cannot look like a figure quoted to fewer places.
 - **Skill changes.** How a change to the skill is proposed, and who agrees to it.
 - **Roles.** Who, or which model, plans, designs, builds and reviews.
 

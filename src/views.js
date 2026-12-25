@@ -288,8 +288,8 @@ function findStack(view, part, options) {
 function sizeFaults(view, drawn, [left, , right], faults, turned) {
   const most = { ...LIMITS, ...(turned && TURNED_LIMITS) };
   const boxes = drawn.map((set) => bounds(set.points));
-  if (boxes.some(([, y0, , y1]) => y1 - y0 > most.high)) faults.push(`view '${view.id}' ${VIEWS.high}`);
-  if (right - left > most.wide) faults.push(`view '${view.id}' ${VIEWS.wide}`);
+  if (boxes.some(([, y0, , y1]) => y1 - y0 > most.high)) faults.push(`view '${view.id}' ${turned ? `is more than ${most.high} units high` : VIEWS.high}`);
+  if (right - left > most.wide) faults.push(`view '${view.id}' ${turned ? `is more than ${most.wide} units wide with its part and names` : VIEWS.wide}`);
 }
 
 /** The stretch of a process bar its sheets stand over: a set length, about the middle, where its name is. */
@@ -313,6 +313,7 @@ export function drawView(view, node, given) {
   // Under the turning view a sheet inside an item is also named through it: `view.item.sheet`.
   if (options.turned) ids.push(...view.items.flatMap((item) => (item.inside ?? []).map((sheet) => `${item.id}.${sheet.id}`)));
   const apart = options.turned && view.part !== 'shut' && node.shape === 'box' && !options.at;
+  ids.push(...(view.links ?? []).flatMap((link) => link.id ?? []));
   return `<g id="open-${view.id}" class="view" style="display:none" data-part="${view.of}" data-made="${view.form}" `
     + `${apart ? 'data-apart="" ' : ''}`
     + `data-items="${ids.join(' ')}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`

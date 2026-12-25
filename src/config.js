@@ -2,6 +2,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mustKeepProblem, requireProblem } from './kept.js';
 import { LOOKS } from './look.js';
 import { banProblems, failProblems } from './strict.js';
 
@@ -12,7 +13,7 @@ export const FORMAT = 1;
 
 const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
 const OPTIONAL_KEYS = [
-  'flat', 'ban', 'names', 'opens', 'live', 'look', 'levels', 'moved', 'font', 'checks', 'fail', 'x',
+  'flat', 'ban', 'names', 'opens', 'live', 'look', 'levels', 'moved', 'font', 'fail', 'must_keep', 'require', 'x',
 ];
 const READINGS = ['scan', 'scroll'];
 
@@ -64,7 +65,7 @@ export function loadConfig(folder) {
   const own = typeof config.live === 'string' ? config.live : config.live?.file;
   const live = own === undefined ? [] : [own];
   const faces = facesOf(config).map((face) => face.file);
-  for (const name of [...config.text, config.drawing, ...live, ...faces, ...(config.checks ?? [])]) inside(folder, name);
+  for (const name of [...config.text, config.drawing, ...live, ...faces]) inside(folder, name);
   return config;
 }
 
@@ -116,9 +117,10 @@ function checkKeys(config) {
   const [strict] = [
     ...(config.ban === undefined ? [] : banProblems(config.ban)),
     ...(config.fail === undefined ? [] : failProblems(config.fail)),
+    ...(config.must_keep === undefined ? [] : [mustKeepProblem(config.must_keep)].filter(Boolean)),
+    ...(config.require === undefined ? [] : [requireProblem(config.require)].filter(Boolean)),
   ];
   if (strict) fail(strict);
-  if (config.checks !== undefined && !strings(config.checks)) fail("'checks' must be a list of module files");
   if (config.names !== undefined && !strings(config.names)) fail("'names' must be a list of words");
   if (config.x !== undefined && (typeof config.x !== 'object' || config.x === null)) fail("'x' must be an object");
   if (config.moved !== undefined && !isMoves(config.moved)) {

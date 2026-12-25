@@ -140,7 +140,8 @@ test('the key takes the marks and states of opened views, and a drawing with nei
   const views = [{ id: 'v', of: 'a', form: 'layers', items: [{ id: 'one', mark: 'list', state: 'in-progress' }] }];
   const svg = renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }], views }));
   assert.deepEqual(keyNames(svg), ['list']);
-  assert.match(svg, />Solid: exists\. Small circle: in progress\.</);
+  assert.match(svg, />Solid: exists\.<[\s\S]*>In progress\.</);
+  assert.match(svg, /<g class="sign" role="img" aria-label="in progress"><circle class="mark"[^>]*\/><path class="half"/);
   assert.doesNotMatch(renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }] })), /Solid: exists|class="key"/);
 });
 

@@ -22,10 +22,23 @@ test('a point sums the states of its phrases, its sub-points among them', () => 
 test('a design with no states has none of the mark\'s styles', () => {
   const folder = sampleDesign();
   run(['build', folder]);
-  assert.ok(!read(folder, 'page.html').includes('.sum{'));
+  assert.ok(!read(folder, 'page.html').includes('.sum'));
 });
 
-const shown = (word) => [word, 'none', true, ''];
+test('a phrase, a point and a lede with a state share one set of signs', () => {
+  for (const place of ['point', 'lede']) {
+    const folder = sampleDesign();
+    write(folder, 'states.json', JSON.stringify({ 'DEMO-1': { state: 'exists' } }));
+    if (place === 'lede') edit(folder, 'design.json', (config) => ({ ...config, lede: '[[It|DEMO-1]] is built.' }));
+    else edit(folder, 'text.json', (text) => { text.sections[0].body.push({ text: '[[A|DEMO-1]].' }); });
+    assert.equal(run(['build', folder]).status, 0);
+    const page = read(folder, 'page.html');
+    assert.match(page, /\.sum\[data-sum=done\]::before,a\.state\[data-state=exists\]::before\{/);
+    assert.ok(!page.includes('\\25CF'));
+  }
+});
+
+const shown = (word) => [word, 'none', '', ''];
 
 test('the live add-on keeps the mark up to date and leaves canceled out', { skip }, async () => {
   const folder = sampleDesign();
@@ -43,7 +56,7 @@ test('the live add-on keeps the mark up to date and leaves canceled out', { skip
       await page.evaluate('new Promise((done) => setTimeout(done, 100))');
       return page.evaluate(`(() => { const m = document.querySelector('[id="overview/p-sum"] .sum');
         const bullet = getComputedStyle(m.parentElement).listStyleType;
-        return m.hidden ? [null, bullet] : [m.getAttribute('aria-label'), bullet, m.title === m.dataset.sum, m.textContent]; })()`);
+        return m.hidden ? [null, bullet] : [m.getAttribute('aria-label'), bullet, m.title, m.textContent]; })()`);
     };
     assert.deepEqual(await after({}), shown('not started'));
     assert.deepEqual(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'exists' }), shown('done'));
@@ -58,6 +71,6 @@ test('the sum is the bullet of a point, and stands after the number of a step', 
   const point = { text: '[[A|DEMO-1]].' };
   const html = renderText([{ name: 't', data: { sections: [{ id: 's', title: 'S', body: [point, { steps: [point] }] }] } }], states)
     .sections;
-  const mark = '<span class="sum" data-sum="done" role="img" aria-label="done" title="done"></span><strong>';
+  const mark = '<span class="sum" data-sum="done" role="img" aria-label="done"></span><strong>';
   assert.equal(html.split(`<li>${mark}`).length, 3, html);
 });
