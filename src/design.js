@@ -65,7 +65,7 @@ export function drawScene(design, name, options) {
   const asked = askedOfViews(design.files);
   const lifts = liftedParts(design.files);
   const { look } = design.config;
-  const given = { flat: design.config.flat, look, asked, lifts, ...options };
+  const given = { flat: design.config.flat, look, levels: design.config.levels, asked, lifts, ...options };
   // The turning view is checked settled: the same drawing at strength 0, made only if a check asks.
   design.settled = look === TURNING && !given.flat ? () => renderScene(scene, { ...given, strength: 0 }, []) : null;
   return renderScene(scene, { ...given, faults: design.viewFaults }, design.warnings);

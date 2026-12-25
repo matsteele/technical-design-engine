@@ -244,7 +244,7 @@ function layBehind(context, byPlace, right, over) {
 const SLAB_LOOK = 112; // the right end of a base that a mark or a closed look takes, clear of climbing lines
 
 /** A base's name moves right until it clears each line that climbs its front, and the base grows to hold it. */
-function clearBaseNames(slabs, links) {
+function clearBaseNames(slabs, links, turned) {
   for (const slab of slabs) {
     const started = slab.state === 'in-progress' ? 14 : 0;
     const climbs = links.filter(({ fore, px }) => fore.place !== 'base' && fore.z0 > 0 && px > slab.x0 && px < slab.x1)
@@ -257,7 +257,9 @@ function clearBaseNames(slabs, links) {
     }
     slab.nameShift = shift;
     const beside = slabs.filter((o) => o !== slab && o.level === slab.level && o.x0 >= slab.x1).map((o) => o.x0 - 8);
-    let end = Math.max(slab.x1, slab.x0 + shift + long + 10);
+    // Turned, the name and the mark share the front: the base is long enough for both.
+    const marked = turned && slab.mark ? SLAB_MARK : 0;
+    let end = Math.max(slab.x1, slab.x0 + shift + long + 10 + marked);
     const look = slab.mark || slab.view ? SLAB_LOOK : 0;
     for (const c of climbs) if (look && c > end - look && c < end + 12) end = c + look;
     slab.x1 = Math.min(end, Math.max(slab.x1, Math.min(1e9, ...beside)));
@@ -273,7 +275,7 @@ function layStanding(context, byPlace, row, slabs, warnings) {
   const people = byPlace.front.map((p) => makeNode(context, p, 96, 'person', 0, 0));
   context.plates = layPlates(context, makeNode, high, warnings);
   context.links = layPeople(context, people, rowNodes);
-  clearBaseNames(slabs, context.links);
+  clearBaseNames(slabs, context.links, context.turned);
   const over = plateFar(context.plates, context.projection);
   if (byPlace.behind.length) layBehind(context, byPlace, right, over);
   const hidden = Math.max(DEPTH, ...standing.map((node) => node.y1 + node.z1 / context.projection.M));
@@ -625,7 +627,7 @@ function headsAndPath({ path, heads }, way) {
   return out.join('');
 }
 
-export const wordSvg = ({ rect, text }, ends = '') => `<text class="small"${ends} x="${f1((rect[0] + rect[2]) / 2)}" `
+export const wordSvg = ({ rect, text, at }, ends = '') => `<text class="small"${ends}${at ? ` data-at="${at}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" `
   + `y="${f1((rect[1] + rect[3]) / 2)}">${escape(text)}</text>`;
 
 /** One line: its head, path and word in one group that names its ends. `way` adds its path surface. */

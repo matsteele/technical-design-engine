@@ -9,7 +9,7 @@ const BESIDE = [34, 30]; // floor past the outermost box, left and right
 const BEHIND = 26; // floor past the last thing, where there is no back row
 const EDGE = 24; // floor in front of the bases
 const OVER = 12; // floor past what a box's top hides
-const BAY = [30, 18]; // the floor under the people: beside them and in front of them
+const BAY = [86, 30]; // the floor under the people: beside them and in front of them
 
 export const sizeOf = (node) => (node.shape === 'proc' ? 15 : 16);
 const startedRoom = (node) => (node.state === 'in-progress' ? 14 : 0);

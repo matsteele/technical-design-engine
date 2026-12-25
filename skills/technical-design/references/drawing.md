@@ -158,6 +158,7 @@ decider approved after seeing it is kept unless they say otherwise.
   text is level.
 - `"look": "perspective"` (being built) draws the same scene as a building in perspective,
   names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
+  It names no levels unless `design.json` says `"levels": true`.
 
 ## 11. Layers of ideas
 

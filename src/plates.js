@@ -139,8 +139,8 @@ export function placeLegWord(leg, taken, solid = []) {
 }
 
 /** One leg: its stroke to the part's top, its second stroke, its heads and its word, in one group naming its ends. */
-export function legSvg({ plate, part, foot, head, far, up, down, rect, word }, look = false) {
-  const text = rect ? `<text class="small" x="${f1((rect[0] + rect[2]) / 2)}" y="${f1((rect[1] + rect[3]) / 2)}">`
+export function legSvg({ plate, part, foot, head, far, up, down, rect, word, at }, look = false) {
+  const text = rect ? `<text class="small"${at ? ` data-at="${at}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" y="${f1((rect[1] + rect[3]) / 2)}">`
     + `${escape(word)}</text>` : '';
   const strokes = [
     down ? headAt(head, foot) : '', // first, as in a line's group

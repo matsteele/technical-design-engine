@@ -7,7 +7,9 @@ import { LEAST, contrastFaults, lightness } from '../src/contrast.js';
 import { meets } from '../src/lines.js';
 import { TURNED_FILLS, WEIGHTS } from '../src/look.js';
 import { writeShop } from './shop.js';
-import { SCENES, draw, readBack } from './turned.js';
+import { SCENES, draw, pairs, readBack } from './turned.js';
+import { loadScene } from '../src/load.js';
+import { renderScene } from '../src/scene.js';
 import { edit, read, run, sampleDesign, temporary, write } from './support.js';
 
 const turn = (folder) => {
@@ -92,4 +94,16 @@ test('a turned drawing kept by hand keeps its look', () => {
   assert.ok(built(folder).page.includes(`--subject-top:${TURNED_FILLS['--subject-top'][0]}`));
   assert.equal(readFileSync(join(folder, 'drawing.svg'), 'utf8').includes('perspective'), true);
   assert.equal(run(['check', folder]).status, 0);
+});
+
+test('a base with a mark is long enough to show it beside its name', () => {
+  const scene = JSON.parse(readFileSync(new URL('../sample/scene.json', import.meta.url), 'utf8'));
+  scene.parts.find((part) => part.id === 'worker').mark = 'sliders';
+  for (const s of [1, 0]) {
+    const svg = renderScene(loadScene(structuredClone(scene)), { look: 'perspective', strength: s });
+    const base = /<g id="part-worker"[\s\S]*?<g class="art">([\s\S]*?)<\/g>/.exec(svg)[1];
+    const marked = [...base.matchAll(/points="([^"]+)"/g)].flatMap(([, value]) => pairs(value));
+    const name = readBack(svg).names.find((painted) => painted.id === 'worker').points;
+    assert.ok(Math.min(...marked.map(([x]) => x)) > Math.max(...name.map(([x]) => x)), `strength ${s}`);
+  }
 });

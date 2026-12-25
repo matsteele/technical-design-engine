@@ -107,7 +107,8 @@ function drawPart(node, sheet) {
     for (const [name, corner] of faces) out.push(polygon(name, corner));
     const outline = hull(faces.flatMap(([, corner]) => corner));
     points.push(...outline);
-    model.solids.push({ id: node.id, place: node.place, order: model.order, points: outline });
+    // Face by face: a word must not lie across an edge inside the outline either.
+    for (const [, corner] of faces) model.solids.push({ id: node.id, place: node.place, order: model.order, points: corner });
   }
   if (node.shape === 'person') {
     const [x, y] = [(node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2];
@@ -146,7 +147,10 @@ function drawRoute(route, sheet) {
 }
 
 function lineGroup(route, sheet, way, kind) {
+  const { model } = sheet;
+  model.hosts.set(route, { order: model.order, path: null, text: route.verb, line: true });
   const path = drawRoute(route, sheet);
+  model.hosts.get(route).path = path;
   const word = sheet.words?.get(route);
   sheet.every.push(...path);
   if (word) sheet.every.push(...corners(word.rect));
@@ -169,6 +173,7 @@ function floorSvg(floor, sheet) {
     return [polygon('edge', [at(x, y), at(a, b), ...low])];
   });
   every.push(...points);
+  for (const [a, b] of segments([...points, points[0]])) sheet.model.strokes.push({ id: 'floor', order: 0, points: [a, b] });
   return [...edges, polygon('floor', points)];
 }
 
@@ -177,10 +182,14 @@ function groundSvg(sheet) {
   const ground = sheet.ground;
   if (!ground) return [];
   const points = ground.corners.map(([x, y]) => sheet.at(x, y));
+  const path = [...points, points[0]];
+  sheet.model.hosts.set(ground, { order: sheet.model.order, path, text: ground.label });
+  for (const [a, b] of segments(path)) sheet.model.strokes.push({ id: 'ground', order: sheet.model.order, points: [a, b] });
+  sheet.model.order += 1;
   const word = sheet.words?.get(ground);
   sheet.every.push(...points);
   if (word) sheet.every.push(...corners(word.rect));
-  const text = word ? `<text class="band" x="${f1(word.rect[0])}" y="${f1((word.rect[1] + word.rect[3]) / 2)}">${escape(word.text)}</text>` : '';
+  const text = word ? wordSvg(word) : '';
   return [`<g class="ground">${polygon('outline', points)}${text}</g>`];
 }
 
@@ -193,7 +202,7 @@ export function paint(scene, s, words = null) {
   const { context, shown, floor, camera, routes, ground } = scene;
   const sheet = {
     s, camera, words, ground, every: [], at: (x, y, z = 0) => camera.at(x, y, z, s),
-    model: { order: 0, solids: [], names: [], strokes: [] },
+    model: { order: 0, solids: [], names: [], strokes: [], hosts: new Map() },
   };
   const drawing = { shapes: new Map(), labels: new Map() };
   const parts = { behind: [], bases: [], row: [], plates: [], people: [] };
@@ -221,18 +230,22 @@ export function paint(scene, s, words = null) {
   const legs = legsIn(context).map((leg) => {
     const [foot, head] = [leg.foot, leg.head].map((p) => sheet.at(...p));
     const far = leg.far && leg.far.map((p) => sheet.at(...p));
-    const word = sheet.words?.get(`${leg.plate.id} ${leg.part.id}`);
+    const key = `${leg.plate.id} ${leg.part.id}`;
+    sheet.model.hosts.set(key, { order: sheet.model.order, path: [foot, head], text: leg.word, line: true });
+    const word = sheet.words?.get(key);
     for (const stroke of [[foot, head], ...(far ? [far] : [])]) {
       sheet.model.strokes.push({ id: `leg ${leg.plate.id}`, from: leg.plate.id, to: leg.part.id, order: sheet.model.order, points: stroke });
     }
     sheet.model.order += 1;
     sheet.every.push(foot, head, ...(word ? corners(word.rect) : []));
-    return legSvg({ ...leg, foot, head, far, rect: word?.rect }, true);
+    return legSvg({ ...leg, foot, head, far, rect: word?.rect, at: word?.at }, true);
   });
   on(['process']).forEach(group);
   on(['front']).forEach(group);
   const over = [...ways(routes.between, true, 'line'), ...ways(routes.over, true, 'line'), ...ways(routes.hand, false, 'line')];
-  const notes = context.plates.flatMap((plate) => {
+  const notes = context.plates.filter((plate) => plate.note).flatMap((plate) => {
+    const end = sheet.at(plate.x0, plate.y0, (plate.z0 + plate.z1) / 2);
+    sheet.model.hosts.set(plate, { order: sheet.model.order, path: [end], text: plate.note, kind: 'end' });
     const word = sheet.words?.get(plate);
     if (!word) return [];
     sheet.every.push(...corners(word.rect));

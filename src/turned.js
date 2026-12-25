@@ -1,5 +1,6 @@
 // The turning view: a design with "look": "perspective", as a building seen in perspective from one place.
 import { escape } from './kit.js';
+import { levelNames } from './levels.js';
 import { turnedStyle } from './look.js';
 import { bounds } from './lines.js';
 import { ART_STYLE } from './kit.js';
@@ -8,16 +9,15 @@ import {
 } from './scene.js';
 import { settle } from './turned-clear.js';
 import { paint } from './turned-paint.js';
-import { wordsOf } from './turned-words.js';
 import { LOOK_STYLE, VIEW_STYLE } from './views.js';
 
 /** The SVG text of a loaded scene under the turning view, at `strength` 1 (closed) or 0 (settled). */
 export function renderTurned(scene, options, warnings) {
-  const { asked = {}, lifts = [], faults = [], strength = 1 } = options;
+  const { asked = {}, lifts = [], faults = [], strength = 1, levels = false } = options;
   const found = settle(scene, lifts);
-  const words = wordsOf(found);
+  const { words } = found;
   warnings.push(...found.warnings, ...words.warnings);
-  const picture = paint(found, strength, words.at(strength));
+  const picture = paint(found, strength, words.at(paint(found, strength).model));
   const { context, shown, floor, camera } = found;
   // An opened view is drawn settled, at today's size, on the place its part has in this picture.
   const projectFor = (node) => {
@@ -29,11 +29,14 @@ export function renderTurned(scene, options, warnings) {
   const sheetMarks = scene.views.some((view) => view.items.some((item) => [item, ...(item.inside ?? [])].some((s) => s.mark)));
   const art = shown.some((node) => node.mark) || (views.length && sheetMarks);
   const lid = shown.some((node) => node.place === 'process');
+  const project = (x, y, z = 0) => camera.at(x, y, z, strength);
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
     views.length && VIEW_STYLE, art && ART_STYLE, turnedStyle()].filter(Boolean).join('\n');
+  // The names of the levels only where the design asks for them.
+  const named = levels ? levelNames(shown, picture.every, { project }) : [];
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));
   return frame({
     flat: false, step: 'processes', shown, shapes: picture.shapes, every: picture.every, below: [],
-    out: [...picture.out, ...views], style, composed, look: 'perspective',
+    out: [...named, ...picture.out, ...views], style, composed, look: 'perspective',
   });
 }

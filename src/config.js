@@ -10,7 +10,7 @@ export const VERSION = JSON.parse(readFileSync(join(ENGINE_ROOT, 'package.json')
 export const FORMAT = 1;
 
 const REQUIRED_KEYS = ['engine', 'format', 'title', 'lede', 'text', 'drawing'];
-const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'x'];
+const OPTIONAL_KEYS = ['flat', 'ban', 'names', 'opens', 'live', 'look', 'levels', 'x'];
 const READINGS = ['scan', 'scroll'];
 
 // The design is wrong: exit 1. The call is wrong: exit 2.
@@ -97,6 +97,7 @@ function checkKeys(config) {
   if (config.names !== undefined && !strings(config.names)) fail("'names' must be a list of words");
   if (config.x !== undefined && (typeof config.x !== 'object' || config.x === null)) fail("'x' must be an object");
   if (config.flat !== undefined && typeof config.flat !== 'boolean') fail("'flat' must be true or false");
+  if (config.levels !== undefined && typeof config.levels !== 'boolean') fail("'levels' must be true or false");
   if (config.live !== undefined && !isLive(config.live)) fail(`'live' must be a file name, {"addon": "...", "server": "..."} or `
     + `{"file": "...", "host": "https://tracker.example/path"}`);
   if (config.look !== undefined && !LOOKS.includes(config.look)) {

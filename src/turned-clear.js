@@ -5,6 +5,7 @@ import { meets } from './lines.js';
 import { layout } from './scene.js';
 import { paint, shownIn } from './turned-paint.js';
 import { routesOf } from './turned-routes.js';
+import { wordsOf } from './turned-words.js';
 import { cameraOf, floorOf } from './turned-world.js';
 import { raiseLifted } from './lift.js';
 
@@ -78,11 +79,15 @@ export function settle(scene, lifts) {
     const back = clashes.some(([name]) => name.place === 'behind');
     const front = clashes.some(([name, by]) => name.place !== 'behind' && by.place === 'front');
     const lanes = widen(push.reach, found.reach);
-    if (round === ROUNDS || !(back || front || lanes)) {
+    // Words are tried once the boxes stand: a person's line with no room for its word sends the people forward.
+    const settled = round === ROUNDS || !(back || front || lanes);
+    const words = settled ? wordsOf(found) : null;
+    const forward = words?.short.has('walk') && round < ROUNDS;
+    if (settled && !forward) {
       for (const [name, by] of clashes) found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
-      return found;
+      return { ...found, words };
     }
     if (back) push.back += PUSH.back;
-    if (front) push.front += PUSH.front;
+    if (front || forward) push.front += PUSH.front;
   }
 }

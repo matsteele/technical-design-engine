@@ -91,8 +91,8 @@ export function readBack(svg) {
     if (node.name === 'text' && ['small', 'band'].some((name) => classes(node).includes(name))) {
       const [x, y] = [Number(node.attrs.get('x')), Number(node.attrs.get('y'))];
       const wide = width(textOf(node), 13, false);
-      const from = classes(node).includes('band') ? x : x - wide / 2;
-      found.words.push({ ...at, order, text: textOf(node), points: rect(from, y - 6, from + wide, y + 6) });
+      const from = x - wide / 2;
+      found.words.push({ ...at, order, text: textOf(node), at: node.attrs.get('data-at'), x, y, points: rect(from, y - 6, from + wide, y + 6) });
     }
     for (const child of node.children) if (typeof child !== 'string') walk(child, at);
   };
@@ -142,4 +142,58 @@ const crossing = ([a, b], quad) => meets([a, b], quad);
 export function struckNames({ names, strokes }) {
   return names.flatMap((name) => strokes.filter((stroke) => !stroke.leg && stroke.order > name.order && crossing(stroke.points, name.points))
     .map((stroke) => `'${name.id}' struck by ${stroke.id}`));
+}
+
+/** Each floating word that a line, another word or a name runs through, or that a box covers or cuts. */
+export function struckWords({ words, names, strokes, seams, solids }) {
+  return words.flatMap((word) => {
+    const quad = word.points;
+    const by = [
+      ...[...strokes, ...seams].filter((stroke) => meets(stroke.points, quad)).map((stroke) => `the line ${stroke.id}`),
+      ...words.filter((other) => other !== word && meets(other.points, quad)).map((other) => `'${other.text}'`),
+      ...names.filter((name) => meets(name.points, quad)).map((name) => `the name of ${name.id}`),
+      ...solids.filter((solid) => (solid.order > word.order ? meets(solid.points, quad)
+        : edgesOf(solid.points).some((edge) => meets(edge, quad)))).map((solid) => `the box of ${solid.id}`),
+    ];
+    return by.length ? [`'${word.text}' struck by ${[...new Set(by)].join(', ')}`] : [];
+  });
+}
+
+/** The corners of the thing each word is tied to, read from the drawing: a line's, a leg's, a plate's end. */
+export function anchorsOf(svg) {
+  const all = [...elements(parse(svg.trim()))];
+  const textIn = (node) => [...elements(node)].find((child) => child.name === 'text' && child.attrs.has('data-at'));
+  const found = [];
+  const add = (text, path) => text && found.push({ text, path });
+  for (const node of all) {
+    const children = node.children.filter((child) => typeof child !== 'string');
+    const flow = children.find((child) => child.name === 'path' && classes(child).includes('flow'));
+    if (flow) {
+      const path = pairs(flow.attrs.get('d'));
+      for (const head of children.filter((child) => classes(child).includes('head'))) {
+        const [tip] = pairs(head.attrs.get('points'));
+        const end = Math.hypot(tip[0] - path[0][0], tip[1] - path[0][1]) < 9 ? 0 : path.length - 1;
+        path[end] = tip;
+      }
+      add(textIn(node), path);
+    }
+    if (classes(node).includes('leg')) {
+      const near = children.find((child) => classes(child).includes('near'));
+      add(textIn(node), [['x1', 'y1'], ['x2', 'y2']].map((names) => names.map((name) => Number(near.attrs.get(name)))));
+    }
+    if (classes(node).includes('ground')) {
+      const points = pairs(children.find((child) => child.name === 'polygon').attrs.get('points'));
+      add(textIn(node), [...points, points[0]]);
+    }
+  }
+  for (const note of all.filter((node) => node.name === 'text' && node.attrs.has('data-from'))) {
+    const plate = all.find((node) => node.attrs.get('id') === `part-${note.attrs.get('data-from')}`);
+    const front = [...elements(plate)].find((node) => classes(node).includes('front'));
+    const [a, , , d] = pairs(front.attrs.get('points'));
+    add(note, [[(a[0] + d[0]) / 2, (a[1] + d[1]) / 2]]);
+  }
+  return found.map(({ text, path }) => ({
+    text: textOf(text), at: text.attrs.get('data-at').split(' ').map(Number),
+    x: Number(text.attrs.get('x')), y: Number(text.attrs.get('y')), path,
+  }));
 }
