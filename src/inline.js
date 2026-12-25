@@ -100,6 +100,14 @@ function requirement(token, context) {
 export const readText = (tokens) => tokens.map((token) => (token.type === 'code' ? '``' : token.text.replace(/`[^`]*`/g, '``')))
   .join('');
 
+/** What a state phrase gives on hover and focus, from what states.json holds of the item: its title and the date read. */
+function about({ title, read }) {
+  const tip = [title, read && `read ${read}`].filter(Boolean).join('\n');
+  if (!tip) return '';
+  const name = title ? ` data-name="${escapeHtml(title)}"` : '';
+  return `${name} data-tip="${escapeHtml(tip)}" aria-description="${escapeHtml(tip)}"`;
+}
+
 /** Tokens as HTML. What they name goes into `refs`. */
 export function renderTokens(tokens, context) {
   const { states, refs, where, section } = context;
@@ -128,7 +136,7 @@ export function renderTokens(tokens, context) {
     refs.states.push({ key: token.target, where });
     const entry = states.get(token.target);
     if (!entry) return `<span>${linked}</span>`;
-    return `<a class="state" data-state="${escapeHtml(entry.state)}" data-issue="${escapeHtml(token.target)}" `
+    return `<a class="state" data-state="${escapeHtml(entry.state)}" data-issue="${escapeHtml(token.target)}"${about(entry)} `
       + `href="${escapeHtml(entry.url ?? `#${section}`)}">${linked}</a>`;
   }).join('');
 }

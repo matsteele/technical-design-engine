@@ -264,7 +264,10 @@ end). That one fails `cut`: widen the frame with `picture.box`, or add the part 
 
 **`states.json`**: the saved state behind each `[[...]]`: `exists`, `in-progress` or `not-started`.
 
-    {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1"}}
+    {"DEMO-1": {"state": "in-progress", "url": "https://tracker.example/DEMO-1", "title": "Write the export", "read": "24 Dec 2026"}}
+
+`title` and `read` are optional. Hovering or focusing the phrase shows the item's title and when it was read, where
+there is one to show.
 
 **`requirements.json`**: what `{{...}}` names. A mark shows the id and text on hover and focus, and lights
 `part`, which is optional.
@@ -300,7 +303,8 @@ the mock-ups inherit that. A page without the add-on keeps the stricter policy.
 `{"file": "live.js", "host": "https://tracker.example/api/"}`: one https origin with a path, from which the
 page may then load scripts and to which it may connect. The page calls `liveStates` at load, every five
 minutes and on return. A missing key, another value or an error keeps the saved state. `"canceled"` keeps it too,
-and leaves that phrase out of its point's mark; a saved state cannot be `canceled`.
+and leaves that phrase out of its point's mark; a saved state cannot be `canceled`. In place of the word, an answer
+may be `{"state": "exists", "title": "..."}`, whose title is shown on hover.
 
 ## Commands
 

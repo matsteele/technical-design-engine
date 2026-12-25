@@ -401,10 +401,11 @@ function place() {
   tip.style.top = (fits ? below : at.top - tip.offsetHeight - 2) + "px";
 }
 function showTip(target) {
-  tipped = target?.closest?.("[data-ref]") || null;
+  tipped = target?.closest?.("[data-tip],[data-ref]") || null;
   tip.hidden = !tipped;
   if (!tipped) return;
-  tip.textContent = tipped.dataset.ref;
+  // A state phrase's own words come first, then the source of the sentence it stands in.
+  tip.textContent = [tipped.dataset.tip, tipped.closest("[data-ref]")?.dataset.ref].filter(Boolean).join("\n");
   (tipped.closest("dialog") || document.body).append(tip);
   place();
 }

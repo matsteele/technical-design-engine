@@ -24,7 +24,7 @@ function inputsFor(tool, keys) {
   for (let i = 0; i < keys.length; i += IN_ONE_CALL) {
     batches.push({
       entities: keys.slice(i, i + IN_ONE_CALL).map(id => ({type: "Issue", id})),
-      selectByType: {Issue: {identifier: true, status: true, statusType: true}},
+      selectByType: {Issue: {identifier: true, title: true, status: true, statusType: true}},
     });
   }
   return batches;
@@ -71,7 +71,7 @@ async function liveStates(keys) {
   const states = {};
   for (const issue of issues) {
     const key = issue?.identifier || issue?.id, state = issue && stateOfIssue(issue);
-    if (state && asked.includes(key)) states[key] = state;
+    if (state && asked.includes(key)) states[key] = issue.title ? {state, title: issue.title} : state;
   }
   return states;
 }
