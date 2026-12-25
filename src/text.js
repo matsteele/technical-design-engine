@@ -2,6 +2,9 @@
 import { escapeHtml, firstSentence, renderTokens, tokenize } from './inline.js';
 import { ITEM_KINDS } from './schema.js';
 
+// The mark that sums the states of a point's phrases: a shape and a word. page/live.js writes the same three.
+const SUMS = { done: '\u25CF', started: '\u25CB', 'not started': '\u25CC' };
+
 const LABELS = [['read', 'Read'], ['until', 'Until decided'], ['settled_by', 'Settled by']];
 
 const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : '');
@@ -10,7 +13,7 @@ const attribute = (name, value) => (value ? ` ${name}="${escapeHtml(value)}"` : 
 export function renderText(files, states, { requirements = null, glossary = null } = {}) {
   const refs = {
     parts: [], links: [], states: [], visible: [], questions: [], sections: [], points: [], x: [], stops: [], marks: [], frames: [],
-    written: [], steps: [],
+    written: [], steps: [], sums: [],
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
   const context = { states, requirements, glossary, refs, templates: [], section: '', where: '', seen: null, group: null };
@@ -156,7 +159,19 @@ function itemAttributes(context, item, marks = []) {
   return attribute('id', id) + attribute('data-mark', marks.join(' ')) + attribute('data-about', (item.about ?? []).join(' '));
 }
 
+/** Over the states of the phrases of one point; empty where it has none. */
+function stateSum(context, keys) {
+  const states = keys.map((key) => context.states.get(key)?.state).filter(Boolean);
+  if (!states.length) return '';
+  let sum = 'not started';
+  if (states.every((state) => state === 'exists')) sum = 'done';
+  else if (states.some((state) => state !== 'not-started')) sum = 'started';
+  context.refs.sums.push(sum);
+  return ` <span class="sum" data-sum="${sum}"><span aria-hidden="true">${SUMS[sum]} </span>${sum}</span>`;
+}
+
 function renderPoint(context, point, numbered = '') {
+  const stated = context.refs.states.length;
   const attributes = numbered + itemAttributes(context, point, point.mark ? [point.mark] : []);
   const tokens = tokenize(point.text);
   const name = point.id ?? tokens.map((token) => token.text).join('').slice(0, 40);
@@ -168,7 +183,8 @@ function renderPoint(context, point, numbered = '') {
   const rest = renderTokens(tail, context);   // rendered in page order, so a first use is the first one read
   const detail = (point.detail ?? []).map((block) => renderBlock(context, block)).join('');
   const subs = renderSubs(context, point.sub);
-  return `<li${attributes}><strong>${lead}</strong>${gap}${rest}${detail}${subs}${renderMore(context, point.more)}</li>`;
+  const sum = stateSum(context, context.refs.states.slice(stated).map((phrase) => phrase.key));   // not a drawer's
+  return `<li${attributes}><strong>${lead}</strong>${sum}${gap}${rest}${detail}${subs}${renderMore(context, point.more)}</li>`;
 }
 
 function renderSubs(context, subs) {

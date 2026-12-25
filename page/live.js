@@ -15,6 +15,18 @@ function showState(a, state, when) {
   a.setAttribute("aria-label", `${a.textContent} (${words[state]})`);
   a.setAttribute("title", `${words[state]}, read ${when}`);
 }
+/* A point's mark sums the states of its phrases as they now show; a canceled one counts for nothing */
+const SUM_SHAPES = {done: "\u25CF ", started: "\u25CB ", "not started": "\u25CC "};
+function sumStates() {
+  $$("#text [data-sum]").forEach(mark => {
+    const states = $$("a.state", mark.closest("li")).filter(a => !a.dataset.canceled).map(a => a.getAttribute("data-state"));
+    const sum = states.every(s => s === "exists") ? "done" : states.some(s => s !== "not-started") ? "started" : "not started";
+    mark.hidden = !states.length;
+    mark.dataset.sum = sum;
+    mark.firstChild.textContent = SUM_SHAPES[sum];
+    mark.lastChild.textContent = sum;
+  });
+}
 async function readStates() {
   if (readingStates || document.hidden) return;
   readingStates = true;
@@ -26,10 +38,13 @@ async function readStates() {
   }
   const when = new Date().toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"});
   for (const a of stateLinks()) {
+    delete a.dataset.canceled;
     restoreState(a);
     const state = got && Object.hasOwn(got, a.dataset.issue) ? got[a.dataset.issue] : null;
-    if (Object.hasOwn(words, state)) showState(a, state, when);
+    if (state === "canceled") a.dataset.canceled = "true";         // the saved state shows, and no sum counts it
+    else if (Object.hasOwn(words, state)) showState(a, state, when);
   }
+  sumStates();
   readingStates = false;
 }
 readStates();

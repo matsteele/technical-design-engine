@@ -81,7 +81,7 @@ design adds, and the rules it keeps, each with its reason.
 - An acronym shows its expansion on hover, taken from the project's documents into
   `glossary.json`, or asked for, never supplied from memory.
 - **State is carried by the phrase that describes a part**, linked to its issue: exists, in
-  progress or not started. No status sentence and no status section.
+  progress or not started. No status sentence and no status section. A point sums its phrases' states in one mark.
 
 **Words**
 

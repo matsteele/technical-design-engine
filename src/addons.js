@@ -25,10 +25,11 @@ export function loadLive(folder, { live }) {
   return defined;
 }
 
-/** {script, style} to add to the shell's own, for a design that has `live` or mock-ups in use. */
-export function extras(live, framesUsed) {
+/** {script, style} to add to the shell's own, for a design that has `live` or uses what needs more. */
+export function extras(live, { framesUsed, summed }) {
   const script = [shipped('page', 'crop.js')];
   if (live) script.push(`{\n${live}\n${shipped('page', 'live.js')}}`);
   if (framesUsed) script.push(shipped('page', 'frame.js'));
-  return { script: script.join('\n'), style: framesUsed ? shipped('page', 'frame.css') : '' };
+  const styles = [framesUsed && 'frame.css', summed && 'point-state.css'].filter(Boolean);
+  return { script: script.join('\n'), style: styles.map((name) => shipped('page', name)).join('') };
 }

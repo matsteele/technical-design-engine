@@ -57,7 +57,7 @@ export function renderPage(design) {
   const { sections, templates, refs } = renderText(design.files, design.states, design);
   const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
   const source = readFileSync(join(ENGINE_ROOT, 'page', 'shell.html'), 'utf8').replaceAll('\r\n', '\n');
-  const added = extended(source, extras(design.live, used.length > 0));
+  const added = extended(source, extras(design.live, { framesUsed: used.length > 0, summed: refs.sums.length > 0 }));
   const shell = design.drawing.look ? extended(added, { style: pageStyle() }) : added;
   const { title, lede, opens } = design.config;
   const { states, requirements } = design;

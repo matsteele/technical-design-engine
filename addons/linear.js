@@ -9,9 +9,11 @@ const DENIED = ["approval_required", "consent_required", "not_in_manifest", "nee
 const OTHER_NAME = ["blocked_by_policy", "tool_error", "bad_request", "upstream_error"];
 let refused = false;
 
-/* The page's state of an issue. Null keeps the saved one: canceled and "Won't Do" say nothing about what was built. */
+/* The page's state of an issue. "canceled" (and "Won't Do") says nothing about what was built: the phrase keeps
+   its saved state. Null keeps it too. */
 function stateOfIssue(issue) {
-  if (!issue.statusType || ["canceled", "duplicate"].includes(issue.statusType) || issue.status === "Won't Do") return null;
+  if (!issue.statusType) return null;
+  if (["canceled", "duplicate"].includes(issue.statusType) || issue.status === "Won't Do") return "canceled";
   if (issue.statusType === "completed") return "exists";
   return issue.statusType === "started" ? "in-progress" : "not-started";
 }
