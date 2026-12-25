@@ -22,9 +22,9 @@ function built(states, live) {
 }
 const SAVED = { 'DEMO-1': { state: 'exists', title: 'Write <the> export', read: '24 Dec 2026' }, 'DEMO-2': { state: 'exists' } };
 
-test('a phrase carries the title it has, with no state or date, and nothing without one', () => {
+test('a phrase carries the title and date it has, and nothing without them', () => {
   const page = read(built(SAVED), 'page.html');
-  assert.ok(page.includes('data-tip="Write &#60;the&#62; export" aria-description='));
+  assert.ok(page.includes('data-tip="Write &#60;the&#62; export\nread 24 Dec 2026"'));
   assert.match(page, /data-issue="DEMO-2" href=/);
 });
 
@@ -51,16 +51,17 @@ async function shown(folder, answer, event) {
 }
 
 for (const event of ['pointerover', 'focusin']) {
-  test(`${event} gives the saved title, then the sentence's source`, { skip }, async () => {
+  test(`${event} gives the saved title and date, then the sentence's source`, { skip }, async () => {
     assert.deepEqual(await shown(built(SAVED), {}, event),
-      [['Write <the> export\nThe note', null], ['The note', null]]);
+      [['Write <the> export\nread 24 Dec 2026\nThe note', null], ['The note', null]]);
   });
 }
 
-test('the live answer gives its own title, and no state or date', { skip }, async () => {
+test('the live answer gives its own title and the date of this read, and no state', { skip }, async () => {
   const [first, second] = await shown(built(SAVED, true),
     { 'DEMO-1': 'in-progress', 'DEMO-2': { state: 'exists', title: 'Keep the file' } }, 'pointerover');
-  assert.equal(first[0], 'Write <the> export\nThe note');
-  assert.equal(second[0], 'Keep the file\nThe note');
+  assert.match(first[0], /^Write <the> export\nread .*\nThe note$/);
+  assert.match(second[0], /^Keep the file\nread .*\nThe note$/);
+  assert.doesNotMatch(`${first[0]} ${second[0]}`, /in progress|exists|not started/);
   assert.deepEqual([first[1], second[1]], [null, null]);
 });

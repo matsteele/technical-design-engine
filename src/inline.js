@@ -100,11 +100,12 @@ function requirement(token, context) {
 export const readText = (tokens) => tokens.map((token) => (token.type === 'code' ? '``' : token.text.replace(/`[^`]*`/g, '``')))
   .join('');
 
-/** What a state phrase gives on hover and focus: the item's title, and no state or date. */
-function about({ title }) {
-  if (!title) return '';
-  const tip = escapeHtml(title);
-  return ` data-tip="${tip}" aria-description="${tip}"`;
+/** What a state phrase gives on hover and focus, from what states.json holds of the item: its title and the date read. */
+function about({ title, read }) {
+  const tip = [title, read && `read ${read}`].filter(Boolean).join('\n');
+  if (!tip) return '';
+  const name = title ? ` data-name="${escapeHtml(title)}"` : '';
+  return `${name} data-tip="${escapeHtml(tip)}" aria-description="${escapeHtml(tip)}"`;
 }
 
 /** Tokens as HTML. What they name goes into `refs`. */
