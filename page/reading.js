@@ -159,17 +159,34 @@
       } catch {}
     };
     const divider = make("div", {id: "divider", tabIndex: 0});
-    const attributes = {role: "separator", "aria-orientation": "vertical", "aria-label": "Width of the text",
-      "aria-valuemin": LEAST, "aria-valuemax": MOST};
+    const attributes = {role: "separator", "aria-orientation": "vertical", "aria-label": "Width of the text"};
     for (const [name, value] of Object.entries(attributes)) divider.setAttribute(name, value);
-    let width = AT_REST;
-    const set = value => {
-      width = Math.round(Math.min(MOST, Math.max(LEAST, value)) * 10) / 10;
-      document.documentElement.style.setProperty("--split", `${width}vw`);
-      divider.setAttribute("aria-valuenow", width);
+    /* The style also holds the text's column to px, which differ under 1100: the limits are both, in percent, and the
+       width is the text's own, whatever the style rests it at */
+    const limits = () => {
+      const [least, most] = innerWidth < 1100 ? [280, 760] : [340, 760];          // as the style's clamp
+      return [Math.max(LEAST, least / innerWidth * 100), Math.min(MOST, most / innerWidth * 100)];
     };
-    divider.setAttribute("aria-valuenow", AT_REST);
-    if (Number(kept())) set(Number(kept()));
+    const tenths = value => Math.round(value * 10) / 10;
+    const real = () => $("#text").getBoundingClientRect().width / innerWidth * 100;
+    const report = () => {
+      if (!document.body.classList.contains("scroll")) return;
+      const [least, most] = limits();
+      Object.entries({min: least, max: most, now: real()}).forEach(([name, v]) => divider.setAttribute(`aria-value${name}`, tenths(v)));
+    };
+    new ResizeObserver(report).observe($("#text"));
+    let width = AT_REST;
+    const apply = value => {
+      width = tenths(value);
+      document.documentElement.style.setProperty("--split", `${width}vw`);
+      report();
+    };
+    const set = value => {
+      const [least, most] = limits();
+      apply(Math.min(most, Math.max(least, value)));
+    };
+    // A kept width is not cut to this window's limits, which the style holds by itself: a wider one has room again
+    if (Number(kept())) apply(Math.min(MOST, Math.max(LEAST, Number(kept()))));
     let dragged = false;
     divider.onpointerdown = event => {
       event.preventDefault();                                   // no text is selected on the way
@@ -186,15 +203,17 @@
     };
     divider.onpointerup = () => { if (dragged) keep(width); };
     divider.onkeydown = event => {
-      const to = {ArrowLeft: width + STEP, ArrowRight: width - STEP, Home: LEAST, End: MOST}[event.key]; // the line moves with the arrow
+      const at = real(), [least, most] = limits();
+      const to = {ArrowLeft: at + STEP, ArrowRight: at - STEP, Home: least, End: most}[event.key]; // the line moves with the arrow
       if (to === undefined) return;
       event.preventDefault();
       set(to);
       keep(width);
     };
     divider.ondblclick = () => {
-      set(AT_REST);
+      width = AT_REST;
       document.documentElement.style.removeProperty("--split");
+      report();
       keep(null);
     };
     $("#rail").prepend(divider);

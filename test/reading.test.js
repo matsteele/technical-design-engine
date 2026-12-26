@@ -346,3 +346,29 @@ test('a phone opened at a stop shows its title under the drawing, below a bar of
     assert.ok(title >= drawing && title < drawing + 100, `title at ${title}, drawing ends at ${drawing}`);
     assert.ok(bar < 100, `the bar is ${bar} px high`);
   }));
+
+test('the divider\'s keys start from the text\'s width and stop where the style does', { skip }, () => withChrome(async (newPage) => {
+  const folder = shop();
+  const px = `Math.round(document.querySelector('#text').getBoundingClientRect().width)`;
+  const told = `['now', 'max'].map((n) => Number(document.querySelector('#divider').getAttribute('aria-value' + n)))`;
+  for (const width of [1000, 1920]) {
+    const page = await opened(newPage, folder, { width, hash: '#scroll-overview' });
+    const rest = await page.evaluate(px);
+    await page.evaluate(`document.querySelector('#divider').focus()`);
+    assert.ok(Math.abs((await page.evaluate(told))[0] / 100 * width - rest) < 2, `${width}: says the width it has`);
+    if (width === 1000) {
+      await page.press('ArrowLeft', 'ArrowLeft', 37);
+      assert.ok(await page.evaluate(px) > rest, `${width}: Left widens the text`);
+    } else {
+      await page.press('End', 'End', 35);
+      const widest = await page.evaluate(px);
+      assert.equal(widest, 760);
+      await page.press('ArrowRight', 'ArrowRight', 39);
+      assert.ok(await page.evaluate(px) < widest, `${width}: the first Right after End moves`);
+    }
+    const [now, most] = await page.evaluate(told);
+    assert.ok(now <= most && Math.abs(now / 100 * width - await page.evaluate(px)) < 2);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  }
+}));
