@@ -154,8 +154,9 @@ the window is first scrolled to its end. The keys do nothing while the reader ty
 The text takes 37% of the width. A reader may drag the divider, or move it with the arrow keys when it has focus; the
 width is kept in the reader's browser, and a double click sets it back.
 
-A click on a part of the drawing goes to the nearest point `about` it, one of the stop on show first. A part no point
-is about does nothing. In Scan, a still too small to read opens larger instead.
+A click on a part of the drawing, or Enter on it once Tab has reached it, goes to the nearest point `about` it, one of the stop on show first. A part no point
+is about does nothing. In Scan, a still too small to read opens larger instead, and so does the drawing in Scroll
+under 768 px.
 
 **`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
 
@@ -368,7 +369,8 @@ an unlit one small and grey. `keeps` narrows a sheet in length and depth, in `la
 sheets `beside` each other may each give their own (from 0.2). `"layout": {"jobs": {"gap": 72, "why": "..."}}`
 sets the space between every two sheets; `"at"` still puts a view `right` or `left` of its part. A lit sheet
 shows hairlines past its corners, left out under 768 px. There the names of what is not lit are left
-out too, and no name of an opened view is drawn under 9 px. Such a view may be 500 units wide and 460 high, and one item may hold six sheets.
+out too, save the names of compared lines, and no name of an opened view is drawn under 9 px. Such a view may be
+500 units wide and 460 high, and one item may hold six sheets.
 A stop may light a sheet inside an item by name, `jobs.today.slots`: only the named ones rise, five at most; with
 the item alone, all rise. An item's `"lit_mark"` shows in place of its `mark` where the item itself is lit, and
 then raises no sheet on its own; `[]` is a clear face. An unlit item with an empty name keeps its mark, pale.
@@ -526,6 +528,8 @@ The browser checks, at 1440x900, 1280x800, 1024x768 and 390x844, with and withou
 cut by the frame), `overlap` (name on name; hidden names count in neither), `sideways` (the page scrolls sideways), `stops` (each stop shows its
 lit and open parts in both readings), `hover` (hovering text stresses only what the picture shows), `console` and `names` (a name of an opened view
 under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scroll, at its process's stops).
+`names` also warns where any other name is under 9 px at either width, in a picture that does not open larger or in
+the phone's Scroll.
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),

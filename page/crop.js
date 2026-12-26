@@ -19,10 +19,12 @@ function putSettled(svg) {
   }
 }
 
-/* On a phone no name of an opened view is drawn under 9 px: where the frame would make one smaller, it grows */
+/* On a phone no name of an opened view is drawn under 9 px: where the frame would make one smaller, it grows.
+   A view on its way out is hidden when this is asked, and keeps the size it has. */
 function floorNames(svg, [, , width, height], [wide, tall], narrow) {
   const least = 9.2 / Math.min(wide / width, tall / height);
-  svg.querySelectorAll("g[data-made] text").forEach(text => {
+  const open = [...svg.querySelectorAll("g[data-made]")].filter(view => view.style.display !== "none");
+  open.flatMap(view => [...view.querySelectorAll("text")]).forEach(text => {
     text.style.fontSize = "";
     if (narrow && parseFloat(getComputedStyle(text).fontSize) < least) text.style.fontSize = `${least.toFixed(2)}px`;
   });
@@ -299,7 +301,7 @@ function cropNames(svg, stop, frame, whole) {
   }
   clearAround(svg, stop, seen);
   liftAway(svg, stop);
-  for (const entry of svg.querySelectorAll("g.key")) {          // a mark of the key goes with its name
-    entry.classList.toggle("away", Boolean(entry.querySelector("text.cropped")));
-  }
+  const key = [...svg.querySelectorAll("g.key, g.key-sign, g.key-sign + text")]; // all of the key or none: a piece says nothing
+  const broken = key.some(e => e.querySelector("text.cropped") || !holds(seen, areaOf(svg, e)));
+  key.forEach(e => e.classList.toggle("away", broken));
 }

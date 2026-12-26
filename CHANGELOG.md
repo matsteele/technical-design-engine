@@ -21,10 +21,15 @@ To move up:
 
 New:
 
-- Under 768 px an opened view leaves out the names of what a stop does not light, and no name of it is drawn under
-  9 px.
+- Under 768 px an opened view leaves out the names of what a stop does not light, save those of compared lines, and
+  no name of it is drawn under 9 px.
 - A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened,
   less high where they would stand on a part.
+- Under 768 px, where the drawing in Scroll is too small to read, a tap opens it larger, as a still does. The
+  check `names` warns where a name outside an opened view is under 9 px at 1440 or 390.
+- A part of the drawing that leads to the text is reached with Tab and followed with Enter, not by the mouse only.
+- A page read without scripts shows the whole drawing after the text, and no buttons.
+- Where a stop's frame cuts the key under the drawing, the whole key is hidden, not a piece of it.
 - Fixed: the word of a flow with gates stands just under or over them, and no word lies on shut gates.
 - Fixed: the open ground's word keeps off the floor's black edge.
 - Fixed: the key under the drawing goes on to further lines, where many marks in use made the drawing very wide

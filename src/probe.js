@@ -141,6 +141,20 @@ export function installProbe(messages) {
     return { looked: all.length, small: small.map((text) => `"${named(text)}"`) };
   }
 
+  /** The smallest name outside the opened views that cannot be read, where the picture does not open larger. */
+  function tiny(svg) {
+    if (svg.closest('figure.still.zoom')) return null;
+    const frame = svg.getBoundingClientRect();
+    const small = $$('text', svg)
+      .filter((text) => !text.closest('g[data-made]') && text.textContent.trim() && onShow(text) && overlaps(bounds(corners(text)), frame))
+      .map((text) => {
+        const matrix = text.getScreenCTM();
+        return { name: `"${named(text)}"`, px: parseFloat(getComputedStyle(text).fontSize) * Math.hypot(matrix.c, matrix.d) };
+      })
+      .filter(({ px }) => px < SMALLEST.narrow);
+    return small.sort((a, b) => a.px - b.px)[0] ?? null;
+  }
+
   /** The turning marks of a picture, and those that play where they should not, or stand where they should play. */
   function motion(svg, stop) {
     const all = $$('[data-turn]', svg);
@@ -168,7 +182,7 @@ export function installProbe(messages) {
     const overlap = all.flatMap((a, i) => all.slice(i + 1)
       .filter((b) => touching(a.corners, b.corners)).map((b) => `"${a.text}" on "${b.text}"`));
     const stops = unshown(svg, stop).map((id) => `'${id}'`);
-    return { looked: all.length, cut, overlap, stops, names: viewNames(svg), wider: outgrown(svg), motion: motion(svg, stop) };
+    return { looked: all.length, cut, overlap, stops, names: viewNames(svg), tiny: tiny(svg), wider: outgrown(svg), motion: motion(svg, stop) };
   }
 
   /** Hover every phrase of `sections` and name each stressed part the picture beside it does not show. */

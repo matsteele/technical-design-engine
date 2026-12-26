@@ -63,6 +63,12 @@ body.scroll .still{display:none}
 @media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
 @keyframes appear{from{opacity:0}}
 </style>
+<!-- Without scripts there is no picture beside a stop: the whole drawing stands after the text, and no dead button -->
+<noscript><style>
+nav{display:none}
+#drawing[hidden]{display:block!important;padding:0 20px 40px}
+#drawing svg{display:block;width:100%;max-width:1200px;height:auto;margin:0 auto}
+</style></noscript>
 <!-- FILL: theme -->
 <!-- /FILL -->
 </head>
@@ -254,23 +260,27 @@ function fit(figure, stop) {
   frameStill(svg, stop);
   cropNames(svg, stop, viewBox(stop, svg, true), home);
   const zoom = smallestName(svg) < SMALLEST;
-  figure.classList.toggle("zoom", zoom);
+  opensLarger(figure, zoom, stop);
+}
+/* A picture too small to read is a button that opens it in the drawer */
+function opensLarger(holder, zoom, stop) {
+  holder.classList.toggle("zoom", zoom);
   const attributes = {tabindex: "0", role: "button", "aria-label": `Open larger: ${stop.title}`};
   for (const [name, value] of Object.entries(attributes)) {
-    if (zoom) figure.setAttribute(name, value);
-    else figure.removeAttribute(name);
+    if (zoom) holder.setAttribute(name, value);
+    else holder.removeAttribute(name);
   }
 }
-function enlarge(figure, stop) {
-  if (!figure.classList.contains("zoom")) return;
-  const still = $("svg", figure), [, , w, h] = viewBox(stop, still, true), box = still.getBoundingClientRect();
+function enlarge(holding, stop) {
+  if (!holding.classList.contains("zoom")) return;
+  const shown = $("svg", holding), [, , w, h] = viewBox(stop, shown), box = shown.getBoundingClientRect();
   const now = Math.min(box.width / w, box.height / h);          // px for one unit of the drawing
-  const needed = SMALLEST * now / smallestName(still);
+  const needed = SMALLEST * now / smallestName(shown);
   const svg = copy("zoom"), holder = document.createElement("div");
   light(svg, stop);
   trim(svg);
   if (opensMade(source, stop)) putSettled(svg);
-  svg.setAttribute("viewBox", viewBox(stop, still, true).join(" "));
+  svg.setAttribute("viewBox", viewBox(stop, shown).join(" "));
   svg.style.width = w * Math.max(1, needed * 1.2) + "px";
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", stop.title);
@@ -279,8 +289,26 @@ function enlarge(figure, stop) {
   $("#drawer-body").replaceChildren(holder);
   drawer.classList.add("wide");
   drawer.showModal();
-  cropNames(svg, stop, viewBox(stop, still, true), home);       // it is measured, so it has to be on show
+  cropNames(svg, stop, viewBox(stop, shown), home);             // it is measured, so it has to be on show
 }
+
+/* In a narrow Scroll the whole drawing can be too small to read, so the stage opens larger as a still does. It is
+   asked once the stage has come to rest. */
+function fitStage() {
+  const stop = stage.firstChild && current;
+  if (!stop) return;
+  const small = narrow.matches && document.body.classList.contains("scroll") && smallestName($("svg", stage)) < SMALLEST;
+  opensLarger(stage, small, stop);
+  stage.style.cursor = small ? "zoom-in" : "";                  // for a narrow window with a mouse
+  stage.setAttribute("aria-label", small ? `Open larger: ${stop.title}` : "The drawing");
+}
+new MutationObserver(() => { if ("rest" in stage.dataset) fitStage(); }).observe(stage, {attributeFilter: ["data-rest"]});
+stage.onclick = () => current && enlarge(stage, current);
+stage.onkeydown = event => {
+  if (!["Enter", " "].includes(event.key) || !stage.classList.contains("zoom")) return;
+  event.preventDefault();
+  enlarge(stage, current);
+};
 
 /* Scan and Scroll, keeping the reader's section */
 /* A section is read once its top passes this line. In a narrow Scroll the drawing covers the top of the window. */
