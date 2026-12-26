@@ -136,7 +136,7 @@ Beside the text the key is part of the page, under the drawing at its left, so i
 has that much more room. A still, the sheet and a drawing on its own keep the key inside the drawing.
 
 **The words.** A point has a small dot, a second level is smaller with a dash each, and a line that starts with its own
-number has none. In the dot's place a question has a ringed `?` and subject matter a berry ring. A question stands in
+number (`1. ` or `2) `) shows that number in the dash's place. In the dot's place a question has a ringed `?` and subject matter a berry ring. A question stands in
 line under its title, what it affects first. A linked phrase keeps the text's colour, with its small state sign after it;
 a requirement's phrase has a diamond before it.
 

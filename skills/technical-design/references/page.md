@@ -202,7 +202,7 @@ gets its own explorable estimate early.
 - **A point.** With no `lead`, its first sentence is the bold lead. `about` lists only parts its
   text names. `check` warns where a part that an opener or a bold lead names is not in the stop's picture (`pictures`).
   `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
-  "sub": [strings]}`. `detail` shows under the point.
+  "sub": [strings]}`. For steps inside a point, start each with its number, `"1. Run it."`: it stands in the dash's place. `detail` shows under the point.
 - **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
   stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence, and any other written number goes on from a list before it.
 - **A question** puts the suggested option first. `until` is the default until it is settled,

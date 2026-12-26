@@ -144,3 +144,26 @@ test('the title gives way where the tabs do not fit beside it, and only there', 
   const tooMany = await open(9, (i) => `A much longer area of the work ${i + 1}`, 1440);
   assert.deepEqual(await tooMany.evaluate(facts), { tabs: 9, title: false, whole: false, fades: true });
 }));
+
+test('a numbered line inside a point shows its number where the dash would be', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    sections[0].body[0].sub = ['1. Book it in.', 'Or write it down.'];
+  });
+  assert.equal(run(['build', folder]).status, 0);
+  for (const hash of ['', '#scroll/overview']) {
+    const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+    await page.goto(join(folder, 'page.html'), hash);
+    await rested(page);
+    const seen = await page.evaluate(`(() => { const [one, other] = document.querySelectorAll('#overview ul.points ul li');
+      const number = one.querySelector('.no'), ink = getComputedStyle(number);
+      const probe = one.appendChild(document.createElement('i'));
+      probe.style.color = 'var(--accent)';
+      const found = { number: number.textContent, accent: ink.color === getComputedStyle(probe).color,
+        inDashPlace: number.getBoundingClientRect().left < one.getBoundingClientRect().left + 8,
+        dashes: [one, other].map((li) => getComputedStyle(li, '::before').display !== 'none') };
+      probe.remove();
+      return found; })()`);
+    assert.deepEqual(seen, { number: '1.', accent: true, inDashPlace: true, dashes: [false, true] }, hash);
+    await page.close();
+  }
+}));

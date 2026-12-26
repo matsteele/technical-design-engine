@@ -185,12 +185,14 @@ function renderTable(context, { head, rows, caption }) {
 
 /** A line that starts with its own number is marked, so that it takes no dash. */
 const numbered = (text) => (/^\d+[.)]\s/.test(text) ? ' class="num"' : '');
+/** The number itself stands apart, so that the page can set it where the dash would be. */
+const setApart = (html) => html.replace(/^\d+[.)](?=\s)/, '<span class="no">$&</span>');
 
 function renderBlock(context, block) {
-  if (typeof block === 'string') return `<p${numbered(block)}>${inline(context, block)}</p>`;
+  if (typeof block === 'string') return `<p${numbered(block)}>${setApart(inline(context, block))}</p>`;
   if (block.table) return renderTable(context, block.table);
   if (block.frame) return renderFrame(context, block);
-  return `<ul>${block.list.map((entry) => `<li${numbered(entry)}>${inline(context, entry)}</li>`).join('')}</ul>`;
+  return `<ul>${block.list.map((entry) => `<li${numbered(entry)}>${setApart(inline(context, entry))}</li>`).join('')}</ul>`;
 }
 
 /** The empty holder the page fills when the drawer opens. */
@@ -293,7 +295,7 @@ function renderSubs(context, subs) {
   const items = subs.map((sub) => {
     const point = typeof sub === 'string' ? { text: sub } : sub;
     const attributes = itemAttributes(context, point);
-    return atPoint(context, point.id, () => `<li${attributes}${numbered(point.text)}>${inline(context, point.text)}${renderSubs(context, point.sub)}</li>`);
+    return atPoint(context, point.id, () => `<li${attributes}${numbered(point.text)}>${setApart(inline(context, point.text))}${renderSubs(context, point.sub)}</li>`);
   });
   return `\n<ul>${items.join('\n')}</ul>`;
 }
