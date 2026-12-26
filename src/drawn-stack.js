@@ -171,6 +171,12 @@ function arrows(view, slabs, state, { project, any }) {
  */
 function fromPart(view, box, lowest, state, { project, side }) {
   const c = cornersOf(lowest, state, project);
+  // Beside a box of filed sheets the ties leave one card, the newest: the taller one in front (src/shapes.js).
+  const card = side === 'right' && box.form === 'files' && [box.x1 - 7, box.y0 + 14];
+  if (card) {
+    const lines = [[box.z1 + 18, c.lft], [box.z1, c.lnb]].map(([z, end]) => line('tie', [project(...card, z), end]));
+    return `<g data-key="${view.id}:part:tie" opacity="${shown(state)}">${lines.join('')}</g>`;
+  }
   const [from, to] = side === 'above'
     ? [[[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1]], [c.lnb, c.rnb, c.rfb]]
     : [[[side === 'right' ? box.x1 : box.x0, box.y0], [side === 'right' ? box.x1 : box.x0, box.y1]],

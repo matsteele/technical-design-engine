@@ -22,6 +22,8 @@ To move up:
 
 New:
 
+- Under the perspective a closed `steps` view shows its strata, not a chain of nodes. A stack beside a `files` part
+  is tied to its newest card.
 - A tablet on a line lights with its line, or by the `id` in its `hands_on`. A line to a part a stop lifts ends on
   the foot the part leaves.
 - `check` warns where a `theme.css` colour no longer reads with a look's colour it leaves out.
