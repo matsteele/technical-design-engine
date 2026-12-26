@@ -349,6 +349,19 @@ function dockStores(context, shown) {
   }
 }
 
+/** The layers parts are painted in, back to front. */
+const LAYERS = [['behind'], ['base'], ['built', 'own'], ['entry'], ['front'], ['bench', 'process']];
+
+/** What the parts alone cover at strength `s`, in the order they are painted: no floor, line or word. */
+export function bodiesOf({ context, shown, camera }, s) {
+  const sheet = {
+    sizes: sizesOf(shown, camera, s), nodes: context.nodes, marks: context.scene.marks, s, camera,
+    at: (x, y, z = 0) => camera.at(x, y, z, s), model: { order: 0, solids: [], names: [], strokes: [] },
+  };
+  for (const places of LAYERS) for (const node of shown.filter((n) => places.includes(n.place))) drawPart(node, sheet);
+  return sheet.model.solids;
+}
+
 /**
  * The whole drawing at strength `s`. `scene` holds what does not depend on the strength: {context, shown, floor,
  * ground, camera, routes}. `words` places the floating words. Returns the SVG pieces in painting order, the points

@@ -335,6 +335,11 @@ part's foot, x along the row and y back: every part of one level or none of it. 
 name moves on its own face or takes a smaller size, and the first base reaches further left; a name or a line's word
 still covered fails `check`.
 
+No part behind the row, or way in, is left hidden. Where the parts painted after it cover more than a third of it,
+it is moved back in depth, its place along the row kept, and the floor grows with it; a given place then gets a
+warning that says how far. A part no depth within 240 units clears fails `check`, which names both. Bases, tablets
+and what stands on a base are left out of this.
+
 A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
 under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build
 stops and names the word and the item.

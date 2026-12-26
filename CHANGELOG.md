@@ -2,6 +2,13 @@
 
 Each version says what a design must change to move up to it.
 
+## Unreleased
+
+- Perspective: a part behind the row, or a way in, is no longer hidden. Where the parts painted after it cover more
+  than a third of it, it is moved back in depth and the floor grows with it. A given place (`layout.level`) that was
+  not kept gets a warning; a part no depth within 240 units clears fails `check`. Bases, tablets and what stands on a
+  base are left out.
+
 ## 0.6.0
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
