@@ -5,6 +5,7 @@ import {
   PARALLEL, drawMark, escape, frontFace, pointList, topFace,
 } from './kit.js';
 import { bounds, corners, hits, meets, width } from './lines.js';
+import { cut } from './slabs.js';
 import { BOARDS_LIMITS, LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
 import { boardsPicture } from './drawn-boards.js';
@@ -252,6 +253,13 @@ function nameAtOf(node) {
   return { ...node, nameAt: node.x0 + (node.nameShift ?? 12) + width(node.name) / 2 };
 }
 
+/** The outline on the screen of the stretch of a base that comes apart, and of its name. */
+function stretchOf(node, { project, label }) {
+  const { x0, x1, y0, y1, z0, z1 } = cut(node);
+  const corner = [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z) => project(x, y, z))));
+  return [...corner, ...(label ? corners(label) : [])];
+}
+
 /** The open stack at one place, one set for each lit set. */
 function stackAt(view, part, side, options, names) {
   const sets = new Map([[], ...options.sets].map((lit) => [[...lit].sort().join(' '), lit]));
@@ -317,7 +325,9 @@ export function drawView(view, node, given) {
   }
   const part = node.shape === 'proc' && !options.turned ? overName(node) : node;
   const { drawn, box } = options.turned ? findStack(view, nameAtOf(node), options) : findPlace(view, part, options);
-  const framed = bounds([...corners(box), ...options.shape]);
+  // Of a base only the stretch that comes apart counts, with its name, however far the slab runs.
+  const stands = options.turned && node.shape === 'slab' ? stretchOf(nameAtOf(node), options) : options.shape;
+  const framed = bounds([...corners(box), ...stands]);
   if (!options.flat) sizeFaults(view, drawn, framed, options.faults, options.turned);
   const [x0, y0, x1, y1] = framed;
   const ids = view.items.flatMap((item) => [item, ...(item.inside ?? [])].map((entry) => entry.id));

@@ -4,6 +4,8 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- Perspective: a long base can open a view. Its width counts the stretch of the base that comes apart, not the whole
+  slab, and the frame goes round that.
 - Perspective: an unlit sheet whose face can be seen, the top one of a stack or one with 30 units or more over it,
   shows its mark, pale.
 - Perspective: people, ways in and outside systems that a stop lights take the subject's colour on every face, their

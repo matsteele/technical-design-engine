@@ -813,7 +813,7 @@ export function drawViews(scene, nodes, { shapes, labels, flows, model }, { aske
     const node = nodes.get(view.of);
     const shape = node.shape === 'proc' ? corners(labels.get(view.of)) : shapes.get(view.of); // a bar's ends may be cut
     return drawView(view, node, {
-      sets, avoid, faults, flat, camera, state, signs, turned, marks: scene.marks, shape, at: scene.layout?.[view.id]?.at,
+      sets, avoid, faults, flat, camera, state, signs, turned, marks: scene.marks, shape, label: labels.get(view.of), at: scene.layout?.[view.id]?.at,
       gap: scene.layout?.[view.id]?.gap, ...(projectFor && { project: projectFor(node) }),
     });
   });
