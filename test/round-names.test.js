@@ -34,3 +34,12 @@ test('a name no size holds on one line takes two', () => {
   assert.equal(node.lines.length, 2);
   assert.ok(Math.min(...KEYS.map((s) => clearance(found, node, [s]))) >= 1);
 });
+
+test('a name that no place keeps inside its shape is warned of by name', () => {
+  const long = 'Regional cycle frame registration and theft lookup service';
+  for (const layout of [{}, places]) {
+    const warnings = [...settle(loadScene(shop(long, 'Ledger', layout), [], allMarks({})), []).warnings];
+    assert.ok(warnings.includes(`the name of 'supplier', "${long}", runs out of its cloud: shorten it`), warnings.join('\n'));
+  }
+  assert.doesNotMatch(settle(loadScene(shop('Wholesaler', 'Ledger', places), [], allMarks({})), []).warnings.join(), /runs out/);
+});

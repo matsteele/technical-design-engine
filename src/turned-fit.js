@@ -69,6 +69,10 @@ export function clearance({ camera }, node, keys) {
 
 const outside = (found, node, keys) => round(node) && clearance(found, node, keys) < INSIDE;
 
+/** A warning for each name that no place could keep inside its cloud or cylinder. */
+export const spilling = (found, keys) => found.shown.filter((node) => outside(found, node, keys)).map((node) => (
+  `the name of '${node.id}', "${node.lines.join(' ')}", runs out of its ${node.form}: shorten it`));
+
 /** Every name of the pictures at these strengths that something covers, as [name, coverer]. */
 export function hidden(found, keys) {
   return keys.flatMap((s) => {

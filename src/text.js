@@ -1,5 +1,5 @@
 // Validated text files as the markup page/shell.html styles, plus everything the text names.
-import { escapeHtml, firstSentence, readText, renderTokens, tokenize } from './inline.js';
+import { cutOutside, escapeHtml, firstSentence, readText, renderTokens, tokenize } from './inline.js';
 import { ITEM_KINDS } from './schema.js';
 
 const LABELS = [['read', 'Read'], ['until', 'Until decided'], ['settled_by', 'Settled by']];
@@ -28,7 +28,7 @@ export function renderText(files, states, { requirements = null, glossary = null
   }
   const groups = [];
   // Where no file names a group, neighbouring sections under one eyebrow are one, for the tabs and the numbers only.
-  context.byEyebrow = !files.some(({ data }) => data.group);
+  context.byEyebrow = !files.some(({ data }) => data.group) && grouped(files.flatMap(({ data }) => data.sections));
   context.groups = groups;
   const html = files.map(({ name, data }) => {
     countX(context, data, name);
@@ -55,6 +55,23 @@ function enterGroup(context, name) {
 
 const plain = (text) => readText(tokenize(text));
 
+/** An eyebrow's group, its part before the first " · " outside a link or code, and the label after it. */
+const headOf = (eyebrow = '') => cutOutside(eyebrow, ' · ');
+
+/**
+ * Whether the eyebrows are groups and not labels: no name comes back after another, and one run at least holds two
+ * sections. A section with no eyebrow goes on with the run before it.
+ */
+function grouped(sections) {
+  const runs = [];
+  for (const { eyebrow } of sections) {
+    const name = plain(headOf(eyebrow)[0]) || (runs.at(-1)?.name ?? '');
+    if (name === runs.at(-1)?.name) runs.at(-1).count += 1;
+    else runs.push({ name, count: 1 });
+  }
+  return new Set(runs.map((run) => run.name)).size === runs.length && runs.some((run) => run.count > 1);
+}
+
 /**
  * The number line over a title: the stop's number in its group, the group, and the eyebrow as its label. A group is a
  * file's `group`, or without any a run of sections under one eyebrow, up to its first " · ".
@@ -64,8 +81,11 @@ function numberLine(context, { eyebrow }) {
   let label = eyebrow ?? '';
   if (context.byEyebrow) {
     group = context.run ?? '';
-    const [head, ...rest] = label.split(' · ');
-    if (head) [group, label] = [plain(head), rest.join(' · ')];
+    const [head, rest = ''] = headOf(label);
+    if (head) {
+      readHead(context, head);
+      [group, label] = [plain(head), rest];
+    }
     if (group !== (context.run ?? '')) {
       context.groups.push({ name: group, label: group, first: context.section });
       [context.run, context.count] = [group, 0];
@@ -76,6 +96,14 @@ function numberLine(context, { eyebrow }) {
   context.count += 1;
   const parts = [group && escapeHtml(group), label && inline(context, label)].filter(Boolean);
   return `<p class="eyebrow"><b>${String(context.count).padStart(2, '0')}</b>${parts.map((part) => ` · ${part}`).join('')}</p>\n`;
+}
+
+/** A group's name is printed as plain words, and read as any string is: its words, its links and its parts. */
+function readHead(context, head) {
+  const seen = context.seen;
+  context.seen = null;
+  inline(context, head);
+  context.seen = seen;
 }
 
 /** The tokens of one whole string, noted as it is read before anything splits it. */
@@ -314,8 +342,8 @@ function questionItem(context, question) {
   const attributes = itemAttributes(context, question, question.mark ? ['input', question.mark] : ['input']);
   const title = sourced(inline(context, question.question), question.source);
   const inside = [];
-  const background = question.context ? inline(context, question.context) : '';     // read in this order
   if (question.affects) inside.push(`<p><b>Affects</b> ${inline(context, question.affects)}</p>`);
+  const background = question.context ? inline(context, question.context) : '';     // read in the order shown
   if (background) inside.push(`<p>${background}</p>`);
   const options = question.options.map((option) => {
     const label = inline(context, option.label);

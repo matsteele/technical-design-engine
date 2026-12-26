@@ -82,3 +82,18 @@ test('the list of a complete theme.css is what the code reads', () => {
   const [, listed] = /```theme\n([\s\S]*?)```/.exec(doc('README.md'));
   assert.deepEqual(listed.match(/--[a-z-]+/g).sort(), [...read].sort());
 });
+
+test("the README gives the text's width of a wide window and of a narrower one, as the page's style has them", () => {
+  const readme = doc('README.md').replace(/\s+/g, ' ');
+  const shell = doc('page/shell.html');
+  for (const style of ['clamp(340px,var(--split,37vw),760px)', 'clamp(280px,var(--split,calc(45.45vw - 44px)),760px)']) {
+    assert.ok(shell.includes(style), style);
+  }
+  assert.match(readme, /37% of the width, between 340 and 760 px; in a window from 768 to 1099 px [^.]*\.45% less 44 px\), at least 280 px/);
+});
+
+test('the Unreleased changes start with what a design may have to change', () => {
+  const [, section] = doc('CHANGELOG.md').split(/^## /m);
+  if (!section.startsWith('Unreleased')) return;
+  assert.match(section, /^Unreleased\n\nBuild again\. Most designs need no change\. Look at these:\n\n- /);
+});
