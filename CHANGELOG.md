@@ -4,6 +4,8 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a
+  complete `theme.css`; one browser check at a time on a machine.
 - A guard takes `{text}`: `made/text.txt`, all a reader can see or hover, named in the certificate.
 - `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. The nearest wins,
   and `check` says which. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.

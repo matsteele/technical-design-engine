@@ -1,7 +1,9 @@
 // What the README, the changelog and the skill say, held to what the engine does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { TURNED_FILLS } from '../src/look.js';
+import { SHEET_FILLS } from '../src/opened.js';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENGINE_ROOT } from '../src/config.js';
 import { PLACES } from '../src/load.js';
@@ -65,4 +67,17 @@ test('the skill gives one rule for a publish, and each of its rules once', () =>
   assert.doesNotMatch(main, /Every publish runs `check` and/);
   assert.doesNotMatch(skill('review.md'), /`check` passes, and its warnings/);
   assert.equal(main.match(/[Aa]sk once, with a recommendation/g).length, 1);
+});
+
+// Set by the page's script and layout as it runs: no theme's to give.
+const PAGES_OWN = ['--above', '--bar', '--read-at', '--split', '--stage-high', '--under', '--up'];
+
+test('the list of a complete theme.css is what the code reads', () => {
+  const code = ['src', 'page', 'addons'].flatMap((folder) => readdirSync(new URL(`../${folder}`, import.meta.url))
+    .map((name) => readFileSync(new URL(`../${folder}/${name}`, import.meta.url), 'utf8')));
+  const read = new Set([...code.flatMap((source) => [...source.matchAll(/var\((--[a-z][a-z-]*)/g)].map((found) => found[1])),
+    ...Object.keys(TURNED_FILLS), ...Object.keys(SHEET_FILLS), '--state']);
+  for (const name of PAGES_OWN) read.delete(name);
+  const [, listed] = /```theme\n([\s\S]*?)```/.exec(doc('README.md'));
+  assert.deepEqual(listed.match(/--[a-z-]+/g).sort(), [...read].sort());
 });

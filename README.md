@@ -187,7 +187,7 @@ A part:
 | `name` | Words on the part; the id where absent |
 | `order` | A number: left to right among the parts of one place |
 | `state` | `exists` (default), `in-progress` or `not-started` |
-| `extends` | A list of `base` part ids that this `built` part stands on; no line is drawn |
+| `extends` | A list of `base` part ids that this `built` part, or this base, stands on; no line is drawn |
 | `feeds` | An id, or a list: a line from this part to each, where nothing else joins the two |
 | `verb` | The word on the `feeds` line |
 | `both` | `true`: arrow heads at both ends of the `feeds` line |
@@ -216,6 +216,19 @@ The names are then read by the reader, and by the text checks, so name a mark of
 
 **Places.** Each direction means one thing. Along the row is the order of the flow. The base below is what the
 row stands on. Outside systems are behind it, people in front of it, and up is a process or an opened part.
+
+A base may extend a base: a slab that stands on the slab under it, here the plugins of one app.
+
+    {"id": "app", "name": "Report app", "place": "base"},
+    {"id": "plugins", "name": "Plugins", "place": "base", "extends": ["app"]},
+    {"id": "export-job", "name": "Export job", "place": "built", "extends": ["plugins"]}
+
+A part that people start and processes run on (a tool a person runs by asking, which a job also uses) is `built` in the
+row, with a flow from the person to it and the part in the process's `uses`:
+
+    "parts": [{"id": "analyst", "place": "front"}, {"id": "report-tool", "place": "built", "extends": ["app"]}],
+    "flows": [{"from": "analyst", "to": "report-tool", "verb": "asks"}],
+    "processes": [{"id": "export", "uses": ["report-tool"], "to": "report-tool"}]
 
 **Processes.** A process is a thin plate over the row, on a leg to each part it uses. Its result lands in one
 part: the leg to `to` carries a head pointing down and the `hands_on` word. A chain steps down along the layer;
@@ -503,6 +516,21 @@ custom properties in both.
 A colour you leave out keeps the look's, light and dark. `check` warns where one you set no longer reads with one you
 left out, such as a light `--floor` under the dark boxes.
 
+A complete theme sets every one of these, in both blocks:
+
+```theme
+page       --paper --ink --quiet --rule --panel --lit --link
+drawing    --edge --top --front --side --slab-top --slab-front --slab-side
+           --focus-top --focus-front --focus-side --focus-ink --floor --done
+perspective
+  building --context-top --context-front --context-side --rest-top --rest-front --rest-side
+           --subject-top --subject-front --subject-side --path --floor-edge
+  pipes    --pipe --pipe-shade --pipe-shine
+  opened   --sheet-top --sheet-side --sheet-quiet --mark --mark-soft --mark-wash --mark-shade --state
+```
+
+`--state` gives state a colour of its own, and the sheets then carry no ring (below): leave it out to keep the ring.
+
 **`frames/<name>.html`**: a mock-up shown in a drawer, named by a block of a `more` entry:
 
     {"label": "The screen", "blocks": [{"frame": "report-screen", "note": "Invented data."}]}
@@ -546,6 +574,8 @@ under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scr
 `names` also warns where any other name is under 9 px at either width, in a picture that does not open larger or in
 the phone's Scroll.
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
+Run one browser check at a time on a machine: each opens eight windows of headless Chrome, and several at once can use
+up the memory and take the machine down.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
 `views` (the limits above), `pictures` (two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`; at a stop that opens a view, the parts its phrases name that the view may hide; at a stop framed by `view`, the word of a lit line, or of a line with one end in `view`, that runs over the frame), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
