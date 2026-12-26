@@ -31,7 +31,7 @@
       return button;
     });
     bar.append(...buttons);
-    $("#modes").after(bar);
+    reading.prepend(bar);
     document.body.classList.add("grouped");
     let marked = null;
     updates.push(here => {
@@ -58,10 +58,11 @@
       button.dataset.ref = name;                                // the page's own tip, on hover and focus
       button.setAttribute("aria-label", name);
       button.onclick = () => goTo(section);
+      button.classList.toggle("asks", Boolean($('[data-mark~="input"]', section)));
       return button;
     });
     dots.append(...all);
-    $("main").append(dots);
+    $("#rail").append(dots);
     updates.push(here => {
       const members = named.length > 1 ? groups.find(g => g.sections.includes(here))?.sections : sections;
       all.forEach((button, n) => {
@@ -102,7 +103,7 @@
     });
   }
 
-  /* The divider between the text and the drawing: the width of the text, in percent of the window */
+  /* The divider between the drawing and the text: the width of the text, in percent of the window */
   if (readings) {
     const KEY = "design-split", AT_REST = 37, LEAST = 25, MOST = 60, STEP = 2;
     // Storage may be refused; the width then lasts as long as the page is open.
@@ -120,7 +121,7 @@
     let width = AT_REST;
     const set = value => {
       width = Math.round(Math.min(MOST, Math.max(LEAST, value)) * 10) / 10;
-      document.documentElement.style.setProperty("--split", `${width}%`);
+      document.documentElement.style.setProperty("--split", `${width}vw`);
       divider.setAttribute("aria-valuenow", width);
     };
     divider.setAttribute("aria-valuenow", AT_REST);
@@ -134,13 +135,14 @@
     };
     divider.onpointermove = event => {
       if (!divider.hasPointerCapture(event.pointerId)) return;
-      const room = $("main").getBoundingClientRect();
-      set((event.clientX - room.left) / room.width * 100 - 2);  // the divider stands 2% right of the text
+      // The text ends at main's padding, and starts half a rail right of the line.
+      const main = $("main"), rail = $("#rail"), end = main.getBoundingClientRect().right - parseFloat(getComputedStyle(main).paddingRight);
+      set((end - event.clientX - rail.offsetWidth / 2) / innerWidth * 100);
       dragged = true;
     };
     divider.onpointerup = () => { if (dragged) keep(width); };
     divider.onkeydown = event => {
-      const to = {ArrowLeft: width - STEP, ArrowRight: width + STEP, Home: LEAST, End: MOST}[event.key];
+      const to = {ArrowLeft: width + STEP, ArrowRight: width - STEP, Home: LEAST, End: MOST}[event.key]; // the line moves with the arrow
       if (to === undefined) return;
       event.preventDefault();
       set(to);
@@ -151,7 +153,7 @@
       document.documentElement.style.removeProperty("--split");
       keep(null);
     };
-    stage.before(divider);
+    $("#rail").prepend(divider);
   }
 
   /* From the drawing to the text: a part some point is about leads to the nearest such point */

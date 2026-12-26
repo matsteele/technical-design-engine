@@ -180,8 +180,8 @@ test('the divider moves by drag and by arrows, is kept, and a double click reset
     await mouse('mousePressed', handle);
     await mouse('mouseMoved', 720);
     await mouse('mouseReleased', 720);
-    await gives(page, widthOfText, 48);
-    assert.equal(await page.evaluate(stored), '48');
+    await gives(page, widthOfText, 44);                       // the text is what is right of the line
+    assert.equal(Math.round(await page.evaluate(stored)), 44);
     assert.equal(await page.evaluate(at), 'overview');
     await page.evaluate(`document.querySelector('#divider').focus()`);
     await page.press('ArrowLeft', 'ArrowLeft', 37);
@@ -205,7 +205,7 @@ test('the divider works where the browser refuses storage', { skip }, () => with
   await rested(page);
   await page.evaluate(`document.querySelector('#divider').focus()`);
   await page.press('ArrowRight', 'ArrowRight', 39);
-  await gives(page, widthOfText, 39);
+  await gives(page, widthOfText, 35);
   assert.deepEqual(page.errors, []);
 }));
 

@@ -13,7 +13,7 @@ test('each section shows the trail above its title, and one with no `at` keeps t
   const { sections, refs } = renderText([{ name: 't', data: file(['Get it', '', 'Send it']) }], new Map());
   const marked = [...sections.matchAll(/<li aria-current="step">([^<]*)<\/li>/g)].map((match) => match[1]);
   assert.deepEqual(marked, ['Get it', 'Get it', 'Send it']);
-  assert.match(sections, /<section id="t0">\n<ol class="trail"[^\n]*\n<h2>T0<\/h2>/);
+  assert.match(sections, /<section id="t0">\n<ol class="trail"[^\n]*\n<p class="eyebrow"><b>01<\/b><\/p>\n<h2>T0<\/h2>/);
   assert.equal(refs.read.filter((entry) => entry.text === 'Check it').length, 1);
 });
 

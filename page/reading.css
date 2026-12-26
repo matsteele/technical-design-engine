@@ -3,40 +3,56 @@
 :root{--read-at:.4;--above:0px}
 section,#text li{scroll-margin-top:calc(var(--bar,44px) + 8px)}
 body.scroll #text li{scroll-margin-top:calc(var(--above) + (100vh - var(--above)) * var(--read-at) - 8px)}
-body.scroll #stage{top:var(--bar,48px);height:calc(100vh - var(--bar,48px) - 8px)}
-#groups{flex:1 1 200px;min-width:0;overflow-x:auto;scrollbar-width:thin}
-#groups button{flex:none;white-space:nowrap}
-#groups button[aria-current=true]{border-color:var(--ink);font-weight:700}
+body.scroll #stage{top:var(--bar,96px);height:calc(100vh - var(--bar,96px))}
+/* The groups as tabs, the current one tinted. A row of many scrolls sideways inside the bar. */
+#groups{grid-area:tabs;min-width:0;overflow-x:auto;scrollbar-width:none}
+#groups::-webkit-scrollbar{display:none}
+#groups button,#groups a{flex:none;white-space:nowrap;font-size:14.5px;padding:4px 13px;color:var(--ink)}
+#groups button:hover,#groups button[aria-current=true]{color:var(--accent)}
+#groups button[aria-current=true]{background:color-mix(in srgb,var(--accent) 11%,var(--paper));font-weight:600}
+#groups button:disabled{color:var(--quiet);opacity:.5}
 body.grouped #text{padding-bottom:60vh}
 .drawing g.goes{cursor:pointer} .drawing g.goes:hover{filter:drop-shadow(0 0 3px var(--lit))}
 figure.still.zoom .drawing g.goes{cursor:zoom-in;filter:none}
 .drawing .away,.drawing text.cropped{pointer-events:none}
 li.reached{background:var(--panel);outline:2px solid var(--lit)}
-#dots{display:none;position:fixed;left:0;top:calc(var(--under,var(--bar,48px)) + 16px);max-height:calc(100vh - var(--under,var(--bar,48px)) - 32px);
-  flex-direction:column;overflow-y:auto;z-index:2}
+/* The rail between the drawing and the text: the line, the divider on it, and a dot for each stop of the group, the
+   one being read filled. A tick stands beside a stop that holds an open question. */
+body.scroll #rail{display:block;grid-area:1/2/3/3;position:sticky;top:var(--bar,96px);height:calc(100vh - var(--bar,96px))}
+#dots{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex-direction:column;gap:4px;max-height:100%;
+  overflow-y:auto;z-index:2;padding:2px 10px;pointer-events:none}
+#dots button{pointer-events:auto}
 body.scroll #dots{display:flex}
-#dots button{flex:none;width:16px;height:16px;padding:0;border:0;background:none}
-#dots button::before{content:"";display:block;width:7px;height:7px;margin:auto;border:1px solid var(--quiet);border-radius:50%}
-#dots button[aria-current=true]::before{background:var(--ink);border-color:var(--ink)}
-#dots [data-ref]{border-bottom:0}
-body.scroll #text{width:var(--split,37%)}
-body.scroll #stage{width:calc(94% - var(--split,37%))}
-#divider{display:none}
-body.scroll #divider{display:block;position:sticky;top:var(--bar,48px);align-self:flex-start;width:0;
-  height:calc(100vh - var(--bar,48px) - 8px);cursor:col-resize;touch-action:none;outline:0}
-#divider::before{content:"";position:absolute;top:0;bottom:0;left:-7px;width:14px}
-#divider::after{content:"";position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--rule)}
-#divider:hover::after,#divider:focus-visible::after{left:-1px;width:3px;background:var(--lit)}
+#dots button{position:relative;flex:none;width:13px;height:13px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--paper)}
+#dots button:hover{border-color:var(--accent)}
+#dots button[aria-current=true]{background:var(--accent);border-color:var(--accent)}
+#dots button.asks::after{content:"";position:absolute;top:50%;left:-9px;width:5px;height:2px;margin-top:-1px;background:var(--ink)}
+#dots [data-ref]{border-bottom-style:solid;border-bottom-width:1px}
+#divider{position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;cursor:col-resize;touch-action:none;outline:0}
+#divider::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--rule)}
+#divider::after{content:"";position:absolute;left:50%;top:17%;width:10px;height:36px;margin-left:-5px;border:1px solid var(--rule);
+  border-radius:5px;background:linear-gradient(90deg,transparent 2px,var(--quiet) 2px,var(--quiet) 3px,transparent 3px,transparent 5px,var(--quiet) 5px,var(--quiet) 6px,transparent 6px) no-repeat 0 50%/100% 16px var(--paper)}
+#divider:hover::after{border-color:var(--quiet)} #divider:focus-visible::after{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 @media (max-width:767px){
-  body.scroll #divider{display:none}
-  nav{gap:6px 10px;padding-left:8px;padding-right:8px}
-  body.scroll nav{padding-left:8px}
-  nav button{font-size:13px;padding:3px 7px}
-  body.scroll{--stage-high:42vh;--above:calc(var(--bar,44px) + var(--stage-high))}
-  #groups{order:1;flex-basis:100%}
-  body.scroll main{flex-direction:column;align-items:stretch}
-  body.scroll #stage{order:-1;width:100%;height:var(--stage-high);margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
-  body.scroll #text{width:auto;padding:0 20px 60vh}
-  body.scroll section{min-height:40vh;scroll-margin-top:calc(var(--above) + 8px)}
-  body.scroll #dots{top:calc(var(--above) + 12px);max-height:calc(100vh - var(--above) - 24px)}
+  :root{--gut:12px}
+  nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:". modes";gap:6px 10px;min-height:60px}
+  body.grouped nav{grid-template-areas:"tabs modes";min-height:60px}
+  /* The filters stand at the foot of the window, within the thumb's reach */
+  #filter{position:fixed;left:12px;right:12px;bottom:12px;z-index:4;justify-content:center;padding:6px 8px;background:var(--paper);
+    border:1px solid var(--rule);border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+  #filter button{padding:6px 10px}
+  #modes button{padding:4px 10px;font-size:12.5px}
+  body{padding-bottom:64px}
+  #groups button{font-size:13.5px;padding:6px 10px}
+  body.scroll{--stage-high:42vh;--above:calc(var(--bar,60px) + var(--stage-high))}
+  body.scroll main{display:flex;flex-direction:column;align-items:stretch;padding:0}
+  body.scroll #stage{order:-2;width:100%;height:var(--stage-high);margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
+  body.scroll #rail{order:-1;top:calc(var(--above) - 20px);height:20px;margin-top:-20px;z-index:3}
+  #divider{display:none}
+  #dots{flex-direction:row;gap:5px;max-width:100%;overflow-x:auto;overflow-y:hidden;top:0;transform:translateX(-50%)}
+  #dots button{width:9px;height:9px}
+  #dots button.asks::after{top:auto;bottom:-4px;left:50%;margin:0 0 0 -2.5px}
+  body.scroll header{padding:16px 16px 0}
+  body.scroll #text{width:auto;padding:0 16px 60vh}
+  body.scroll section{min-height:40vh;justify-content:flex-start;scroll-margin-top:calc(var(--above) + 8px)}
 }

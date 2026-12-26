@@ -130,10 +130,11 @@ test('a page without scripts shows the drawing, and no button that does nothing'
   await page.goto(join(folder, 'page.html'));
   const { result } = await page.call('Runtime.evaluate', { returnByValue: true, expression: `[
     document.querySelector('#drawing > svg').getBoundingClientRect().width,
-    document.querySelector('nav').checkVisibility(), document.documentElement.scrollWidth <= innerWidth]` });
-  const [wide, bar, fits] = result.value;
+    [...document.querySelectorAll('nav button')].some((b) => b.checkVisibility()),
+    document.querySelector('nav .title').textContent, document.documentElement.scrollWidth <= innerWidth]` });
+  const [wide, buttons, title, fits] = result.value;
   assert.ok(wide > 300, `the drawing is ${wide} px wide`);
-  assert.deepEqual([bar, fits], [false, true]);
+  assert.deepEqual([buttons, title, fits], [false, 'Repair shop', true]);
 }));
 
 test('the keyboard reaches a part that leads to the text, and Enter follows it', { skip }, () => withChrome(async (newPage) => {

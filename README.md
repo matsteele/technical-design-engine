@@ -146,13 +146,24 @@ sequence. A written number other than 1 goes on from the end of a list before it
 Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phrase|part))` (hovering lights the
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
 
-**Finding the way.** `group` in a text file names the stops it holds. With two or more names they stand in the bar,
-the current one marked, and a click goes to its first stop; on a narrow window they scroll sideways, inside the bar: the page itself never does, and a path or address too long for a line breaks. In Scroll a column of dots beside the text holds the stops of the current
-group, each with its number and title on hover and focus. The arrows, Page Up and Down and Space step through the
-stops (Shift and Space back), Home and End go to the first and last, left and right change group. A stop taller than
-the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or in Scan.
+**The page.** Every design has the same frame. A bar holds the groups as tabs, the current one tinted, with the filters
+as small pills under them, and at its right the page's title (under 1100 px it is left out) and the Scroll or Scan
+switch. In Scroll the drawing stands at the left and the text at the right, a line with the divider between them. Over
+each title stands a number line: the stop's number in its group, then the group and the `eyebrow`. The stops before and
+after the one being read are faded. Each stop of the current group has a dot on the line, the one being read filled, and
+a tick beside one that holds an open question. Scan and the page without scripts have the same bar, title and number
+line.
 
-The text takes 37% of the width. A reader may drag the divider, or move it with the arrow keys when it has focus; the
+**Finding the way.** `group` in a text file names the stops it holds. With two or more names they are the tabs, and a
+click goes to a group's first stop. A row of tabs too long for the window scrolls sideways inside the bar: the page
+itself never does, and a path or address too long for a line breaks. With fewer than two there are no tabs. In Scroll a
+click on a dot goes to its stop, and its number and title show on hover and focus. The arrows, Page Up and Down and
+Space step through the stops (Shift and Space back), Home and End go to the first and last, left and right change group.
+A stop taller than the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or
+in Scan.
+
+The text takes 37% of the width, between 340 and 760 px. A reader may drag the divider, or move it with the arrow keys
+when it has focus; the
 width is kept in the reader's browser, and a double click sets it back.
 
 A click on a part of the drawing, or Enter on it once Tab has reached it, goes to the nearest point `about` it, one of the stop on show first. A part no point

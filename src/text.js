@@ -14,7 +14,7 @@ export function renderText(files, states, { requirements = null, glossary = null
   };
   // `seen` holds the glossary terms already expanded where the text now is; outside a section nothing is expanded.
   const context = {
-    states, requirements, glossary, refs, templates: [], section: '', where: '', at: '', seen: null, group: null,
+    states, requirements, glossary, refs, templates: [], section: '', where: '', at: '', seen: null, group: null, count: 0,
   };
   for (const { id, text } of requirements?.values() ?? []) {
     const entry = { text, where: `requirements.json, '${id}'`, at: 'requirements.json' };
@@ -26,9 +26,11 @@ export function renderText(files, states, { requirements = null, glossary = null
     refs.visible.push(entry);
     refs.read.push(entry);
   }
+  const groups = [];
   const html = files.map(({ name, data }) => {
     countX(context, data, name);
     enterGroup(context, data.group);
+    if (data.group && data.group !== groups.at(-1)?.name) groups.push({ name: data.group, label: plain(data.group), first: data.sections[0]?.id });
     Object.assign(context, { where: `${name}, group`, at: name });
     const group = data.group ? `<p class="group">${inline(context, data.group)}</p>\n` : '';
     const names = data.trail && readTrail(context, data, name);
@@ -38,12 +40,27 @@ export function renderText(files, states, { requirements = null, glossary = null
       return renderSection(context, section, name, names && { names, at });
     }).join('\n');
   });
-  return { sections: html.join('\n'), templates: context.templates.join('\n'), refs };
+  return { sections: html.join('\n'), templates: context.templates.join('\n'), refs, groups };
 }
 
 /** A group is its heading and all that follows, up to another heading. */
 function enterGroup(context, name) {
-  if (name && name !== context.group?.name) context.group = { name, number: (context.group?.number ?? 0) + 1 };
+  if (!name || name === context.group?.name) return;
+  context.group = { name, number: (context.group?.number ?? 0) + 1 };
+  context.count = 0;                        // stops are numbered within their group
+}
+
+const plain = (text) => readText(tokenize(text));
+
+/** The number line over a title: the stop's number in its group, the group, and the eyebrow as its label. */
+function numberLine(context, { eyebrow }) {
+  context.count += 1;
+  const group = context.group ? plain(context.group.name) : '';
+  let label = eyebrow ?? '';
+  // An eyebrow that already starts with the group's name does not say it twice.
+  if (group && `${label} · `.toLowerCase().startsWith(`${group} · `.toLowerCase())) label = label.slice(group.length + 3);
+  const parts = [group && escapeHtml(group), label && inline(context, label)].filter(Boolean);
+  return `<p class="eyebrow"><b>${String(context.count).padStart(2, '0')}</b>${parts.map((part) => ` · ${part}`).join('')}</p>\n`;
 }
 
 /** The tokens of one whole string, noted as it is read before anything splits it. */
@@ -81,7 +98,7 @@ function renderSection(context, section, file, trail) {
   context.refs.sections.push({ id: section.id, where: context.where });
   countX(context, section, context.where);
   const named = context.refs.parts.length;
-  const eyebrow = section.eyebrow ? `<p class="eyebrow">${inline(context, section.eyebrow)}</p>\n` : '';
+  const eyebrow = numberLine(context, section);
   const title = inline(context, section.title);
   const opener = section.opener ? `<p class="opener">${inline(context, section.opener)}</p>\n` : '';
   const body = renderBody(context, section.body);

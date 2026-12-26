@@ -44,6 +44,13 @@ function liveSources(live) {
   return live.addon ? { scripts: [HOSTED_RUNTIME], connects: [] } : { scripts: [live.host], connects: [live.host] };
 }
 
+/** The page's title in the bar, and without scripts the groups as links where there are two or more. */
+function bar(title, groups) {
+  const links = groups.map((group) => `<a href="#${group.first}">${escapeHtml(group.label)}</a>`).join('');
+  const tabs = groups.length > 1 ? `\n<noscript><div id="groups">${links}</div></noscript>` : '';
+  return `<b class="title">${escapeHtml(title)}</b>${tabs}`;
+}
+
 /** The content policy, with the hash of the page's one script and of the scripts of its mock-ups. */
 function policy(shell, frameHashes, live, ownFont) {
   const script = /<script>([\s\S]*?)<\/script>/.exec(shell)[1];
@@ -66,7 +73,7 @@ function openingMeta({ opens, moved, font }) {
 
 /** The page of a design that loaded without errors: {html, refs}. */
 export function renderPage(design) {
-  const { sections, templates, refs } = renderText(design.files, design.states, design);
+  const { sections, templates, refs, groups } = renderText(design.files, design.states, design);
   const used = [...new Set(refs.frames.map((frame) => frame.name))].filter((name) => design.frames.has(name));
   const { title, lede } = design.config;
   const { states, requirements } = design;
@@ -88,6 +95,7 @@ export function renderPage(design) {
     title: `<title>${escapeHtml(title)}</title>`,
     theme: design.theme ? `<style>\n${design.theme}\n</style>` : '',
     head: `<h1>${escapeHtml(title)}</h1>\n<p>${opening}</p>`,
+    bar: bar(title, groups),
     sections,
     drawing: design.drawing.svg,
     templates: [templates, ...used.map((name) => frameData(name, design.frames.get(name)))].filter(Boolean).join('\n'),

@@ -50,7 +50,8 @@ in plain software words (`#data`; an address that cannot be decoded counts as no
 second, smaller copy of the drawing.
 
 A long page is grouped: each text file takes a `group`, a few words. With two or more, the bar
-names them. In Scroll the reader also steps through stops by dots and keys. The reader may widen
+names them as tabs. Over each title the page writes the stop's number in its group, the group and the
+`eyebrow`; do not number titles yourself. In Scroll the drawing is left of the text, and the reader also steps through stops by dots and keys. The reader may widen
 the text by dragging the divider. A click on a part goes to the nearest point `about` it, so
 give each part a reader will ask about such a point.
 
