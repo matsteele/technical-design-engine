@@ -28,6 +28,7 @@ Build again: every page has the new frame. Nothing to change in a design.
   that gave one. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.
 - Outside a repository a `house.md` beside a design is not read, only that of the `.designs/` that holds it.
 - `check` without a browser names the word of a lit line, or of one with an end in `view`, that a framed stop may cut.
+  A word wholly outside the frame is named only for a lit line.
 - `check` without a browser names, one line a stop, the parts an opened view may hide from the stop's phrases.
 - `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and
   a part in `view` or `keep` counts as shown. An exception under `fail` for a warning that is gone now fails: remove it.

@@ -205,7 +205,10 @@ function cutWords(stop, drawing, lines) {
     if (!drawing.parts.has(from) || !drawing.parts.has(to)) return [];
     const out = [from, to].filter((id) => !view.has(id));
     const whole = left >= x && right <= x + w && top >= y && bottom <= y + h;
-    if (whole || !out.length || (out.length === 2 && !stop.lit.includes(`${from}>${to}`))) return [];
+    const gone = right <= x || left >= x + w || bottom <= y || top >= y + h;
+    const lit = stop.lit.includes(`${from}>${to}`) || [from, to].every((id) => stop.lit.includes(id));
+    // A word wholly off the picture is missed only on a line the stop lights.
+    if (whole || (gone && !lit) || !out.length || (out.length === 2 && !stop.lit.includes(`${from}>${to}`))) return [];
     return [`'${stop.id}': the word '${word}' of ${from}>${to} may be cut: add ${quoted(out)} to \`view\``];
   });
 }
