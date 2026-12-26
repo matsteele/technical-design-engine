@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
 import { MESSAGES, checkPage } from '../src/full.js';
@@ -157,11 +158,38 @@ test('the keyboard reaches a part that leads to the text, and Enter follows it',
   assert.equal(await page.evaluate("document.querySelector('li.reached').textContent.includes('card service')"), true);
 }));
 
-test('a stop with `keep` frames the words of the process it lights', { skip }, async () => {
-  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
-    sections[0].picture = { lit: ['fix'], keep: ['workshop', 'till'] };
-  });
-  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
-  assert.equal(run(['build', folder]).status, 0);
-  assert.deepEqual(await cuts(folder), []);
+/* Every word of a process and of a line in one picture: whether it shows, whole, inside the picture */
+const LINE_WORDS = (svg) => `[...document.querySelectorAll('${svg} [data-from] text, ${svg} text[data-from]')]
+  .filter((text) => !text.closest('.away')).map((text) => {
+    const word = text.getBoundingClientRect(), room = text.ownerSVGElement.getBoundingClientRect();
+    return [text.textContent, getComputedStyle(text).opacity === '1'
+      && word.left >= room.left - 1 && word.right <= room.right + 1 && word.top >= room.top - 1 && word.bottom <= room.bottom + 1];
+  })`;
+
+// The browser check does not count a hidden word, so the frame is asked for each of them
+test('a stop with `keep` frames the words of the process it lights and of the lines that stay', { skip }, () => withChrome(
+  async (newPage) => {
+    const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+      sections[0].picture = { lit: ['fix'], keep: ['workshop', 'till'], view: ['desk'] };
+    });
+    edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+    assert.equal(run(['build', folder]).status, 0);
+    for (const [hash, svg] of [['', '#overview .still'], ['#scroll/overview', '#stage']]) {
+      for (const width of [1440, 390]) {
+        const page = await newPage({ width, height: 900, reducedMotion: true });
+        await page.goto(join(folder, 'page.html'), hash);
+        await rested(page);
+        const words = await page.evaluate(LINE_WORDS(svg));
+        assert.ok(words.some(([text]) => text.startsWith('in: ')), `${width}${hash}: ${words}`);
+        assert.deepEqual(words.filter(([, whole]) => !whole), [], `${width}${hash}`);
+        await page.close();
+      }
+    }
+  }));
+
+test('a stop that shows only what it keeps takes no notice of `view` when it hides cut names', () => {
+  const crop = new Function(`${readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8')}\nreturn { stopIds };`)();
+  const svg = { querySelector: () => null };
+  assert.deepEqual([...crop.stopIds(svg, { view: ['desk'], lit: ['fix'], keep: ['till'] })], ['fix']);
+  assert.ok(crop.stopIds(svg, { view: ['desk'], lit: ['fix'] }).has('desk'));
 });

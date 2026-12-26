@@ -64,7 +64,7 @@ function aboutIds(text) {
 }
 
 function stopIds(svg, stop) {
-  const view = Array.isArray(stop.view) ? stop.view : [], open = stop.open || [];
+  const view = Array.isArray(stop.view) && !closedKeep(stop) ? stop.view : [], open = stop.open || [];
   const opened = open.map(name => svg.querySelector(`g[data-open="${name}"]`)?.dataset.part);
   const shown = ownFrame(stop) ? stop.narrow : [...view, ...(stop.lit || [])];
   return new Set([...shown, ...(stop.lift || []), ...open, ...opened].filter(Boolean));
