@@ -43,17 +43,31 @@ body.scroll #dots{display:flex}
     border:1px solid var(--rule);border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.12)}
   #filter button{padding:6px 10px}
   #modes button{padding:4px 10px;font-size:12.5px}
-  body{padding-bottom:64px}
+  body{padding-bottom:80px}
   #groups button{font-size:13.5px;padding:6px 10px}
-  body.scroll{--stage-high:42vh;--above:calc(var(--bar,60px) + var(--stage-high))}
+  body.scroll{--stage-high:calc(42vh + 44px);--above:calc(var(--bar,60px) + var(--stage-high))}
   body.scroll main{display:flex;flex-direction:column;align-items:stretch;padding:0}
-  body.scroll #stage{order:-2;width:100%;height:var(--stage-high);margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
-  body.scroll #rail{order:-1;top:calc(var(--above) - 20px);height:20px;margin-top:-20px;z-index:3}
+  /* The drawing keeps its height; the key under it and the dots' row each add their own */
+  body.scroll #stage>svg{flex:none;height:calc(42vh - 44px)}
+  .legend{max-height:none;overflow:visible;padding:0 16px}
+  body.scroll #stage{order:-2;width:100%;height:auto;padding-bottom:28px;margin:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:2}
+  body.scroll #rail{order:-1;top:calc(var(--above) - 36px);height:44px;margin:-36px 0 -8px;z-index:3;pointer-events:none}
   #divider{display:none}
-  #dots{flex-direction:row;gap:5px;max-width:100%;overflow-x:auto;overflow-y:hidden;top:0;transform:translateX(-50%)}
+  #dots{flex-direction:row;gap:35px;max-width:100%;overflow-x:auto;overflow-y:hidden;top:0;padding:17.5px 18px;transform:translateX(-50%)}
   #dots button{width:9px;height:9px}
+  #dots button::before{content:"";position:absolute;inset:-18.5px}
   #dots button.asks::after{top:auto;bottom:-4px;left:50%;margin:0 0 0 -2.5px}
   body.scroll header{padding:16px 16px 0}
   body.scroll #text{width:auto;padding:0 16px 60vh}
   body.scroll section{min-height:40vh;justify-content:flex-start;scroll-margin-top:calc(var(--above) + 8px)}
+}
+/* A finger needs 44 px: the controls grow, and a dot takes taps round its picture without growing itself */
+@media (max-width:767px),(pointer:coarse){
+  nav button,.question>button,dialog button,button[data-drawer]{min-height:44px;min-width:44px}
+  #groups a{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (min-width:768px) and (pointer:coarse){
+  #dots{gap:31px;padding:16px 15.5px}
+  #dots button::before{content:"";position:absolute;inset:-16.5px}
+  #divider{width:44px;margin-left:-22px}
 }

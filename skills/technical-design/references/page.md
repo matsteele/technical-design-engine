@@ -41,7 +41,8 @@ at the stop of the part it is about.
 
 ## 3. Two readings, one text
 
-A young page opens in Scan. Scroll is read on a phone too, the drawing above the text. `#scan/stop` or
+A young page opens in Scan. Scroll is read on a phone too, the drawing above the text. Under it stand the key and then
+the dots, and every control takes a finger. `#scan/stop` or
 `#scroll/stop` sends a reader to one reading; any other link keeps the reading they are in. In Scroll the address holds the stop
 being read, ready to copy. A link to a point leaves it in
 sight. Once the drawing is mature, set `"opens": "scroll"`. Section ids are

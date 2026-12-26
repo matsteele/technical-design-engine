@@ -50,6 +50,12 @@
     }));
   }
 
+  /* In a narrow Scroll the drawing covers the top of the window, and its height is the key's too */
+  new ResizeObserver(() => {
+    const high = narrow.matches && stage.offsetHeight;
+    high ? document.body.style.setProperty("--stage-high", `${high}px`) : document.body.style.removeProperty("--stage-high");
+  }).observe(stage);
+
   /* In Scroll: a dot for each stop of the current group, and keys that step through the stops */
   if (sections.length > 1) {
     const dots = make("div", {id: "dots"});
@@ -65,12 +71,22 @@
     });
     dots.append(...all);
     $("#rail").append(dots);
+    let shownDot = null;
+    const dotInSight = dot => {
+      const [box, room] = [dot.getBoundingClientRect(), dots.getBoundingClientRect()];
+      dots.scrollLeft += box.left + box.width / 2 - (room.left + room.width / 2);
+      dots.scrollTop += box.top + box.height / 2 - (room.top + room.height / 2);
+    };
     updates.push(here => {
       const members = named.length > 1 ? groups.find(g => g.sections.includes(here))?.sections : sections;
       all.forEach((button, n) => {
         button.hidden = sections[n].hidden || !members?.includes(sections[n]);
         button.setAttribute("aria-current", sections[n] === here);
       });
+      const at = all[sections.indexOf(here)];                  // a long row of dots scrolls to the current one
+      if (!at || at === shownDot) return;
+      shownDot = at;
+      dotInSight(at);
     });
     $$("#filter button").forEach(b => b.addEventListener("click", update));
 

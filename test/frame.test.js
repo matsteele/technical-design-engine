@@ -68,3 +68,26 @@ test('with neither groups nor eyebrows there are no tabs', { skip }, () => withC
   await rested(page);
   assert.equal(await page.evaluate(`document.querySelector('#groups')`), null);
 }));
+
+test('on a phone the key and the dots each have their own room, and every control takes a finger', { skip },
+  () => withChrome(async (newPage) => {
+    const folder = shop((i) => NAMES[Math.min(Math.floor(i / 3), 10)]);
+    const page = await newPage({ width: 390, height: 844, reducedMotion: true });
+    await page.goto(join(folder, 'page.html'), '#scroll/money');
+    await rested(page);
+    assert.equal(await page.evaluate(`(() => {
+      const box = (e) => e.getBoundingClientRect();
+      const keys = [...document.querySelectorAll('#stage .legend > span')].map(box);
+      const dots = [...document.querySelectorAll('#dots button')].filter((b) => !b.hidden).map(box);
+      const drawing = box(document.querySelector('#stage > svg'));
+      if (!keys.length || !dots.length) return 'no key or no dots';
+      if (keys.some((k) => k.left < 12 || k.right > 378)) return 'the key leaves the margins';
+      if (dots.some((d) => keys.some((k) => d.top < k.bottom) || d.top < drawing.bottom)) return 'a dot lies on the key';
+      // A tap 20 px off a dot's middle, above or below, is still that dot's.
+      const dot = [...document.querySelectorAll('#dots button')].filter((b) => !b.hidden).at(-1), d = box(dot);
+      const [x, y] = [d.left + d.width / 2, d.top + d.height / 2];
+      if ([y - 20, y + 20].some((at) => document.elementFromPoint(x, at) !== dot)) return 'a dot is small to tap';
+      const small = [...document.querySelectorAll('nav button')].filter((b) => b.checkVisibility() && box(b).height < 44);
+      return small.map((b) => b.textContent).join() || 'ok';
+    })()`), 'ok');
+  }));
