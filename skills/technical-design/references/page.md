@@ -30,7 +30,10 @@ at the stop of the part it is about.
 **These headings are what the text must cover, not the tabs of the page.** On `full`, group the stops into a few tabs, about
 five, each a stretch of the system's story with several stops: how a repair is booked, what the shop keeps, who may change
 what. Name them with `group`; the heading stays as the small line over a title (`eyebrow`). A tab with one stop joins the
-tab it belongs to. Split a long stop only where the picture can show its things one at a time.
+tab it belongs to. Split a long stop only where the picture can show its things one at a time: best is one opened view
+that stays while each stop lights its next item, which reads as movement and not as a new picture. A tab starts on a stop
+where its part is still shut, so a stop told inside an opened view never comes first. A tab's name is not the name of a
+part or a process.
 
 ## 2. Tracing requirements
 
