@@ -533,7 +533,7 @@ may be `{"state": "exists", "title": "..."}`, whose title is shown on hover.
 | `build <design>` | Writes `page.html` |
 | `check <design>` | Checks the design; says how many browser checks were not run |
 | `check --full <design>` | Also runs the browser checks in headless Chrome |
-| `sheet <design>` | Writes `made/sheet.html`, every stop as a small picture, and prints its warnings |
+| `sheet <design>` | Writes `made/sheet.html`, every stop as a small picture, and prints its warnings. A stop of two moves says both; one whose `view` frames what it lights or opens is one move, and a framed part counts as shown |
 
 The browser checks, at 1440x900, 1280x800, 1024x768 and 390x844, with and without reduced motion: `cut` (a name
 cut by the frame), `overlap` (name on name; hidden names count in neither), `sideways` (the page scrolls sideways), `stops` (each stop shows its

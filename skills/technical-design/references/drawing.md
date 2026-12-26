@@ -138,7 +138,8 @@ the plain drawing fails to show the idea, since a later version may change it.
 
 ## 7. Stops and motion
 
-- **One move per stop**: a pan, a zoom, an opening, a closing or a change of what is lit.
+- **One move per stop**: a pan, a zoom, an opening, a closing or a change of what is lit. `sheet` names both where a stop
+  makes two. A stop whose `view` frames what it lights or opens is one move.
 - **As many stops as the changes justify.** There is no cap, but two neighbouring stops that
   show the same picture merge. Two stops about different things never look the same.
 - **A part's stops** usually run: the part closed and named, the part opened, then closed and

@@ -75,9 +75,10 @@ const coveredParts = (stop, drawing) => openedParts({
   open: stop.open.filter((id) => !drawing.views.get(id)?.made || drawing.views.get(id).apart),
 }, drawing);
 
-/** Lit or open, and inside the frame. */
+/** Lit, open, or named in `view` or `keep`, and inside the frame. */
 function shown(stop, id, drawing) {
-  if (!stop.lit.includes(id) && !openedParts(stop, drawing).includes(id)) return false;
+  const listed = [...(stop.view === 'all' ? [] : stop.view), ...(stop.keep ?? []), ...stop.lit];
+  if (!listed.includes(id) && !openedParts(stop, drawing).includes(id)) return false;
   if (stop.view === 'all' && !stop.box) return true;
   const [x, y, w, h] = frameOf(stop, drawing).frame;
   const [px, py, pw, ph] = partBox(stop, id, drawing);
@@ -86,19 +87,34 @@ function shown(stop, id, drawing) {
 
 const within = (a, b) => [...a].every((id) => b.has(id));
 
-/** Zooming in on what opens, or pulling back from what closes, is one move. */
-function twoMoves(before, stop) {
+/** Whether `view` holds what `id` names: a part, a line by both its ends, a view or its item by the view's part. */
+function framed(view, id, drawing) {
+  if (view.has(id)) return true;
+  if (id.includes('>')) return id.split('>').every((end) => view.has(end));
+  const made = drawing.views.get(id) ?? drawing.views.get(itemOf(drawing, id)?.view);
+  return Boolean(made) && (view.has(made.part) || view.has(made.with));
+}
+
+const quoted = (ids) => ids.map((id) => `'${id}'`).join(', ');
+
+/** Why a stop is two moves, or null. Zooming in on what opens, or pulling back from what closes, is one. */
+function twoMoves(before, stop, drawing) {
   const [old, now] = [before, stop].map((s) => (s.view === 'all' ? null : new Set(s.view)));
   const was = new Set(before.open);
   const is = new Set(stop.open);
   const opened = [...is].filter((id) => !was.has(id));
   const closed = [...was].filter((id) => !is.has(id));
-  if (opened.length && closed.length) return true;
+  if (opened.length && closed.length) return `opens ${quoted(opened)} and closes ${quoted(closed)}`;
   const sameView = old === null || now === null ? old === now : old.size === now.size && within(old, now);
-  if (sameView || now === null) return false;
-  if (opened.length) return !within(opened, now);
-  if (closed.length) return !(within(closed, now) || (old !== null && within(old, now)));
-  return false;
+  if (sameView || now === null) return null;
+  const inFrame = (ids) => ids.every((id) => framed(now, id, drawing));
+  // The page frames a made view itself, whatever `view` lists.
+  if (opened.length && !stop.box && opened.every((id) => drawing.views.get(id)?.made)) return null;
+  const subject = [...stop.lit, ...opened];
+  if (subject.length && inFrame(subject)) return null;
+  if (opened.length) return inFrame(opened) ? null : `opens ${quoted(opened)} and the frame moves away from it`;
+  if (!closed.length || inFrame(closed) || (old !== null && within(old, now))) return null;
+  return `closes ${quoted(closed)} and the frame moves away from it`;
 }
 
 const state = (s) => JSON.stringify([
@@ -114,7 +130,8 @@ function marks(stop, before, drawing) {
   found.push(...unknown.map((id) => `unknown part: ${id}`));
   found.push(...stop.names.filter((id) => drawing.parts.has(id) && !shown(stop, id, drawing))
     .map((id) => `not shown: ${id}`));
-  if (before && twoMoves(before, stop)) found.push('two moves');
+  const moves = before && twoMoves(before, stop, drawing);
+  if (moves) found.push(`two moves: ${moves}`);
   return found;
 }
 
