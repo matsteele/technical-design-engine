@@ -184,8 +184,8 @@ Space step through the stops (Shift and Space back), Home and End go to the firs
 A stop taller than the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or
 in Scan.
 
-The text takes 37% of the width, between 340 and 760 px. A reader may drag the divider, or move it with the arrow keys
-when it has focus; the
+The text takes 37% of the width, between 340 and 760 px; in a window from 768 to 1099 px it takes about 41% (45.45% less
+44 px), at least 280 px. A reader may drag the divider, or move it with the arrow keys when it has focus; the
 width is kept in the reader's browser, and a double click sets it back.
 
 A click on a part of the drawing, or Enter on it once Tab has reached it, goes to the nearest point `about` it, one of the stop on show first. A part no point
