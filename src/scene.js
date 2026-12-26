@@ -797,7 +797,7 @@ function drawParts(context, shown, drawing, every) {
 }
 
 /** The made views of the parts on show, each clear of the parts its stops light. */
-export function drawViews(scene, nodes, { shapes, labels, flows }, { asked, faults, flat, projectFor, camera, state, signs, turned }) {
+export function drawViews(scene, nodes, { shapes, labels, flows, model }, { asked, faults, flat, projectFor, camera, state, signs, turned }) {
   const stands = (view) => (view.form === 'gates' ? flows?.has(view.of) : shapes.has(view.of));
   return scene.views.filter(stands).map((view) => {
     const { lit: sets = [], parts = [] } = asked[view.id] ?? {};
@@ -806,6 +806,7 @@ export function drawViews(scene, nodes, { shapes, labels, flows }, { asked, faul
       const avoid = parts.filter((id) => !ends.includes(id) && shapes.has(id)).map((id) => [id, shapes.get(id)]);
       return drawGates(view, flows.get(view.of), {
         sets, avoid, faults, state, camera, marks: scene.marks, shape: ends.flatMap((id) => shapes.get(id)),
+        names: model.names.map((name) => [name.id, name.points]),
       });
     }
     const avoid = parts.filter((id) => id !== view.of && shapes.has(id)).map((id) => [id, shapes.get(id)]);

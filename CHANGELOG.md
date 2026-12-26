@@ -4,6 +4,10 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- Perspective: lifted gates and their names lie on no part's name. They go higher, turn their names to the left or
+  stand back along the line; where none of that is clear, `check` says whose name is covered. On a long stretch gates
+  stand nearer the part the line runs to, and where both ends would make their names too small the frame leaves out
+  the end the line runs from.
 - Perspective: a process's leg stands on every shape. Each part now says where its top is (`data-top` on its group),
   a leg on a cylinder ends on its cap and one on a cloud on its upper edge, and `ground` reads the foot against it.
 - Perspective: a part behind the row, or a way in, is no longer hidden. Where the parts painted after it cover more

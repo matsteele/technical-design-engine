@@ -143,6 +143,10 @@ function clearAround(svg, stop, seen) {
     .filter(g => g.getBoundingClientRect().width).map(g => areaOf(svg, g));
   const crossed = area => sheets.some(sheet => crossing(sheet, area));
   const views = new Set(open.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean))), kept = new Set([...(stop.lit || []), ...litParts(stop)]);
+  for (const view of open.filter(view => view.dataset.with)) {   // an end of gates that the frame leaves out goes
+    const end = svg.querySelector(`g[data-part="${view.dataset.part}"]:not([data-open])`);
+    if ([...end?.querySelectorAll("text") ?? []].some(text => !holds(seen, areaOf(svg, text)))) views.delete(view.dataset.part);
+  }
   const gone = partsAway(svg, kept, new Set(stop.keep || []), views, crossed, seen);
   const names = open.flatMap(view => [...view.querySelectorAll("text")])
     .filter(t => t.getBoundingClientRect().width).map(t => areaOf(svg, t));
@@ -251,11 +255,16 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
   const all = frameRound(views.concat(lit), margin);
   const alone = lit.length > 0 && scale(all) * smallest < least;
   let [x, y, w, h] = alone ? frameRound(views, margin) : all;
+  const far = others.length > 0 && scale([x, y, w, h]) * smallest < least;
+  if (far) {       // gates stand nearer the end their line runs to: the frame leaves out the end it runs from
+    const near = made.map(name => box(`g[id="open-${name}"]`)).concat(others.map(id => box(`g[id="part-${id}"]`)).filter(Boolean));
+    [x, y, w, h] = frameRound(near, margin);
+  }
   if (tall !== Infinity && scale([x, y, w, h]) > mostPx()) {
     const grown = [Math.max(w, wide / mostPx()), Math.max(h, tall / mostPx())];
     [x, y, w, h] = [x - (grown[0] - w) / 2, y - (grown[1] - h) / 2, ...grown];
   }
-  return {frame: [x, y, w, h], alone};
+  return {frame: [x, y, w, h], alone: alone || far};
 }
 
 /* The frame of a stop, {frame, alone}: on a phone what its `narrow` lists, else its own box, or its made views (`madeFrame`), or the parts in view and
