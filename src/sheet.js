@@ -10,6 +10,7 @@ import { escapeHtml, tokenize } from './inline.js';
 import { restOf, restWords } from './opened.js';
 import { itemOf } from './refs.js';
 import { report, stopsOnErrors, writeInside } from './page.js';
+import { lightOnly } from './scheme.js';
 import { elements, parse, serialize } from './svg.js';
 import { renderText } from './text.js';
 
@@ -248,7 +249,8 @@ export function makeSheet(stops, read) {
       + found.map((mark) => `<p class="mark">${escapeHtml(mark)}</p>`).join('')
       + `<h3>Named</h3><ul>${items(stop.names)}</ul><h3>Lit or open</h3><ul>${items(lit)}</ul></article>`;
   });
-  return { text: `${lines.join('\n')}\n`, html: shell(cells, drawing.turned ? `${LIT}\n${restWords()}` : LIT) };
+  const styles = drawing.turned ? `${LIT}\n${restWords()}` : LIT;
+  return { text: `${lines.join('\n')}\n`, html: lightOnly(shell(cells, styles)) };
 }
 
 export function runSheet(folder) {
