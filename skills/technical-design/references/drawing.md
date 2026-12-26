@@ -122,6 +122,9 @@ In `scene.json`, beside `parts`:
 - The README and `sample/` have the rest: returns, forks, sheets inside an item, every mark, the
   limits.
 
+Start with `layers`, `steps` and plain boxes. The README lists the words on trial (`links` among them): use one only where
+the plain drawing fails to show the idea, since a later version may change it.
+
 ## 7. Stops and motion
 
 - **One move per stop**: a pan, a zoom, an opening, a closing or a change of what is lit.

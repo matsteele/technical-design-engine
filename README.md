@@ -386,6 +386,11 @@ inside them) and is told by its keys:
 | `{"around": [...], "name"}` | a wire case round neighbouring sheets; `"thick": 12` draws them as blocks with `mark` on top and sides, `"case": 30` is a see-through case with a band, `"row": {"name", "count"}` a row of dots, the last filled |
 | `{"from", "enlarge": [u, v], "by": 2.8, "mark"}` | a spot of the face lifted over it, larger |
 
+**Words on trial.** Only one real design has needed these so far, so they may change or go in a later version without a
+change of `format`; the changelog will say so: all of `links`, a board's `out` and `gap`, the shapes `judge`, `connector` and
+`casing`, a part's `motion` and `file`, a flow's `quiet`. Reach for `layers`, `steps` and the plain words first. A new
+word enters the engine when two different designs need it; until then a design draws its own mark.
+
 **Boards** (`"form": "boards"`, on a part, under the perspective): upright slabs on a thin shelf over the part, side
 by side, each as wide as its name and mark need, its name on its own face. Four at most, 620 units wide. An item takes
 `id`, `name`, `state`, `mark` (stretched over the face under the name) and two more. `out`, from 0.1 to 0.7, is the
