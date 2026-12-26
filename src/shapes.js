@@ -2,7 +2,7 @@
 // and hiding. A shape writes the same elements at both strengths, so that one view can become the other: nothing
 // here asks the camera which faces show.
 import { TURNED, escape, frontFace, topFace } from './kit.js';
-import { TURNED_FILLS } from './look.js';
+import { BESIDE_LIT, MARK, TURNED_FILLS } from './look.js';
 
 /** The height a shape needs, where the plain box of its row would be too low. */
 export const SHAPE_HIGH = { store: 100, casing: 100, files: 60, tray: 52, cylinder: 56, cloud: 60 };
@@ -277,7 +277,12 @@ const toned = (part, kind) => ['top', 'front', 'side'].map((face) => `.drawing.p
   + `{stroke:var(--${kind}-${face},${TURNED_FILLS[`--${kind}-${face}`][0]});stroke-width:.8;stroke-dasharray:none}`);
 const WALLS = [...toned('[data-place]', 'context'),
   ...['[data-place=built]', '[data-place=own]'].flatMap((part) => toned(part, 'rest')),
-  ...['[data-place=built].lit', '[data-place=own].lit'].flatMap((part) => toned(part, 'subject'))].join('\n');
+  ...['[data-place=built].lit', '[data-place=own].lit'].flatMap((part) => toned(part, 'subject')),
+  ...BESIDE_LIT.flatMap((part) => [
+    ...[['top', '--rest-top'], ['front', '--rest-top'], ['side', '--rest-side']].map(([face, name]) => (
+      `.drawing.perspective ${part} .round polygon.wall.${face}{stroke:var(${name},${TURNED_FILLS[name][0]})}`)),
+    `.drawing.perspective ${part} .round polygon.rim,.drawing.perspective ${part} .round polygon.cap{stroke:${MARK}}`,
+  ])].join('\n');
 
 export const SHAPE_STYLE = `.drawing.perspective [data-place] .round polygon{stroke:var(--ink,#23272b);stroke-width:.9}
 .drawing.perspective [data-place] .round polygon.rim{stroke-width:2.2}

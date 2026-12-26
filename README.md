@@ -347,6 +347,8 @@ cloud's upper edge.
 Gates opened over a flow, and their names, lie on no part's name: they go higher, put their names on the left or stand
 back along the line, and `check` fails where nothing is clear. On a long line they stand nearer the part it runs to.
 
+A person, way in or outside system that a stop lights takes the subject's colour on every face and figure.
+
 A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
 under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build
 stops and names the word and the item.

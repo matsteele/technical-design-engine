@@ -66,6 +66,7 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
 - A process may use a part of any shape: its leg ends on the top, the rim or the cap, and on a cloud's upper edge.
 - Gates opened on a flow keep off every part's name. A `views` fault that says one would be covered means there is no
   room: give the two ends more distance.
+- A lit person, way in or outside system takes the subject's colour, as a lit part of the design does.
 - A tablet (`hands_on` with a `mark`) lights with its line, or by the `id` you give it there.
 - A flow's `tie`, `both` and `quiet`, a list in `to`, a `mark` in `hands_on`, a `name` in `uses` and `front_of` are
   drawn only under the perspective, in a scene with a `place: entry` or `place: bench` part or a `layout.level`.

@@ -11,6 +11,7 @@ const INK = 'var(--ink,#23272b)';
 const PAPER = 'var(--paper,#fff)';
 const ACCENT = 'var(--lit,#c25a00)';
 const QUIET = 'var(--quiet,#666d74)';
+export const MARK = `var(--mark,${SHEET_FILLS['--mark'][0]})`;
 
 /** The faces and figure of a part of one kind, also where the part's body can lift. */
 const ownOf = (P) => (part, shapes = ['polygon', '.figure']) => shapes
@@ -19,6 +20,8 @@ const facesOf = (P) => (part, names) => names.map((name) => `${P} ${part} .${nam
 const each = (places, make) => places.map(make).join(',');
 
 const WORK = ['[data-place=built]', '[data-place=own]'];
+/** People, ways in and outside systems: lit, they take the subject's colour on every face. */
+export const BESIDE_LIT = ['front', 'entry', 'behind'].map((place) => `[data-place=${place}].lit`);
 const SUBJECT = [...WORK, '[data-place=process]'];
 
 // A lift: the body moves by a class on its part; the footprint and ties are there only then.
@@ -97,7 +100,12 @@ function turnedParts(P) {
     `${own('.lit')}{stroke:${INK};stroke-width:${WEIGHTS.subject}}`,
     // What is not part of the design stands back, shut or lit: a paler outline and name, and no tint on its top.
     `${own('[data-place=behind]')}{stroke:${QUIET}} ${P} [data-place=behind] .name text{fill:${QUIET}}`,
-    `${P} [data-place=behind].lit .top{fill:${turned('--context-top')}} ${P} [data-place=behind].lit .name text{fill:${INK}}`,
+    ...BESIDE_LIT.flatMap((part) => [
+      `${faces(part, ['top', 'front'])}{fill:${turned('--rest-top')}}`,
+      `${faces(part, ['side'])},${P} ${part} .figure{fill:${turned('--rest-side')}}`,
+      `${own(part)}{stroke:${MARK}}`,
+      `${P} ${part} .name text{fill:${INK}}`,
+    ]),
     `${P} .floor{fill:${turned('--floor')};stroke:${INK};stroke-width:.8}`,
     `${P} .edge{fill:${turned('--floor-edge')};stroke:${turned('--floor-edge')};stroke-width:.6}`,
     `${P} .ground polygon{stroke:${QUIET};stroke-width:1}`,
