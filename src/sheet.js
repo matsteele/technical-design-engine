@@ -63,7 +63,7 @@ const boxesOf = (stop, drawing, { parts, views, facts, levels } = drawing) => ({
 });
 
 /** The frame of a stop, as the page frames its still on a desktop window. */
-function frameOf(stop, drawing) {
+export function frameOf(stop, drawing) {
   const view = stop.view === 'all' ? 'all' : stop.view.length ? stop.view : undefined;
   return stopFrame(boxesOf(stop, drawing), { ...stop, view }, drawing.stops, drawing.whole, STILL_ROOM, false);
 }

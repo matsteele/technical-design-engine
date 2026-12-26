@@ -11,11 +11,14 @@ import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { houseGuards } from './house.js';
 import { keptFaults, requiredFaults } from './kept.js';
 import { firstSentence, tokenize } from './inline.js';
+import { width } from './lines.js';
 import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
+import { frameOf } from './sheet.js';
 import { patternFailures, strictly } from './strict.js';
+import { elements, parse } from './svg.js';
 import { renderText } from './text.js';
 import { viewFaults } from './viewcheck.js';
 
@@ -177,8 +180,40 @@ function hiddenByView(stop, drawing) {
     + `${hidden.length > 1 ? 'them' : 'it'} to \`keep\``];
 }
 
+const WORD_SIZE = 13;
+const WORD_HIGH = 10;                                           // its letters
+
+/** The lines of the drawing that carry a word: {from, to, word, box}, one for each end of a fork. */
+function wordedLines(svg) {
+  return [...elements(parse(svg))].filter((node) => node.name === 'g' && node.attrs.has('data-to')).flatMap((node) => {
+    const text = [...elements(node)].find((child) => child.name === 'text');
+    const word = text?.children.filter((child) => typeof child === 'string').join('').trim();
+    if (!word) return [];
+    const [x, y, half] = [Number(text.attrs.get('x')), Number(text.attrs.get('y')), width(word, WORD_SIZE, false) / 2];
+    const box = [x - half, y - WORD_HIGH / 2, x + half, y + WORD_HIGH / 2];
+    const from = node.attrs.get('data-from');
+    return node.attrs.get('data-to').split(' ').map((to) => ({ from, to, word, box }));
+  });
+}
+
+/** At a stop framed by `view`, the words of lit lines, and of lines with one end in it, that run over the frame. */
+function cutWords(stop, drawing, lines) {
+  if (stop.view === 'all' || !stop.view.length || stop.box || stop.open.some((id) => drawing.views.get(id)?.made)) return [];
+  const view = new Set(stop.view);
+  const [x, y, w, h] = frameOf(stop, drawing).frame;
+  return lines.flatMap(({ from, to, word, box: [left, top, right, bottom] }) => {
+    if (!drawing.parts.has(from) || !drawing.parts.has(to)) return [];
+    const out = [from, to].filter((id) => !view.has(id));
+    const whole = left >= x && right <= x + w && top >= y && bottom <= y + h;
+    if (whole || !out.length || (out.length === 2 && !stop.lit.includes(`${from}>${to}`))) return [];
+    return [`'${stop.id}': the word '${word}' of ${from}>${to} may be cut: add ${quoted(out)} to \`view\``];
+  });
+}
+
 function checkPictures({ design, refs }) {
   const subjects = subjectsOf(design);
+  const lines = wordedLines(design.drawing.svg);
+  const framing = { ...design.drawing, whole: parse(design.drawing.svg).attrs.get('viewBox').split(/[\s,]+/).map(Number), stops: refs.stops };
   const warnings = refs.stops.flatMap((stop, i) => {
     const found = [];
     if (i && samePicture(stop, refs.stops[i - 1])) {
@@ -188,7 +223,7 @@ function checkPictures({ design, refs }) {
     const hidden = stop.names.filter((part) => subjects.get(stop.id)?.has(part) && !shown.has(part)
       && !stop.open.includes(itemOf(design.drawing, part)?.view));
     if (hidden.length) found.push(`'${stop.id}' names ${hidden.join(', ')}, neither lit nor open`);
-    return [...found, ...hiddenByView(stop, design.drawing)];
+    return [...found, ...hiddenByView(stop, design.drawing), ...cutWords(stop, framing, lines)];
   });
   return result(refs.stops.length, 'stops', [], warnings);
 }
