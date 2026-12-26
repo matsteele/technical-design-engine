@@ -76,7 +76,7 @@ function fault(ran, { passes_on: passes = 0 }, limit) {
   return ran.status === passes ? null : `exit ${ran.status}, where ${passes} passes`;
 }
 
-/** Run each guard from the repository's folder, printing its command first. Returns one result for each. */
+/** Run each guard from the folder of its house.md, or `root`, printing its command first. Returns one result for each. */
 export function runGuards({ folder, root, guards, limit = LIMIT, print }) {
   const given = { '{page}': [join(folder, 'page.html')], '{text}': [join(folder, TEXT)], '{design}': [folder] };
   // Every line is read before any runs, so that a wrong one stops the run before it starts.
@@ -86,12 +86,15 @@ export function runGuards({ folder, root, guards, limit = LIMIT, print }) {
     const [program, ...args] = command;
     print(`guard ${guard.name}: ${command.map(shown).join(' ')}`);
     const ran = spawnSync(program, args, {
-      cwd: root, encoding: 'utf8', timeout: limit, killSignal: 'SIGKILL', maxBuffer: 16 * 1024 * 1024,
+      cwd: guard.root ?? root, encoding: 'utf8', timeout: limit, killSignal: 'SIGKILL', maxBuffer: 16 * 1024 * 1024,
     });
     const why = fault(ran, guard, limit);
     print(`${(why ? 'fail' : 'pass').padEnd(8)}guard ${guard.name}${why ? `: ${why}` : ''}`);
     if (why) for (const line of tail(ran)) print(`          ${line}`);
-    return { name: guard.name, protects: guard.protects, command, exit: ran.status ?? null, status: why ? 'fail' : 'pass' };
+    return {
+      name: guard.name, ...(guard.house && { house: guard.house }), protects: guard.protects, command,
+      exit: ran.status ?? null, status: why ? 'fail' : 'pass',
+    };
   });
 }
 
@@ -109,13 +112,13 @@ const unchanged = (folder, name, content) => {
 
 /** The guards on the page just checked, `html`; made/publish.json where all pass. Returns whether it was written. */
 export function publish(folder, html, print) {
-  const { root, guards, house } = houseGuards(folder);
+  const { guards, house } = houseGuards(folder);
   if (house) print(`house.md: ${house}`);
   if (!guards) print(`warning: no guards: ${house ?? '.designs/house.md'} has no guards block, so nothing of this repository's own ran`);
   const wantsText = guards?.some((guard) => words(guard.run, guard.name).includes('{text}'));
   const text = wantsText ? readableText(html) : null;
   if (wantsText) writeInside(folder, TEXT, text);
-  const results = guards ? runGuards({ folder, root, guards, print }) : [];
+  const results = guards ? runGuards({ folder, guards, print }) : [];
   const changed = [['page.html', html], ...(wantsText ? [[TEXT, text]] : [])]
     .filter(([name, content]) => !unchanged(folder, name, content)).map(([name]) => name);
   for (const name of changed) print(`fail    ${name} changed since it was checked`);

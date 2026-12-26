@@ -65,8 +65,11 @@ option), each with fields of that kind; `question` in the list of a question mea
 
 **Guards: the repository's own commands.** `house.md`, the file of the house's rules, names them in a block named
 `guards`, a list in JSON. It is looked for beside the design, then in each `.designs/` further up to the repository's
-root (the folder with `.git`): the nearest file wins, `check` says which, and its guards run from the folder that holds
-that `.designs/`. Outside a repository only the `.designs/` that holds the design is looked in.
+root (the folder with `.git`), and always in the `.designs/` that holds the design. Each block comes from the nearest
+file that has it. Guards are the exception, they add up: a nearer file adds guards and never takes one away, and one
+name in two files runs both. `check` and the certificate name every file that gave a guard, and each file's guards run
+from the folder that holds its `.designs/`. Outside a repository only the `.designs/` that holds the design is read: a `house.md` in
+a loose folder is not, so a design someone sends brings no commands of its own.
 
     ```guards
     [{"name": "figures", "run": "python3 tools/scan.py {page} {sources}", "protects": "no customer figure on a page"}]
@@ -117,7 +120,8 @@ name that runs past its part in this font and would not in Helvetica. Shorten th
 
 A picture may also `lift` one part (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
 stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. What stands on a base as a
-storey stays where a line that stays ends on that base. A file may carry `"group": "..."`, a heading over its sections and any
+storey stays where a line that stays ends on that base. `view` is not used at such a stop, and `check` says so. Such a stop with nothing lit, lifted or kept is empty, and
+`check` fails it. A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
 
 A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
@@ -171,16 +175,18 @@ line.
 
 **Finding the way.** `group` in a text file names the stops it holds. With two or more names they are the tabs, and a
 click goes to a group's first stop. Where no file of the design has a `group`, each run of neighbouring sections with
-the same `eyebrow` is a group instead (of `"A · b"`, the part before the dot): it makes the tabs and restarts the numbers,
-and adds no heading to the text. A row of tabs too long for the window scrolls sideways inside the bar: the page
+the same `eyebrow` is a group instead (of `"A · b"`, the part before the first such dot outside a link or code): it makes the tabs and restarts the numbers,
+and adds no heading to the text. Eyebrows make groups only where no name comes back after another and at least one
+run holds two stops; else they are labels, with no tabs and the numbers straight through. A `group` always wins. To
+have no tabs whatever the eyebrows say, give the first text file one `group`, which holds all the stops. A row of tabs too long for the window scrolls sideways inside the bar: the page
 itself never does, and a path or address too long for a line breaks. With fewer than two groups there are no tabs. In Scroll a
 click on a dot goes to its stop, and its number and title show on hover and focus. The arrows, Page Up and Down and
 Space step through the stops (Shift and Space back), Home and End go to the first and last, left and right change group.
 A stop taller than the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or
 in Scan.
 
-The text takes 37% of the width, between 340 and 760 px. A reader may drag the divider, or move it with the arrow keys
-when it has focus; the
+The text takes 37% of the width, between 340 and 760 px; in a window from 768 to 1099 px it takes about 41% (45.45% less
+44 px), at least 280 px. A reader may drag the divider, or move it with the arrow keys when it has focus; the
 width is kept in the reader's browser, and a double click sets it back.
 
 A click on a part of the drawing, or Enter on it once Tab has reached it, goes to the nearest point `about` it, one of the stop on show first. A part no point
@@ -383,7 +389,7 @@ warning that says how far. A part no depth within 240 units clears fails `check`
 and what stands on a base are left out of this.
 
 The name of a cloud or a cylinder stays inside its outline: it moves on the face, takes a smaller size or, where it has
-a space, two lines.
+a space, two lines. Where no place inside is found, `build` warns with the part's name: shorten it.
 
 A process may stand a leg on a part of any shape: it ends on the top or the rim, on a cylinder's cap and on a
 cloud's upper edge.
@@ -623,7 +629,7 @@ Run one browser check at a time on a machine: each opens eight windows of headle
 up the memory and take the machine down.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `pictures` (two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`; at a stop that opens a view, the parts its phrases name that the view may hide; at a stop framed by `view`, the word of a lit line, or of a line with one end in `view`, that runs over the frame), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
+`views` (the limits above), `pictures` (it fails a stop whose `keep` leaves nothing to show; it warns of two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`; at a stop that opens a view, the parts its phrases name that the view may hide; at a stop framed by `view`, the word of a lit line, or of a line with one end in `view`, that runs over the frame; a word wholly outside the frame is named only for a lit line), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
 of the main row), `words` (the em-dash, the banned words and `ban`, read across each whole string, so a link or a part
 phrase hides none; code is left alone; sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).

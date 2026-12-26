@@ -120,7 +120,8 @@ test('pictures warns of a part only where an opener or a lead sentence names it 
   };
   const bare = checked(text(shown({ lit: [] }))).stdout;
   assert.match(bare, /'data' names export-job, files, neither lit nor open/);
-  assert.doesNotMatch(checked(text(shown({ view: ['export-job'], keep: ['files'] }))).stdout, /'data' names/);
+  assert.doesNotMatch(checked(text(shown({ view: ['export-job', 'files'] }))).stdout, /'data' names/);
+  assert.doesNotMatch(checked(text(shown({ keep: ['export-job', 'files'] }))).stdout, /'data' names/);
 });
 
 test('pictures says in one line a stop which named parts an opened view may hide', () => {
@@ -135,10 +136,10 @@ test('pictures says in one line a stop which named parts an opened view may hide
 
 test('pictures names the word of a line that a stop framed closer may cut', () => {
   const line = '<g data-from="export-job" data-to="files"><line x1="400" y1="200" x2="1200" y2="200"/>'
-    + '<text x="800" y="180">writes</text></g>';
-  const said = (picture) => {
+    + '<text x="AT" y="180">writes</text></g>';
+  const said = (picture, at = 730) => {
     const other = '<g id="part-other" data-box="100 400 50 50"></g>';
-    const folder = drawnDesign(wideDrawing().replace('</svg>', () => `${line}${other}</svg>`));
+    const folder = drawnDesign(wideDrawing().replace('</svg>', () => `${line.replace('AT', at)}${other}</svg>`));
     edit(folder, 'text.json', (data) => { data.sections[0].picture = picture; });
     run(['build', folder]);
     return run(['check', folder]).stdout;
@@ -148,4 +149,7 @@ test('pictures names the word of a line that a stop framed closer may cut', () =
   assert.doesNotMatch(said({ view: ['export-job', 'files'] }), /may be cut/);
   assert.doesNotMatch(said({ lit: ['export-job>files'] }), /may be cut/);
   assert.match(said({ view: ['other'], lit: ['export-job>files'] }), /add 'export-job', 'files' to `view`/);
+  // Wholly off the frame: said of a lit line only, which the case above with both ends out is.
+  assert.doesNotMatch(said({ view: ['export-job'], lit: ['export-job'] }, 800), /may be cut/);
+  assert.match(said({ view: ['export-job'], lit: ['export-job>files'] }, 800), cut);
 });

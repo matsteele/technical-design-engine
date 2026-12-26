@@ -61,7 +61,9 @@ in plain software words (`#data`; an address that cannot be decoded counts as no
 second, smaller copy of the drawing.
 
 A long page is grouped: each text file takes a `group`, a few words, or with none anywhere the sections' `eyebrow`s
-group them ("Area · detail" groups by "Area"). With two or more, the bar
+group them ("Area · detail" groups by "Area"), but only where no name comes back after another and one run at least
+holds two stops: else they are labels, with no tabs. For no tabs whatever the eyebrows, give the first text file one
+`group`. With two or more, the bar
 names them as tabs. Over each title the page writes the stop's number in its group, the group and the
 `eyebrow`; do not number titles yourself. In Scroll the drawing is left of the text, and the reader also steps through stops by dots and keys. The reader may widen
 the text by dragging the divider. A click on a part goes to the nearest point `about` it, so
@@ -187,7 +189,8 @@ gets its own explorable estimate early.
   design's own, 400 KB in all).
 - **`must_keep`** in `design.json` names sections and questions that must go on existing unless `moved` names them,
   and **`require`** the fields that may not be empty, with exceptions and their reasons. The engine's README shows both.
-- **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). `check --publish` runs
+- **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). A nearer `house.md` adds
+  guards and takes none away. `check --publish` runs
   them on the checked page and writes `made/publish.json`. The engine's README gives the block.
 - **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,
   each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,
@@ -197,7 +200,7 @@ gets its own explorable estimate early.
   `about` also take an item of an opened view, `view.item`. `lit` and `view` take a line's name, `from>to`;
   `"keep": [parts]` keeps parts, pale, beside an opened view (`check` names the parts a stop's phrases need kept, and
   the lines' words a closer `view` may cut); on a stop that opens nothing, `keep` (an empty list too) shows only what
-  the stop lights, lifts and keeps, framed round it; `"narrow": [parts and views]` is what a phone's
+  the stop lights, lifts and keeps, framed round it, and `view` is not used (`check` fails a stop left empty); `"narrow": [parts and views]` is what a phone's
   frame holds, in place of `box` too.
 - **`body`** lists items in page order:
 

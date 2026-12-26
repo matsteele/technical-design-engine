@@ -30,15 +30,33 @@ test('with no group anywhere, neighbouring eyebrows are the tabs and the numbers
   assert.doesNotMatch(read(folder, 'page.html'), /<p class="group">/);
 });
 
-test('eleven tabs stay on one line and scroll inside the bar, with the current one in sight', { skip },
+test('eyebrows that come back, or that no two neighbours share, are labels: no tabs, numbers straight through', () => {
+  const kinds = ['Why', 'Data', 'Data', 'Compute', 'Decision', 'Compute', 'Decision', 'Results', 'Money'];
+  for (const folder of [shop((i) => kinds[i]), shop((i) => `Area ${i} · a label`)]) {
+    const found = lines(folder);
+    assert.deepEqual(found.map((line) => line.slice(0, 9)), found.map((_, i) => `<b>0${i + 1}</b>`));
+    assert.doesNotMatch(read(folder, 'page.html'), /<section [^>]*data-group/);
+  }
+  assert.equal(lines(shop((i) => kinds[i]))[3], '<b>04</b> · Compute');
+});
+
+test('an eyebrow is not split inside a link, whose words and address are still checked', () => {
+  const folder = shop((i) => (i < 2 ? '[Data · x](#money) · one' : 'Money'));
+  assert.deepEqual(lines(folder).slice(0, 3),
+    ['<b>01</b> · Data · x · one', '<b>02</b> · Data · x · one', '<b>01</b> · Money']);
+  edit(folder, 'text.json', (text) => { text.sections[0].eyebrow = '[Data · x](#nowhere) · one'; });
+  assert.match(run(['check', folder]).stdout, /fail +links[\s\S]*nowhere/);
+});
+
+test('many tabs stay on one line and scroll inside the bar, with the current one in sight', { skip },
   () => withChrome(async (newPage) => {
-    const folder = shop((i) => NAMES[Math.min(i, 10)]);
+    const folder = shop((i) => NAMES[Math.max(0, i - 1)]);
     for (const [width, hash] of [[1440, ''], [1440, '#scroll/money'], [390, '#money']]) {
       const page = await newPage({ width, height: 844, reducedMotion: true });
       await page.goto(join(folder, 'page.html'), hash);
       await rested(page);
       const count = await page.evaluate(`document.querySelectorAll('#text section').length`);
-      assert.equal((await page.evaluate(tabs)).length, Math.min(count, 11));
+      assert.equal((await page.evaluate(tabs)).length, count - 1);
       assert.equal(await page.evaluate(`new Set([...document.querySelectorAll('#groups button')].map((b) => b.offsetTop)).size`), 1);
       assert.equal(await page.evaluate('document.documentElement.scrollWidth'), width);
       await page.evaluate(`[...document.querySelectorAll('#text section')].at(-1).scrollIntoView({behavior: 'instant'})`);
@@ -94,7 +112,7 @@ test('on a phone the key and the dots each have their own room, and every contro
 
 test('a row of tabs fades only the edges that have more behind them, and holds the current tab whole', { skip },
   () => withChrome(async (newPage) => {
-    const folder = shop((i) => NAMES[Math.min(i, 10)]);
+    const folder = shop((i) => NAMES[Math.max(0, i - 1)]);
     const page = await newPage({ width: 390, height: 844, reducedMotion: true });
     await page.goto(join(folder, 'page.html'), '#money');
     await rested(page);

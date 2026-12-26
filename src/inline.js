@@ -49,6 +49,12 @@ export function inlineErrors(source, { requirements = false } = {}) {
   return errors;
 }
 
+/** A string cut at the first `mark` that stands in no marked-up form, such as code or a link: one piece or two. */
+export function cutOutside(source, mark) {
+  const at = source.replace(FORMS, (form) => '_'.repeat(form.length)).indexOf(mark);
+  return at < 0 ? [source] : [source.slice(0, at), source.slice(at + mark.length)];
+}
+
 /** Split tokens after the first full stop that a space follows. */
 export function firstSentence(tokens) {
   for (const [i, token] of tokens.entries()) {
