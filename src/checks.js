@@ -10,6 +10,7 @@ import { publish as certify, withdraw } from './guards.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { houseGuards } from './house.js';
 import { keptFaults, requiredFaults } from './kept.js';
+import { firstSentence, tokenize } from './inline.js';
 import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
@@ -131,14 +132,45 @@ function checkLift({ design, refs }) {
   return result(lifts, 'lifts', liftFaults(design, refs), liftWarnings(design, refs));
 }
 
+/** The strings a section says it is about: its opener, and the bold lead of each point, step and question. */
+function headlines(section) {
+  const points = section.body.flatMap((item) => (item.steps ?? [item]).filter((entry) => entry.text || entry.question));
+  return [
+    tokenize(section.opener ?? ''),
+    ...points.map(({ text, lead, question }) => {
+      if (question !== undefined) return tokenize(question);
+      return lead === undefined ? firstSentence(tokenize(text))[0] : tokenize(lead);
+    }),
+  ];
+}
+
+/** By section id, the parts its headlines name, directly or through a requirement. */
+function subjectsOf({ files, requirements }) {
+  const named = ({ type, target }) => {
+    if (type === 'part') return [target];
+    if (type !== 'requirement') return [];
+    return target.split('+').map((id) => requirements?.get(id.trim())?.part);
+  };
+  return new Map(files.flatMap(({ data }) => data.sections)
+    .map((section) => [section.id, new Set(headlines(section).flat().flatMap(named))]));
+}
+
+/** What a stop shows: what it lights, lists in `view` or `keep`, and the parts of the views it opens. */
+const shownAt = (stop, drawing) => new Set([
+  ...stop.lit, ...(stop.view === 'all' ? [] : stop.view), ...(stop.keep ?? []),
+  ...stop.open.map((view) => drawing.views.get(view)?.part),
+]);
+
 function checkPictures({ design, refs }) {
+  const subjects = subjectsOf(design);
   const warnings = refs.stops.flatMap((stop, i) => {
     const found = [];
     if (i && samePicture(stop, refs.stops[i - 1])) {
       found.push(`'${stop.id}' has the same picture as '${refs.stops[i - 1].id}'`);
     }
-    const shown = new Set([...stop.lit, ...stop.open.map((view) => design.drawing.views.get(view)?.part)]);
-    const hidden = stop.names.filter((part) => !shown.has(part) && !stop.open.includes(itemOf(design.drawing, part)?.view));
+    const shown = shownAt(stop, design.drawing);
+    const hidden = stop.names.filter((part) => subjects.get(stop.id)?.has(part) && !shown.has(part)
+      && !stop.open.includes(itemOf(design.drawing, part)?.view));
     if (hidden.length) found.push(`'${stop.id}' names ${hidden.join(', ')}, neither lit nor open`);
     return found;
   });

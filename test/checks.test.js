@@ -109,3 +109,16 @@ test('words does not read across code', () => {
   });
   assert.equal(result.status.words, 'pass');
 });
+
+test('pictures warns of a part only where an opener or a lead sentence names it and the picture leaves it out', () => {
+  const shown = (picture) => (data) => {
+    data.sections[1].picture = picture;
+    data.sections[1].body = [
+      { text: 'The ((export job|export-job)) writes. It reads the ((job worker|worker)) too.' },
+      { steps: [{ text: 'A step.', lead: 'The ((file store|files)) keeps it.' }] },
+    ];
+  };
+  const bare = checked(text(shown({ lit: [] }))).stdout;
+  assert.match(bare, /'data' names export-job, files, neither lit nor open/);
+  assert.doesNotMatch(checked(text(shown({ view: ['export-job'], keep: ['files'] }))).stdout, /'data' names/);
+});
