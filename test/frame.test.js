@@ -167,3 +167,16 @@ test('a numbered line inside a point shows its number where the dash would be', 
     await page.close();
   }
 }));
+
+test('a list under a paragraph inside a point stands one level further in', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    sections[0].body[0].detail = ['It has two needs:', { list: ['A stand.', 'A light.'] }];
+  });
+  assert.equal(run(['build', folder]).status, 0);
+  const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.goto(join(folder, 'page.html'));
+  await rested(page);
+  const further = await page.evaluate(`document.querySelector('#overview ul.under li').getBoundingClientRect().left
+    - document.querySelector('#overview ul.points li > p').getBoundingClientRect().left`);
+  assert.ok(further >= 16, `${further} px further in than the paragraph`);
+}));

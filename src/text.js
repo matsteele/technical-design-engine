@@ -284,7 +284,10 @@ function pointItem(context, point, numbered = '') {
   const lead = sourced(renderTokens(head, context), point.source);
   const gap = point.lead === undefined ? '' : ' ';
   const rest = renderTokens(tail, context);   // rendered in page order, so a first use is the first one read
-  const detail = (point.detail ?? []).map((block) => renderBlock(context, block)).join('');
+  const detail = (point.detail ?? []).map((block, i, all) => {
+    const html = renderBlock(context, block);    // a list under a paragraph is one level further in
+    return block.list && typeof all[i - 1] === 'string' ? html.replace('<ul>', '<ul class="under">') : html;
+  }).join('');
   const subs = renderSubs(context, point.sub);
   const sum = stateSum(context, context.refs.states.slice(stated).map((phrase) => phrase.key));   // not a drawer's
   return `<li${attributes}>${sum}<strong>${lead}</strong>${gap}${rest}${detail}${subs}${renderMore(context, point.more)}</li>`;
