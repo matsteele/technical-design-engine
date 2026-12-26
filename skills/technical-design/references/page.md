@@ -41,6 +41,10 @@ at the stop of the part it is about.
 
 ## 3. Two readings, one text
 
+A page opens light, whatever the computer is set to, and a button in the bar turns it dark for the reader who wants it.
+The browser remembers that; print is light. Nothing is set in a design: the dark block of `theme.css`, and of a drawing
+made by hand, `@media (prefers-color-scheme:dark)`, is what the button shows.
+
 A young page opens in Scan. Scroll is read on a phone too, the drawing above the text. Under it stand the key and then
 the dots, and every control takes a finger. Tabs that do not fit
 scroll sideways, and the edge with more behind it fades. `#scan/stop` or

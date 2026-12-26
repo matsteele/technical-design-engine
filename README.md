@@ -161,8 +161,9 @@ Inside any string: `` `code` ``, `[text](#section)` or `https://` link, `((phras
 part), `[[phrase|KEY]]` (a tracker state), `{{phrase|R1}}` or `{{phrase|R1+N2}}` (requirements).
 
 **The page.** Every design has the same frame. A bar holds the groups as tabs, the current one tinted, with the filters
-as small pills under them, and at its right the page's title (under 1100 px it is left out) and the Scroll or Scan
-switch. In Scroll the drawing stands at the left and the text at the right, a line with the divider between them. Over
+as small pills under them, and at its right the page's title (under 1100 px it is left out), the Scroll or Scan
+switch and a button for dark (on a phone it ends the filters' row). The page opens light, whatever the computer is set
+to; the reader may switch it to dark, and the browser remembers. In Scroll the drawing stands at the left and the text at the right, a line with the divider between them. Over
 each title stands a number line: the stop's number in its group, then the group and the `eyebrow`. The stops before and
 after the one being read are faded. Each stop of the current group has a dot on the line, the one being read filled, and
 a tick beside one that holds an open question. Scan and the page without scripts have the same bar, title and number
@@ -556,7 +557,7 @@ there is one to show, and never the state in words.
     {"CSV": "comma-separated values"}
 
 **`theme.css`**: colours. Exactly `:root{...}` and `@media (prefers-color-scheme:dark){:root{...}}`, the same
-custom properties in both.
+custom properties in both. The page opens light: the dark block is what the reader's switch shows.
 A colour you leave out keeps the look's, light and dark. `check` warns where one you set no longer reads with one you
 left out, such as a light `--floor` under the dark boxes.
 

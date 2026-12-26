@@ -9,6 +9,9 @@ Build again: every page has the new frame. Nothing to change in a design.
 - The page round the drawing is one frame for every design: the drawing left and the text right with the divider and the
   stops' dots between them; a bar with the groups as tabs, the filters, the title and a Scroll or Scan switch; a number
   line over each title; the stops not being read faded.
+- A page opens light, whatever the computer is set to. A button beside the Scroll or Scan switch (on a phone, at the
+  end of the filters' row) turns it dark, and the browser remembers. The dark block of a `theme.css` is what that button
+  shows; printing and `made/sheet.html` are light. Nothing to change in a design.
 - Points, marks, questions and linked phrases look like one another in every design: dots and dashes, a ringed `?`, a
   berry ring for subject matter, the state sign after a phrase, a diamond before a requirement.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
