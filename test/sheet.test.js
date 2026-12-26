@@ -22,3 +22,35 @@ test('sheet writes made/sheet.html with a picture for each pictured section', ()
   assert.match(result.stdout, /^1\. Overview \[overview\]/);
   assert.equal(read(folder, 'made/sheet.html').match(/<svg /g).length, 4);
 });
+
+const FRAMED = () => readDrawing('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400">'
+  + ['shop:0', 'till:200', 'books:800'].map((part) => {
+    const [id, x] = part.split(':');
+    return `<g id="part-${id}" data-box="${x} 100 100 100"><text>${id}</text></g>`;
+  }).join('')
+  + '<g id="open-inside" data-part="shop" data-box="0 0 100 100"><text>Inside</text></g>'
+  + '<g id="open-gates" data-part="till" data-with="books" data-made="gates" data-items="a" data-box="200 0 100 100"></g>'
+  + '<g id="open-checks" data-part="shop" data-with="till" data-made="gates" data-items="a" data-box="0 0 100 100"></g>'
+  + '</svg>');
+
+const STOP = { view: 'all', lit: [], open: [], names: [] };
+const lines = (...stops) => makeSheet(stops.map((stop, i) => ({ ...STOP, id: `s${i}`, title: `Stop ${i}`, ...stop })), FRAMED())
+  .text.split('\n').filter((line) => line.includes('warning'));
+
+test('a stop whose view frames what it lights or opens is one move, and a framed part is shown', () => {
+  const opened = { open: ['inside'], view: ['shop'] };
+  assert.deepEqual(lines({}, opened), []);
+  assert.deepEqual(lines(opened, { view: ['till', 'books'], lit: ['till'], names: ['books'] }), []);
+  assert.deepEqual(lines(opened, { view: ['till'], lit: ['books'] }),
+    ["   warning, two moves: closes 'inside' and the frame moves away from it"]);
+  assert.deepEqual(lines({ view: ['shop'] }, { view: ['books'], open: ['inside'] }),
+    ["   warning, two moves: opens 'inside' and the frame moves away from it"]);
+  assert.deepEqual(lines(opened, { view: ['books'], open: ['gates'] }),
+    ["   warning, two moves: opens 'gates' and closes 'inside'"]);
+});
+
+test('a stop that opens gates is judged the same whichever gates they are', () => {
+  for (const open of [['gates'], ['checks']]) {
+    for (const view of [['shop'], ['books']]) assert.deepEqual(lines({ view: ['shop'] }, { view, open }), []);
+  }
+});

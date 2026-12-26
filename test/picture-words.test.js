@@ -111,3 +111,14 @@ test('a key of many marks goes on to further lines and does not widen the drawin
   const [, , wide] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number);
   assert.ok(wide < 1100, `${wide}`);
 });
+
+test('a view too wide says by how many units and how much of its longest name to cut', () => {
+  const view = { id: 'v', of: 'p', form: 'steps', items: [{ id: 'a', name: 'Short' }, { id: 'b', name: 'A much longer name here' }] };
+  const drawing = { views: new Map([['v', { box: [0, 0, 430, 100] }]]) };
+  const fault = "view 'v' is more than 390 units wide with its part and names";
+  const [said] = viewFaults([view], [], [fault], drawing);
+  assert.equal(said, `${fault}: 40 over; cut 6 characters from the longest name, 'A much longer name here', and any as long`);
+  const huge = { views: new Map([['v', { box: [0, 0, 900, 100] }]]) };
+  assert.match(viewFaults([view], [], [fault], huge)[0], /510 over, more than shorter names alone can save$/);
+  assert.deepEqual(viewFaults([], [], ["view 'x' has no clear place"], drawing), ["view 'x' has no clear place"]);
+});

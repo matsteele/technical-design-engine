@@ -10,11 +10,15 @@ import { publish as certify, withdraw } from './guards.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
 import { houseGuards } from './house.js';
 import { keptFaults, requiredFaults } from './kept.js';
+import { firstSentence, tokenize } from './inline.js';
+import { width } from './lines.js';
 import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
+import { frameOf } from './sheet.js';
 import { patternFailures, strictly } from './strict.js';
+import { elements, parse } from './svg.js';
 import { renderText } from './text.js';
 import { viewFaults } from './viewcheck.js';
 
@@ -131,16 +135,95 @@ function checkLift({ design, refs }) {
   return result(lifts, 'lifts', liftFaults(design, refs), liftWarnings(design, refs));
 }
 
+/** The strings a section says it is about: its opener, and the bold lead of each point, step and question. */
+function headlines(section) {
+  const points = section.body.flatMap((item) => (item.steps ?? [item]).filter((entry) => entry.text || entry.question));
+  return [
+    tokenize(section.opener ?? ''),
+    ...points.map(({ text, lead, question }) => {
+      if (question !== undefined) return tokenize(question);
+      return lead === undefined ? firstSentence(tokenize(text))[0] : tokenize(lead);
+    }),
+  ];
+}
+
+/** By section id, the parts its headlines name, directly or through a requirement. */
+function subjectsOf({ files, requirements }) {
+  const named = ({ type, target }) => {
+    if (type === 'part') return [target];
+    if (type !== 'requirement') return [];
+    return target.split('+').map((id) => requirements?.get(id.trim())?.part);
+  };
+  return new Map(files.flatMap(({ data }) => data.sections)
+    .map((section) => [section.id, new Set(headlines(section).flat().flatMap(named))]));
+}
+
+/** What a stop shows: what it lights, lists in `view` or `keep`, and the parts of the views it opens. */
+const shownAt = (stop, drawing) => new Set([
+  ...stop.lit, ...(stop.view === 'all' ? [] : stop.view), ...(stop.keep ?? []),
+  ...stop.open.map((view) => drawing.views.get(view)?.part),
+]);
+
+const quoted = (ids) => ids.map((id) => `'${id}'`).join(', ');
+const lineEnds = (id) => (id.includes('>') ? id.split('>') : [id.replace(/\.file$/, '')]);
+
+/** At a stop that opens a made view, the parts its phrases name and the view would hide, in one line. */
+function hiddenByView(stop, drawing) {
+  const views = stop.open.filter((id) => drawing.views.get(id)?.made);
+  if (!views.length) return [];
+  const kept = new Set([...stop.lit.flatMap(lineEnds), ...(stop.keep ?? []),
+    ...views.flatMap((id) => [drawing.views.get(id).part, drawing.views.get(id).with])]);
+  // A base keeps its slab; only its name goes.
+  const hidden = stop.names.filter((id) => drawing.parts.has(id) && !kept.has(id) && drawing.places.get(id) !== 'base');
+  if (!hidden.length) return [];
+  return [`'${stop.id}': ${quoted(hidden)} may be hidden while ${quoted(views)} is open: add `
+    + `${hidden.length > 1 ? 'them' : 'it'} to \`keep\``];
+}
+
+const WORD_SIZE = 13;
+const WORD_HIGH = 10;                                           // its letters
+
+/** The lines of the drawing that carry a word: {from, to, word, box}, one for each end of a fork. */
+function wordedLines(svg) {
+  return [...elements(parse(svg))].filter((node) => node.name === 'g' && node.attrs.has('data-to')).flatMap((node) => {
+    const text = [...elements(node)].find((child) => child.name === 'text');
+    const word = text?.children.filter((child) => typeof child === 'string').join('').trim();
+    if (!word) return [];
+    const [x, y, half] = [Number(text.attrs.get('x')), Number(text.attrs.get('y')), width(word, WORD_SIZE, false) / 2];
+    const box = [x - half, y - WORD_HIGH / 2, x + half, y + WORD_HIGH / 2];
+    const from = node.attrs.get('data-from');
+    return node.attrs.get('data-to').split(' ').map((to) => ({ from, to, word, box }));
+  });
+}
+
+/** At a stop framed by `view`, the words of lit lines, and of lines with one end in it, that run over the frame. */
+function cutWords(stop, drawing, lines) {
+  if (stop.view === 'all' || !stop.view.length || stop.box || stop.open.some((id) => drawing.views.get(id)?.made)) return [];
+  const view = new Set(stop.view);
+  const [x, y, w, h] = frameOf(stop, drawing).frame;
+  return lines.flatMap(({ from, to, word, box: [left, top, right, bottom] }) => {
+    if (!drawing.parts.has(from) || !drawing.parts.has(to)) return [];
+    const out = [from, to].filter((id) => !view.has(id));
+    const whole = left >= x && right <= x + w && top >= y && bottom <= y + h;
+    if (whole || !out.length || (out.length === 2 && !stop.lit.includes(`${from}>${to}`))) return [];
+    return [`'${stop.id}': the word '${word}' of ${from}>${to} may be cut: add ${quoted(out)} to \`view\``];
+  });
+}
+
 function checkPictures({ design, refs }) {
+  const subjects = subjectsOf(design);
+  const lines = wordedLines(design.drawing.svg);
+  const framing = { ...design.drawing, whole: parse(design.drawing.svg).attrs.get('viewBox').split(/[\s,]+/).map(Number), stops: refs.stops };
   const warnings = refs.stops.flatMap((stop, i) => {
     const found = [];
     if (i && samePicture(stop, refs.stops[i - 1])) {
       found.push(`'${stop.id}' has the same picture as '${refs.stops[i - 1].id}'`);
     }
-    const shown = new Set([...stop.lit, ...stop.open.map((view) => design.drawing.views.get(view)?.part)]);
-    const hidden = stop.names.filter((part) => !shown.has(part) && !stop.open.includes(itemOf(design.drawing, part)?.view));
+    const shown = shownAt(stop, design.drawing);
+    const hidden = stop.names.filter((part) => subjects.get(stop.id)?.has(part) && !shown.has(part)
+      && !stop.open.includes(itemOf(design.drawing, part)?.view));
     if (hidden.length) found.push(`'${stop.id}' names ${hidden.join(', ')}, neither lit nor open`);
-    return found;
+    return [...found, ...hiddenByView(stop, design.drawing), ...cutWords(stop, framing, lines)];
   });
   return result(refs.stops.length, 'stops', [], warnings);
 }
@@ -182,7 +265,7 @@ function checkGround({ design }) {
 }
 
 function checkViews({ design, refs }) {
-  return result(design.views.length, 'views', viewFaults(design.views, refs.stops, design.viewFaults));
+  return result(design.views.length, 'views', viewFaults(design.views, refs.stops, design.viewFaults, design.drawing));
 }
 
 function checkPoints({ refs }) {
@@ -279,8 +362,10 @@ function format({ name, status, looked, noun, failures, warnings }) {
 /** The line that says which guards a plain `check` did not run, if the house has any. */
 function guardsNotRun(folder) {
   try {
-    const { guards } = houseGuards(folder);
-    return guards ? [`NOT RUN: guards ${guards.map((guard) => guard.name).join(', ')} ('check --publish' runs them)`] : [];
+    const { guards, house } = houseGuards(folder);
+    const read = house ? [`house.md: ${house}`] : [];
+    return guards
+      ? [...read, `NOT RUN: guards ${guards.map((guard) => guard.name).join(', ')} ('check --publish' runs them)`] : read;
   } catch (error) {
     if (!(error instanceof DesignError)) throw error;
     return [`NOT RUN: guards (${error.message})`];

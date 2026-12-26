@@ -1,6 +1,7 @@
 // The `views` check: an opened view stays readable. Counts and names are read from the scene, sizes and places
 // from the drawing as it was made.
 import { splitLit } from './asked.js';
+import { width } from './lines.js';
 import { litOf } from './slabs.js';
 
 export const LIMITS = {
@@ -66,7 +67,25 @@ function frameFaults(views, stops) {
   });
 }
 
-/** `drawn` holds what making the drawing found: no clear place, too high, too wide. */
-export function viewFaults(views, stops, drawn) {
-  return [...views.flatMap(written), ...litFaults(views, stops), ...frameFaults(views, stops), ...drawn];
+const NAME_SIZE = 13;                                          // an opened view's names, in units
+const TOO_WIDE = /^view '([^']+)' is more than (\d+) units wide/;
+
+/** How far a view is over its width, and what to cut from its longest name: the drawing knows the width. */
+function widthAdvice(fault, views, drawn) {
+  const [, id, most] = TOO_WIDE.exec(fault) ?? [];
+  const box = drawn?.views.get(id)?.box;
+  if (!box) return fault;
+  const over = Math.max(1, Math.round(box[2]) - Number(most));
+  const view = views.find((entry) => entry.id === id);
+  const names = [...sheetsOf(view), ...(view.links ?? [])].map((sheet) => sheet.name ?? '');
+  const longest = names.reduce((a, b) => (width(b, NAME_SIZE) > width(a, NAME_SIZE) ? b : a), '');
+  const cut = longest && Math.ceil(over / (width(longest, NAME_SIZE) / [...longest].length));
+  if (!longest || cut >= [...longest].length) return `${fault}: ${over} over, more than shorter names alone can save`;
+  return `${fault}: ${over} over; cut ${cut} characters from the longest name, '${longest}', and any as long`;
+}
+
+/** `found` holds what making the drawing found: no clear place, too high, too wide. */
+export function viewFaults(views, stops, found, drawing) {
+  return [...views.flatMap(written), ...litFaults(views, stops), ...frameFaults(views, stops),
+    ...found.map((fault) => widthAdvice(fault, views, drawing))];
 }

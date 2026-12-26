@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edit, read, run, sampleDesign, write } from './support.js';
+import { drawnDesign, edit, read, run, sampleDesign, wideDrawing, write } from './support.js';
 
 function checked(change = () => {}, { build = true } = {}) {
   const folder = sampleDesign();
@@ -108,4 +108,44 @@ test('words does not read across code', () => {
     paragraph('A silver `x` bullet.')(folder);
   });
   assert.equal(result.status.words, 'pass');
+});
+
+test('pictures warns of a part only where an opener or a lead sentence names it and the picture leaves it out', () => {
+  const shown = (picture) => (data) => {
+    data.sections[1].picture = picture;
+    data.sections[1].body = [
+      { text: 'The ((export job|export-job)) writes. It reads the ((job worker|worker)) too.' },
+      { steps: [{ text: 'A step.', lead: 'The ((file store|files)) keeps it.' }] },
+    ];
+  };
+  const bare = checked(text(shown({ lit: [] }))).stdout;
+  assert.match(bare, /'data' names export-job, files, neither lit nor open/);
+  assert.doesNotMatch(checked(text(shown({ view: ['export-job'], keep: ['files'] }))).stdout, /'data' names/);
+});
+
+test('pictures says in one line a stop which named parts an opened view may hide', () => {
+  const opening = (picture) => text((data) => {
+    data.sections[3].picture = { open: ['job'], ...picture };
+    data.sections[3].body = [{ text: 'The job keeps the rows.', sub: ['((The analyst|analyst)) asks ((the store|files)).'] }];
+  });
+  const stdout = checked(opening({})).stdout;
+  assert.match(stdout, /'job': 'analyst', 'files' may be hidden while 'job' is open: add them to `keep`/);
+  assert.doesNotMatch(checked(opening({ keep: ['analyst'], lit: ['files'] })).stdout, /may be hidden/);
+});
+
+test('pictures names the word of a line that a stop framed closer may cut', () => {
+  const line = '<g data-from="export-job" data-to="files"><line x1="400" y1="200" x2="1200" y2="200"/>'
+    + '<text x="800" y="180">writes</text></g>';
+  const said = (picture) => {
+    const other = '<g id="part-other" data-box="100 400 50 50"></g>';
+    const folder = drawnDesign(wideDrawing().replace('</svg>', () => `${line}${other}</svg>`));
+    edit(folder, 'text.json', (data) => { data.sections[0].picture = picture; });
+    run(['build', folder]);
+    return run(['check', folder]).stdout;
+  };
+  const cut = /'first': the word 'writes' of export-job>files may be cut: add 'files' to `view`/;
+  assert.match(said({ view: ['export-job'], lit: ['export-job'] }), cut);
+  assert.doesNotMatch(said({ view: ['export-job', 'files'] }), /may be cut/);
+  assert.doesNotMatch(said({ lit: ['export-job>files'] }), /may be cut/);
+  assert.match(said({ view: ['other'], lit: ['export-job>files'] }), /add 'export-job', 'files' to `view`/);
 });

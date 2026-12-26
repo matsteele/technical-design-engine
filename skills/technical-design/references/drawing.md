@@ -11,7 +11,9 @@ on their own ground.
 - Each direction means one thing. Along: flow. Down: what the row stands on. Back: outside
   systems. Front: people. Up: a process or open part. The row is the one line of new work.
 - A process lies over the parts it uses; its result lands in one.
-- A person uses a part, never a process: the part they start it through shows who starts it.
+- A person uses a part, never a process: the part they start it through shows who starts it. A part that people start
+  and processes run on is `built` in the row, with a flow from the person to it and the part in the process's `uses`.
+- A base may extend a base, where one slab stands on another (`README.md`, Places).
 - A stop opens a part or shows the process over it, not both.
 - The thing designed is the focus, by tone and size. Under the perspective (`"look": "perspective"` in
   `design.json`, which draws the scene as a building seen from one place; section 10), by size and line weight: the
@@ -131,14 +133,15 @@ In `scene.json`, beside `parts`:
   range or case over a thing. `mark` may be a list, drawn one over the other. `"motion": "turn"` turns a part's
   mark at the stop of the process that uses it: one in a drawing, for the thing being worked on.
 - The README and `sample/` have the rest: returns, forks, sheets inside an item, every mark, the
-  limits.
+  limits. A view too wide says by how many units, and how many characters to cut from its longest name.
 
 Start with `layers`, `steps` and plain boxes. The README lists the words on trial (`links` among them): use one only where
 the plain drawing fails to show the idea, since a later version may change it.
 
 ## 7. Stops and motion
 
-- **One move per stop**: a pan, a zoom, an opening, a closing or a change of what is lit.
+- **One move per stop**: a pan, a zoom, an opening, a closing or a change of what is lit. `sheet` names both where a stop
+  makes two. A stop whose `view` frames what it lights or opens is one move.
 - **As many stops as the changes justify.** There is no cap, but two neighbouring stops that
   show the same picture merge. Two stops about different things never look the same.
 - **A part's stops** usually run: the part closed and named, the part opened, then closed and

@@ -13,6 +13,18 @@ Build again: every page has the new frame. Nothing to change in a design.
   berry ring for subject matter, the state sign after a phrase, a diamond before a requirement.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s.
+- Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a
+  complete `theme.css`; one browser check at a time on a machine.
+- A guard takes `{text}`: `made/text.txt`, all a reader can see or hover, named in the certificate.
+- `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. The nearest wins,
+  and `check` says which. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.
+- `check` without a browser names the word of a lit line, or of one with an end in `view`, that a framed stop may cut.
+- `check` without a browser names, one line a stop, the parts an opened view may hide from the stop's phrases.
+- `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and
+  a part in `view` or `keep` counts as shown. An exception under `fail` for a warning that is gone now fails: remove it.
+- `sheet`: a stop of two moves says both. A stop whose `view` frames what it lights or opens is one move, whichever
+  gates it opens, and a part in `view` or `keep` counts as shown.
+- `views`: a view too wide says by how many units, and how much of its longest name to cut.
 
 ## 0.6.0
 

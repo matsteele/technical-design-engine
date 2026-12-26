@@ -184,7 +184,7 @@ gets its own explorable estimate early.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what
   is in frame, lit, opened and, under the perspective (`drawing.md`, section 11), lifted. `lit` and
   `about` also take an item of an opened view, `view.item`. `lit` and `view` take a line's name, `from>to`;
-  `"keep": [parts]` keeps parts, pale, beside an opened view, and `"narrow": [parts and views]` is what a phone's
+  `"keep": [parts]` keeps parts, pale, beside an opened view (`check` names the parts a stop's phrases need kept, and the lines' words a closer `view` may cut), and `"narrow": [parts and views]` is what a phone's
   frame holds, in place of `box` too.
 - **`body`** lists items in page order:
 
@@ -195,7 +195,8 @@ gets its own explorable estimate early.
 | Others | `{"heading"}`, `{"para", "more"?}`, `{"steps": [...]}` (section 9), `{"table": {"head", "rows", "caption"?}}` |
 
 - **A point.** With no `lead`, its first sentence is the bold lead. `about` lists only parts its
-  text names. `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
+  text names. `check` warns where a part that an opener or a bold lead names is not in the stop's picture (`pictures`).
+  `"mark": "sme"` is the subject matter mark. A sub-point is a string or `{"text",
   "sub": [strings]}`. `detail` shows under the point.
 - **A step** is a string or a point. `"step": n` on a point writes its number, for a sequence that goes on across
   stops of a group: `check` fails a gap or a repeat (`steps`). A list that starts at 1 begins a new sequence, and any other written number goes on from a list before it.

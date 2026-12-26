@@ -63,8 +63,10 @@ became a point fails either way. `require` takes `section`, `question`, `option`
 option), each with fields of that kind; `question` in the list of a question means that it ends with a question mark.
 `except` is a section or `section/question` with its reason; one that excuses nothing fails.
 
-**Guards: the repository's own commands.** `.designs/house.md`, the file of the house's rules, names them in a
-block named `guards`, a list in JSON:
+**Guards: the repository's own commands.** `house.md`, the file of the house's rules, names them in a block named
+`guards`, a list in JSON. It is looked for beside the design, then in each `.designs/` further up to the repository's
+root (the folder with `.git`): the nearest file wins, `check` says which, and its guards run from the folder that holds
+that `.designs/`. Outside a repository only the `.designs/` that holds the design is looked in.
 
     ```guards
     [{"name": "figures", "run": "python3 tools/scan.py {page} {sources}", "protects": "no customer figure on a page"}]
@@ -76,9 +78,11 @@ file and uploads nothing, so it cannot stop an upload: publish only a page whose
 (`shasum -a 256 page.html`). `build` and plain `check` name the guards they did not run. With no block,
 `check --publish` warns and certifies the page on the engine's checks alone.
 
-A guard runs from the repository's folder, with no shell: the line is split into words, quotes hold spaces, and a
-pipe, `&&` or a redirect is an error. `{page}`, `{sources}` (one argument for each text file of the design, never a
-font or `made/`) and `{design}` each stand as a whole argument. Each command is printed before it runs. A non-zero
+A guard runs from that folder, with no shell: the line is split into words, quotes hold spaces, and a
+pipe, `&&` or a redirect is an error. `{page}`, `{text}`, `{sources}` (one argument for each text file of the design, never a
+font or `made/`) and `{design}` each stand as a whole argument. `{text}` is `made/text.txt`, all a reader of the page
+can see or hover, one line each, names in the drawing included, with no coordinate, style or script: the certificate
+names it and its SHA-256, as it does the page. Each command is printed before it runs. A non-zero
 exit, a missing program, no answer in 60 seconds or a `page.html` changed since the check fails. Where a program
 reports "nothing found" with another status, say so with `"passes_on": 1`; then every other status fails. **Guards
 are programs, with all the rights of whoever runs `check --publish`: run it only in a repository you trust.**
@@ -204,7 +208,7 @@ A part:
 | `name` | Words on the part; the id where absent |
 | `order` | A number: left to right among the parts of one place |
 | `state` | `exists` (default), `in-progress` or `not-started` |
-| `extends` | A list of `base` part ids that this `built` part stands on; no line is drawn |
+| `extends` | A list of `base` part ids that this `built` part, or this base, stands on; no line is drawn |
 | `feeds` | An id, or a list: a line from this part to each, where nothing else joins the two |
 | `verb` | The word on the `feeds` line |
 | `both` | `true`: arrow heads at both ends of the `feeds` line |
@@ -233,6 +237,19 @@ The names are then read by the reader, and by the text checks, so name a mark of
 
 **Places.** Each direction means one thing. Along the row is the order of the flow. The base below is what the
 row stands on. Outside systems are behind it, people in front of it, and up is a process or an opened part.
+
+A base may extend a base: a slab that stands on the slab under it, here the plugins of one app.
+
+    {"id": "app", "name": "Report app", "place": "base"},
+    {"id": "plugins", "name": "Plugins", "place": "base", "extends": ["app"]},
+    {"id": "export-job", "name": "Export job", "place": "built", "extends": ["plugins"]}
+
+A part that people start and processes run on (a tool a person runs by asking, which a job also uses) is `built` in the
+row, with a flow from the person to it and the part in the process's `uses`:
+
+    "parts": [{"id": "analyst", "place": "front"}, {"id": "report-tool", "place": "built", "extends": ["app"]}],
+    "flows": [{"from": "analyst", "to": "report-tool", "verb": "asks"}],
+    "processes": [{"id": "export", "uses": ["report-tool"], "to": "report-tool"}]
 
 **Processes.** A process is a thin plate over the row, on a leg to each part it uses. Its result lands in one
 part: the leg to `to` carries a head pointing down and the `hands_on` word. A chain steps down along the layer;
@@ -302,7 +319,8 @@ engine draws it, open above the part and shut on its front, the same items in th
 **Limits of a view**, each failed by `views`: 1 to 8 items; one `beside` pair; one `back`; 3 items lit at once;
 `inside` on 2 lit items, 6 sheets each; names to 28 characters; 420 units high; 390 units wide, counting the
 part, the sheets and the names (what a phone shows at a readable size); a clear place to stand; every stop that
-opens it framed alike. A view beside its part is wider, so it fits only with short names on a small part.
+opens it framed alike. A view that is too wide says by how many units, and how many characters to cut from its
+longest name. A view beside its part is wider, so it fits only with short names on a small part.
 A plate's own length does not count: its sheets have a set length over its name.
 
 **Marks.** A small picture on a face: `"mark": "tick"` on a part or an item. If the drawing reads without it, it
@@ -519,6 +537,21 @@ custom properties in both.
 A colour you leave out keeps the look's, light and dark. `check` warns where one you set no longer reads with one you
 left out, such as a light `--floor` under the dark boxes.
 
+A complete theme sets every one of these, in both blocks:
+
+```theme
+page       --paper --ink --quiet --rule --panel --lit --link
+drawing    --edge --top --front --side --slab-top --slab-front --slab-side
+           --focus-top --focus-front --focus-side --focus-ink --floor --done
+perspective
+  building --context-top --context-front --context-side --rest-top --rest-front --rest-side
+           --subject-top --subject-front --subject-side --path --floor-edge
+  pipes    --pipe --pipe-shade --pipe-shine
+  opened   --sheet-top --sheet-side --sheet-quiet --mark --mark-soft --mark-wash --mark-shade --state
+```
+
+`--state` gives state a colour of its own, and the sheets then carry no ring (below): leave it out to keep the ring.
+
 **`frames/<name>.html`**: a mock-up shown in a drawer, named by a block of a `more` entry:
 
     {"label": "The screen", "blocks": [{"frame": "report-screen", "note": "Invented data."}]}
@@ -553,7 +586,7 @@ may be `{"state": "exists", "title": "..."}`, whose title is shown on hover.
 | `build <design>` | Writes `page.html` |
 | `check <design>` | Checks the design; says how many browser checks were not run |
 | `check --full <design>` | Also runs the browser checks in headless Chrome |
-| `sheet <design>` | Writes `made/sheet.html`, every stop as a small picture, and prints its warnings |
+| `sheet <design>` | Writes `made/sheet.html`, every stop as a small picture, and prints its warnings. A stop of two moves says both; one whose `view` frames what it lights or opens is one move, and a framed part counts as shown |
 
 The browser checks, at 1440x900, 1280x800, 1024x768 and 390x844, with and without reduced motion: `cut` (a name
 cut by the frame), `overlap` (name on name; hidden names count in neither), `sideways` (the page scrolls sideways), `stops` (each stop shows its
@@ -562,9 +595,11 @@ under 11 px at 1440 wide, or 9 px at 390) and `motion` (a mark turns only in Scr
 `names` also warns where any other name is under 9 px at either width, in a picture that does not open larger or in
 the phone's Scroll.
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
+Run one browser check at a time on a machine: each opens eight windows of headless Chrome, and several at once can use
+up the memory and take the machine down.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
+`views` (the limits above), `pictures` (two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`; at a stop that opens a view, the parts its phrases name that the view may hide; at a stop framed by `view`, the word of a lit line, or of a line with one end in `view`, that runs over the frame), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
 of the main row), `words` (the em-dash, the banned words and `ban`, read across each whole string, so a link or a part
 phrase hides none; code is left alone; sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).

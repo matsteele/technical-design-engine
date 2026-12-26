@@ -123,6 +123,7 @@ The technical design engine (version 0.6.0, Node 22, nothing to install) builds 
 - `build` writes `page.html`.
 - `sheet` writes `made/sheet.html`, the sheet of stops.
 - `check` reports on the design. `check --full` adds the browser checks and needs Chrome.
+  Run one browser check at a time on a machine: several at once can run it out of memory.
 - `check --publish` runs `check --full`, then the house's guards on the page just checked, and writes the page's hash
   to `made/publish.json`.
 
