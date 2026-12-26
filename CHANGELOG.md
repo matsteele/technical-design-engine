@@ -4,6 +4,9 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else: other parts, their
+  lines and the floors are left out, and the frame goes round what is left, however small. To keep such a stop as it
+  was, take `keep` out of it.
 - Perspective: lifted gates and their names lie on no part's name. They go higher, turn their names to the left or
   stand back along the line; where none of that is clear, `check` says whose name is covered. On a long stretch gates
   stand nearer the part the line runs to, and where both ends would make their names too small the frame leaves out

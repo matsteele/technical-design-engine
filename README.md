@@ -111,7 +111,8 @@ name that runs past its part in this font and would not in Helvetica. Shorten th
       "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
                {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
 
-A picture may also `lift` one part (below). A file may carry `"group": "..."`, a heading over its sections and any
+A picture may also `lift` one part (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
+stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
 
 A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
