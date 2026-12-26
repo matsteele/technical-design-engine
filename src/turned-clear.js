@@ -3,7 +3,7 @@
 // there either.
 import { meets } from './lines.js';
 import { clearBodies } from './turned-bodies.js';
-import { firstHidden, fitNames, hidden } from './turned-fit.js';
+import { firstHidden, fitNames, fitRound, hidden } from './turned-fit.js';
 import { pair } from './roles.js';
 import { layout } from './scene.js';
 import { paint, shownIn } from './turned-paint.js';
@@ -97,6 +97,7 @@ export function settle(scene, lifts) {
   }
   for (let round = 0; ; round += 1) {
     const found = stage(scene, lifts, push);
+    fitRound(found, KEYS);
     const clashes = KEYS.flatMap((s) => covered(paint(found, s).model));
     const back = clashes.some(([name]) => name.place === 'behind');
     const front = clashes.some(([name, by]) => name.place !== 'behind' && by.place === 'front');

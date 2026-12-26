@@ -69,6 +69,7 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
 - A lit person, way in or outside system takes the subject's colour, as a lit part of the design does.
 - A sheet that is not lit still shows its mark, pale, where its face can be seen.
 - A base may open a view, however long it is: the frame goes round the stretch that comes apart.
+- A name on a cloud or a cylinder stays inside its outline, on two lines if need be.
 - A tablet (`hands_on` with a `mark`) lights with its line, or by the `id` you give it there.
 - A flow's `tie`, `both` and `quiet`, a list in `to`, a `mark` in `hands_on`, a `name` in `uses` and `front_of` are
   drawn only under the perspective, in a scene with a `place: entry` or `place: bench` part or a `layout.level`.

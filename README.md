@@ -342,6 +342,9 @@ it is moved back in depth, its place along the row kept, and the floor grows wit
 warning that says how far. A part no depth within 240 units clears fails `check`, which names both. Bases, tablets
 and what stands on a base are left out of this.
 
+The name of a cloud or a cylinder stays inside its outline: it moves on the face, takes a smaller size or, where it has
+a space, two lines.
+
 A process may stand a leg on a part of any shape: it ends on the top or the rim, on a cylinder's cap and on a
 cloud's upper edge.
 

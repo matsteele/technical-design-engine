@@ -33,6 +33,9 @@ export function footOf({ form, x0, x1, y0, y1, z0 }) {
   });
 }
 
+/** The face of a cloud that bears its name, as its outline in the world. */
+export const cloudFace = (node) => lobes(node, (node.y0 + node.y1) / 2 - BACK / 2);
+
 /** Where the part's top is, in the world: the outline of its box at its full height, or of a cylinder's cap. */
 export function topOf(node) {
   const { x0, x1, y0, y1, z1 } = node;
