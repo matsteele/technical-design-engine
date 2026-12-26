@@ -184,6 +184,12 @@ function applyStop(node, stop, covered) {
   const href = node.attrs.get('href');
   if (href) node.attrs.set('href', `#${stop.id}-${href.slice(1)}`);
   if (node.attrs.has('data-from')) showWay(node, stop);
+  if (node.attrs.get('class') === 'token') {
+    const line = node.attrs.get('data-item');
+    const lit = stop.lit.includes(node.attrs.get('data-token')) || stop.lit.includes(line)
+      || line.split('>').every((id) => stop.lit.includes(id));
+    if (lit) node.attrs.set('class', 'token lit');
+  }
   if (stop.lit.includes(node.attrs.get('data-file'))) node.attrs.delete('style');
   if (stop.lit.includes(node.attrs.get('data-gates'))) node.attrs.set('class', 'gates lit');
   const id = node.attrs.get('id');

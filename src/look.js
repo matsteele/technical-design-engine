@@ -54,7 +54,7 @@ const pipes = (P, tint) => [
   `${P} .line.tied .flow{fill:none;stroke:${INK};stroke-width:1.2;stroke-dasharray:1 3.5}`,
   `${P} .line.quiet{display:none} ${P} .line.quiet:has(.way.on){display:inline}`,
   `${P} .deck polygon{stroke:${INK};stroke-width:.8} ${P} .deck .top{fill:${tint('--pipe-shine')}} ${P} .deck .front,${P} .deck .side{fill:${tint('--pipe')}}`,
-  `${P} .token polygon{stroke:${INK};stroke-width:.8;fill:${tint('--pipe-shine')}} ${P} .way.on~* .token polygon{fill:${tint('--path')}}`,
+  `${P} .token polygon{stroke:${INK};stroke-width:.8;fill:${tint('--pipe-shine')}} ${P} .token.lit polygon{fill:${tint('--path')};stroke-width:1.6}`,
   `${P} line.tie{stroke:${QUIET};stroke-width:1;stroke-dasharray:1 3}`,
 ];
 

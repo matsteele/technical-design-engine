@@ -43,6 +43,10 @@ export function loadScene(source, warnings = [], library = BUILT_IN) {
     checkMotion(p, processes, warnings);
   }
   processes.forEach((q) => checkMark(q, marks));
+  for (const q of processes.filter((each) => each.tokenId !== undefined)) {
+    if (!TOKEN.test(q.tokenId) || ids.has(q.tokenId)) die(`the tablet of '${q.id}' needs an id of its own: '${q.tokenId}' is taken or not one`);
+    ids.add(q.tokenId);
+  }
   processes.filter((q) => q.token !== undefined).forEach((q) => {
     const wrong = wrongMark(marks, q.token);
     if (wrong !== undefined) die(`'${q.id}' hands on with the mark '${wrong}', which is neither built in nor in marks.json`);
@@ -70,8 +74,9 @@ function checkKeys(object, allowed, where) {
  */
 function plainWords(q) {
   if (q.hands_on !== null && typeof q.hands_on === 'object') {
-    checkKeys(q.hands_on, ['name', 'mark'], `'hands_on' on '${q.id}'`);
-    [q.token, q.hands_on] = [q.hands_on.mark, q.hands_on.name];
+    checkKeys(q.hands_on, ['id', 'name', 'mark'], `'hands_on' on '${q.id}'`);
+    if (q.hands_on.id !== undefined && !q.hands_on.mark) die(`'hands_on' on '${q.id}' needs a mark for its id: it names the tablet`);
+    [q.token, q.tokenId, q.hands_on] = [q.hands_on.mark, q.hands_on.id, q.hands_on.name];
   }
   if (Array.isArray(q.to)) [q.to, ...q.also] = q.to;
   if (q.uses?.some((use) => typeof use === 'object')) {

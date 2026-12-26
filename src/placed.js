@@ -280,7 +280,7 @@ function stepped({ near, far, nearX, farX }, boxes, bases) {
 function across(a, b) {
   const [left, right] = middle(a) < middle(b) ? [a, b] : [b, a];
   const y = Math.max(left.y0, right.y0) + Math.min(left.y1 - left.y0, right.y1 - right.y0) / 2;
-  const z = Math.max(left.z0, right.z0) + (left.z0 === 0 ? 0 : 14);
+  const z = Math.max(left.z0, right.z0) + (left.z0 === 0 ? 0 : left.lift || right.lift ? 6 : 14);
   const points = [[left.x1, y, z], [right.x0, y, z]];
   return left === a ? points : points.reverse();
 }
@@ -346,7 +346,7 @@ function deckRoutes(context) {
         points = [[middle(node) - 24, node.y0, z], [middle(node) - 24, front, z], [x, front, z], [x, over, z], [x, over, target.z1]];
       }
       add(q.id, id, word, points);
-      if (i === 0 && q.token) tokens.push({ from: q.id, to: id, mark: q.token, at: points[1] });
+      if (i === 0 && q.token) tokens.push({ from: q.id, to: id, id: q.tokenId, mark: q.token, at: points[1] });
     });
   }
   // A flow to or from the floor of processes is drawn as written: a process may hand something to a person.

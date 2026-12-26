@@ -15,6 +15,7 @@ const LANE = 16;
 const CLEAR = 3; // a line stops this far behind the edge it meets
 const INSET = 12;
 const FOOT = -3; // the front foot of a part, just before its face
+const FOOT_UP = 6; // a line that ends on a foot runs this far over the floor of it
 const OVERLAP = 8; // two boxes share this much height, or the line between them is routed
 
 /**
@@ -105,7 +106,8 @@ function betweenRoutes(context, shown, camera) {
     if (high - low < OVERLAP) return [];
     taken.add(pair);
     context.between.push({ from, to });
-    const z = low + 0.45 * (high - low);
+    // A lifted part leaves only its foot behind: the line ends there, not on a face that has gone up.
+    const z = left.lift || right.lift ? low + FOOT_UP : low + 0.45 * (high - low);
     const way = (s) => {
       const start = leaves(left, z, camera, s, right.x0 - 2 * INSET); // on the face: a pipe leaves no gap
       const points = [[start, 0, z], [right.x0, 0, z]];

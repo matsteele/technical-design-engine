@@ -61,6 +61,7 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
 - A way in that people use stands between them and the row (`place: entry`); what only processes use stands with
   them on their own floor (`place: bench`). Type no places: `layout.level` is for an arrangement already approved. With
   typed places, a name or a line's word the engine cannot clear fails `check`: move the part it names.
+- A tablet (`hands_on` with a `mark`) lights with its line, or by the `id` you give it there.
 - A flow's `tie`, `both` and `quiet`, a list in `to`, a `mark` in `hands_on`, a `name` in `uses` and `front_of` are
   drawn only under the perspective, in a scene with a `place: entry` or `place: bench` part or a `layout.level`.
   Elsewhere the build stops.

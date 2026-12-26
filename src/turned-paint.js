@@ -285,12 +285,13 @@ function deckSvg(deck, sheet) {
 }
 
 /** What a process hands on, as a tablet lying on its line. */
-function tokenSvg({ from, to, mark, at: [x, y, z] }, sheet) {
+function tokenSvg({ from, to, id, mark, at: [x, y, z] }, sheet) {
   const box = { x0: x - 17, x1: x + 17, y0: y - 12, y1: y + 12, z0: z, z1: z + 6 };
   const faces = facesOf(box, sheet.at).map(([name, corner]) => polygon(name, corner)).join('');
   const art = mark && sheet.marks[mark]
     ? drawMark(topFace({ x0: box.x0 + 4, x1: box.x1 - 4, y0: box.y0 + 3, y1: box.y1 - 3, z: box.z1 }, sheet.at), sheet.marks[mark]) : '';
-  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}">${faces}${art}</g>`;
+  const own = id ? ` data-token="${escape(id)}"` : '';
+  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}"${own}>${faces}${art}</g>`;
 }
 
 function floorSvg(floor, sheet) {

@@ -22,6 +22,8 @@ To move up:
 
 New:
 
+- A tablet on a line lights with its line, or by the `id` in its `hands_on`. A line to a part a stop lifts ends on
+  the foot the part leaves.
 - `check` warns where a `theme.css` colour no longer reads with a look's colour it leaves out.
 - In an opened view the name of a pin or of a row of dots stands clear of the sheets and their names.
 - Where a design has a way in, a bench or typed places, a covered name moves on its own face, plinths grow to hold
