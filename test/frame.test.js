@@ -108,9 +108,12 @@ test('a row of tabs fades only the edges that have more behind them, and holds t
     for (const mode of ['scroll', 'scan']) {
       await page.evaluate(`[...document.querySelectorAll('#groups button')][5].click(),
         document.querySelector('[data-mode=${mode}]').click()`);
+      await gives(page, current, [NAMES[5]]);                 // the row has followed, and moves no more by itself
       await gives(page, seen, [true, true]);
       await gives(page, whole, true);
     }
+    // The row follows a tab that changes its width a frame later, so the reader's own scroll comes after that.
+    await page.evaluate('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 100))))');
     await page.evaluate(`${bar}.scrollLeft = ${bar}.scrollWidth`);
     await gives(page, seen, [true, false]);
     assert.equal(await page.evaluate('document.documentElement.scrollWidth'), 390);
