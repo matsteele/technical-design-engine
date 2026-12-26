@@ -36,7 +36,9 @@ export function runInit(folder) {
   if (basename(designs) !== '.designs') throw new CallError('a design folder sits in .designs/, as .designs/<design>');
   if (existsSync(join(folder, 'design.json'))) throw new CallError(`${folder} already holds a design`);
   const sample = join(ENGINE_ROOT, 'sample');
-  const config = { engine: VERSION, format: FORMAT, ...JSON.parse(readFileSync(join(sample, 'design.json'), 'utf8')) };
+  const config = {
+    engine: VERSION, format: FORMAT, ...JSON.parse(readFileSync(join(sample, 'design.json'), 'utf8')), look: 'perspective',
+  };
   const written = [
     [join(folder, 'design.json'), `${JSON.stringify(config, null, 2)}\n`],
     [join(folder, '.gitignore'), 'made/\n'],

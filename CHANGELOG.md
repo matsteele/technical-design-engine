@@ -2,7 +2,7 @@
 
 Each version says what a design must change to move up to it.
 
-## Unreleased
+## 0.6.0
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
 
@@ -104,7 +104,7 @@ New:
 - `"look": "perspective"` draws the scene as a building seen from one place: the perspective. It has its own layout,
   with names on the fronts, its own softer tints, closed views drawn in their own form, and a check, `contrast`. The
   names of the levels are drawn only with `"levels": true` in `design.json`.
-- `init` writes a design without `look`.
+- `init` writes `"look": "perspective"`, so a new design starts with it.
 - Guards: `.designs/house.md` may name the repository's own commands in a `guards` block, and `check --publish` runs
   `check --full`, then each of them, and writes `made/publish.json` with the hash of the page where all pass.
 - The skill: a page built another way is adopted first (`references/adopt.md`), and every publish runs

@@ -19,7 +19,7 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 
 **`design.json`**: what to read.
 
-    {"engine": "0.5.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
+    {"engine": "0.6.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
 `opens` is `"scan"` (the default) or `"scroll"`: the reading the page first loads in, on a narrow window too, and at the
@@ -315,7 +315,7 @@ the sheet and in the drawing on its own. The `motion` check of `check --full` ho
 **Not drawn yet.** A shape of a project's own. Such a part stays a box, or you draw the view by hand.
 
 **The perspective.** `"look": "perspective"` in `design.json` draws the scene as a building seen from one place:
-the perspective. It is the one value of `look`; take the key out for the plain drawing, which `init` writes. Any other
+the perspective. It is the one value of `look`, and `init` writes it; take the key out for the plain drawing. Any other
 value is an error, and so is `"layers"`, which was removed in 0.6. With `flat` the perspective is ignored, with a
 warning, and so is `lift`. A hand-made `drawing.svg` stays as it was drawn, in the perspective (the class
 `perspective` on its `<svg>`) or plain, with only the lifts it was drawn with; one drawn with `layers` stops the build:

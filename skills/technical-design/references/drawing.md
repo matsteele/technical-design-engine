@@ -213,8 +213,8 @@ to quiet a guard.
 ## 11. Layers of ideas
 
 For `full`. A stop often carries more than one idea: what is there, what is new, what crosses
-it, what is handed on. The perspective gives each its own form. `init` leaves `"look": "perspective"` out; add it to
-`design.json` by hand.
+it, what is handed on. The perspective gives each its own form. `init` writes `"look": "perspective"`; add it by hand
+to the `design.json` of an older design.
 
 **First name the ideas in the stop**, as a short list, before drawing. Most stops have two or
 three. A stop with five is two stops.

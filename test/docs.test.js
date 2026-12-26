@@ -19,10 +19,10 @@ test('where the words of the placed layout work is said in the README, the skill
   }
 });
 
-const unreleased = () => /## Unreleased\n([\s\S]*?)\n## \d/.exec(doc('CHANGELOG.md'))?.[1] ?? '';
+const release06 = () => /## 0\.6\.0\n([\s\S]*?)\n## \d/.exec(doc('CHANGELOG.md'))?.[1] ?? '';
 
-test('the changelog promises only what the release has, what to do to move up first', () => {
-  const said = unreleased();
+test('the changelog of 0.6.0 promises only what it has, what to do to move up first', () => {
+  const said = release06();
   assert.doesNotMatch(said, /"checks"|still being built|accepted beside/);
   const first = said.slice(0, said.indexOf('\nNew:')).replace(/\s+/g, ' ');
   for (const word of ['"layers"', 'theme.css', 'drawing.svg', '`shut`', 'banned phrase']) assert.ok(first.includes(word), word);
