@@ -2,6 +2,7 @@
 // clears too; the camera then makes the near things larger, so boxes are moved apart until no name is covered
 // there either.
 import { meets } from './lines.js';
+import { firstHidden, fitNames, hidden } from './turned-fit.js';
 import { pair } from './roles.js';
 import { layout } from './scene.js';
 import { paint, shownIn } from './turned-paint.js';
@@ -14,6 +15,7 @@ import { raiseLifted } from './lift.js';
 export const KEYS = [1, 0];
 const ROUNDS = 10;
 const PUSH = { back: 60, front: 24, gap: 24 };
+const REACH = [0, 40, 80, 120, 160, 0]; // the last: nothing helped, so nothing is changed
 const SLACK = 6; // a cut that has moved no further than this needs no new lanes
 
 /** Each name that a box or a figure painted after it covers: [the name's part, the coverer], and legs over names. */
@@ -69,12 +71,18 @@ function widen(known, found) {
 export function settle(scene, lifts) {
   const push = { back: 0, front: 0, reach: new Map(), gaps: new Map() };
   if (placed(scene)) { // its places are solved or given: nothing is pushed about
-    const found = stage(scene, lifts, push);
-    for (const [name, by] of KEYS.flatMap((s) => covered(paint(found, s).model))) {
-      found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
+    let found;
+    for (const first of REACH) {
+      found = stage(scene, lifts, { ...push, first });
+      fitNames(found, KEYS);
+      if (!firstHidden(found, KEYS)) break;
     }
-    found.warnings.splice(0, found.warnings.length, ...new Set(found.warnings));
-    return { ...found, words: wordsOf(found) };
+    const names = hidden(found, KEYS).map(([name, by]) => `the name of '${name.id}' is covered by '${by.id}'`);
+    found.warnings.splice(0, found.warnings.length, ...new Set([...found.warnings, ...names]));
+    const words = wordsOf(found);
+    // Places a decider gave are never pushed about, so what is still covered in them is a fault, not a warning.
+    const blocked = scene.layout?.level ? [...names, ...words.warnings] : [];
+    return { ...found, words, blocked };
   }
   for (let round = 0; ; round += 1) {
     const found = stage(scene, lifts, push);

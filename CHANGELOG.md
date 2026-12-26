@@ -17,11 +17,21 @@ To move up:
 - A hand-made `drawing.svg` drawn with `layers` stops the build: draw it again.
 - A group of two stops or more whose first stop opens a view fails the new `shut` check: give it a first stop that shows
   the part shut, and open it at the next.
+- A design with `layout.level` fails `check` where a name or a line's word is left covered: move the part.
 - A banned phrase that a link, a part, a state or a requirement split, or that ran across a point's first full stop,
   passed `words`. It is now read across the whole string, so `check` may fail where it passed.
 
 New:
 
+- Under the perspective a closed `steps` view shows its strata, not a chain of nodes. A stack beside a `files` part
+  is tied to its newest card.
+- A tablet on a line lights with its line, or by the `id` in its `hands_on`. A line to a part a stop lifts ends on
+  the foot the part leaves.
+- `check` warns where a `theme.css` colour no longer reads with a look's colour it leaves out.
+- In an opened view the name of a pin or of a row of dots stands clear of the sheets and their names.
+- Where a design has a way in, a bench or typed places, a covered name moves on its own face, plinths grow to hold
+  their names, and a mark on a base stands after its name. A quiet line, drawn only while lit, no longer counts
+  against the place of a word.
 - Under 768 px an opened view leaves out the names of what a stop does not light, save those of compared lines, and
   no name of it is drawn under 9 px.
 - A view may take `"form": "gates"` with `"of": "from>to"`: gates shut on a flow that lift out over it when opened,

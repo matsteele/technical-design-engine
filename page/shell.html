@@ -177,6 +177,10 @@ function light(svg, stop) {
     const lit = stop.lit || [], ends = to.split(" ");             // lit by its own name, or both its ends
     way.classList.toggle("on", ends.some(end => lit.includes(`${from}>${end}`)) || [from, ...ends].every(id => lit.includes(id)));
   });
+  $$(".token", svg).forEach(g => {                             // a tablet: by its own id, or with its line
+    const lit = stop.lit || [], line = g.dataset.item;
+    g.classList.toggle("lit", lit.includes(g.dataset.token) || lit.includes(line) || line.split(">").every(id => lit.includes(id)));
+  });
   rest(svg, stop);
 }
 /* The surroundings fade by what the stop shows (the rule is restOf in src/opened.js). Only the perspective styles it. */

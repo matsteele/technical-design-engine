@@ -105,7 +105,11 @@ function sheet(view, slab, state, context) {
   const lit = slab.lit ? `${face('outline', outline(c))}${overshoot(c)}` : '';
   const svg = `<g class="${classes}" data-item="${view.id}.${slab.item.id}" data-key="${slab.key}"${hidden}>`
     + `${faces(c, slab.lit)}${lit}${markSvg(slab, state, context)}${name.svg}</g>`;
-  return { svg, points: [...outline(c), ...(name.rect ? [[name.rect[0], name.rect[1]], [name.rect[2], name.rect[3]]] : [])] };
+  const [x0, y0, x1, y1] = name.rect ?? [];
+  return {
+    svg, name: name.rect && [[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
+    points: [...outline(c), ...(name.rect ? [[x0, y0], [x1, y1]] : [])],
+  };
 }
 
 /** Dotted lines up the three near corners of a run of slabs, from the lowest. */
@@ -167,6 +171,12 @@ function arrows(view, slabs, state, { project, any }) {
  */
 function fromPart(view, box, lowest, state, { project, side }) {
   const c = cornersOf(lowest, state, project);
+  // Beside a box of filed sheets the ties leave one card, the newest: the taller one in front (src/shapes.js).
+  const card = side === 'right' && box.form === 'files' && [box.x1 - 7, box.y0 + 14];
+  if (card) {
+    const lines = [[box.z1 + 18, c.lft], [box.z1, c.lnb]].map(([z, end]) => line('tie', [project(...card, z), end]));
+    return `<g data-key="${view.id}:part:tie" opacity="${shown(state)}">${lines.join('')}</g>`;
+  }
   const [from, to] = side === 'above'
     ? [[[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1]], [c.lnb, c.rnb, c.rfb]]
     : [[[side === 'right' ? box.x1 : box.x0, box.y0], [side === 'right' ? box.x1 : box.x0, box.y1]],
@@ -185,7 +195,10 @@ function picture(view, slabs, state, context) {
   ));
   const lines = spec.inPlace ? ties(view.id, outer, state, project) : fromPart(view, box, slabs[0], state, context);
   const find = (id) => slabs.find((slab) => slab.item.id === id);
-  const links = linksSvg(view, context.lit, state, { ...context, find });
+  // What a link's word may not lie on: every sheet of this picture, and its name.
+  const busy = slabs.filter((slab) => slab.shut.t || state !== 'shut').map((slab) => outline(cornersOf(slab, state, project)));
+  busy.push(...sheets.flatMap((entry) => (entry.name ? [entry.name] : [])));
+  const links = linksSvg(view, context.lit, state, { ...context, find, busy });
   return {
     svg: `${lines}${inner.join('')}${sheets.map((entry) => entry.svg).join('')}${arrows(view, slabs, state, context)}${links.svg}`,
     points: [...sheets.flatMap((entry) => entry.points), ...links.points],

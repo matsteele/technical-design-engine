@@ -18,19 +18,21 @@ const startedRoom = (node) => (node.state === 'in-progress' ? 14 : 0);
  * stretch of the front it covers, the open circle of a part in progress included.
  */
 export function nameOf(node) {
-  const size = sizeOf(node);
+  const fit = node.fit ?? {}; // where a covered name was moved to on its own face: see fitNames
+  const size = fit.size ?? sizeOf(node);
   const wide = Math.max(...node.lines.map((line) => width(line, size)));
   const left = node.shape === 'slab';
   const x = { slab: node.x0 + (node.nameShift ?? (startedRoom(node) ? 22 : 12)), proc: node.nameX }[node.shape]
     ?? (node.x0 + node.x1) / 2;
   // A casing's name stands below its window; a cloud's on its own face, which is behind the box's front.
-  const [y, z] = (node.form === 'casing' && [node.y0, node.z0 + 22])
+  const [y, face] = (node.form === 'casing' && [node.y0, node.z0 + 22])
     || (node.form === 'cloud' && [(node.y0 + node.y1) / 2 - 14, node.z0 + 0.4 * (node.z1 - node.z0)])
     || [node.y0, (node.z0 + node.z1) / 2];
-  const from = (left ? x : x - wide / 2) - startedRoom(node);
+  const [at, z] = [x + (fit.dx ?? 0), face + (fit.dz ?? 0)];
+  const from = (left ? at : at - wide / 2) - startedRoom(node);
   const tall = size + PITCH * (node.lines.length - 1);
   return {
-    x, y, z, size, align: left ? 'start' : 'middle', wide,
+    x: at, y, z, size, align: left ? 'start' : 'middle', wide,
     from, to: from + wide + startedRoom(node), low: z - tall / 2, high: z + tall / 2,
   };
 }

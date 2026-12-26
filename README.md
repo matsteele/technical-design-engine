@@ -326,11 +326,14 @@ draw it again. A scene that uses shapes, `links`,
 the floor between the people and the row, in front of what `front_of` names. A part with `"place": "bench"` is used
 only by processes: it and the processes then stand on a floor of their own over the row. Both need the perspective. Every line is named
 `from>to`, a process's own too: `bench-part>process` for what it uses and `process>part` for what it hands on. `to`
-may be a list, `"hands_on": {"name": "...", "mark": "..."}` lays a tablet on the line, and
+may be a list, `"hands_on": {"name": "...", "mark": "..."}` lays a tablet on the line, lit with its line or by an `id` of its own,
+and
 `"uses": [{"id": "...", "name": "..."}]` names the shared line. A flow may carry `"tie": true` (a thin dotted line),
 `"both": true` (two arrow heads) or `"quiet": true` (drawn only where a stop lights both ends). For an arrangement a
 decider has approved, `"layout": {"level": {"at": {"part-id": [x, y]}, "why": "..."}}` gives the middle of each
-part's foot, x along the row and y back: every part of one level or none of it.
+part's foot, x along the row and y back: every part of one level or none of it. Nothing is pushed about there. A covered
+name moves on its own face or takes a smaller size, and the first base reaches further left; a name or a line's word
+still covered fails `check`.
 
 A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
 under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build
@@ -340,8 +343,7 @@ The layout is its own: names are painted on the fronts of their boxes, a box gro
 is a beam, and boxes are moved apart until no name is covered, both as the drawing stands closed and as it settles
 when a part opens. The `ground` check reads it settled.
 A top is the lightest face, a front is paper and the side that runs back is the shade; what a stop lights takes a
-stronger tint on every face and a heavier outline. A closed `layers` view is seams round the box's front and side, a
-closed `steps` view a chain of nodes along its top. A `contrast` check holds the tints apart, light and dark, a
+stronger tint on every face and a heavier outline. A closed `layers` or `steps` view is seams round the box's front and side. A `contrast` check holds the tints apart, light and dark, a
 `theme.css` included. A line that ends behind a box keeps its place along that edge in both views, a line between
 neighbours runs from the side of one front to the next, and a routed line is solved as the drawing settles.
 Every floating word is tied to a place on its own line or plate and is clear in both views. The names of the levels
@@ -493,6 +495,8 @@ there is one to show, and never the state in words.
 
 **`theme.css`**: colours. Exactly `:root{...}` and `@media (prefers-color-scheme:dark){:root{...}}`, the same
 custom properties in both.
+A colour you leave out keeps the look's, light and dark. `check` warns where one you set no longer reads with one you
+left out, such as a light `--floor` under the dark boxes.
 
 **`frames/<name>.html`**: a mock-up shown in a drawer, named by a block of a `more` entry:
 

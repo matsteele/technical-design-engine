@@ -2,7 +2,7 @@
 // people's ways in stand between them and the row, the processes stand on a floor of their own over it, and every
 // line is routed on the floor it runs on. World units: x along the row, y back, z up.
 
-import { TURNED } from './kit.js';
+import { TURNED, nameHigh } from './kit.js';
 import { hull, meets, width } from './lines.js';
 
 export const placed = (scene) => Boolean(scene.layout?.level) || scene.parts.some((p) => ['entry', 'bench'].includes(p.place));
@@ -19,6 +19,7 @@ export function placedWords({ parts, processes, flows }) {
 }
 
 const SLAB = 32;
+const MARK_ROOM = 60;
 const DEEP = { base: [-70, 90], row: [-45, 45], behind: [-35, 35], entry: [-30, 30], front: [-23, 23], deck: [-30, 30] };
 const HIGH = { entry: 30, front: 30, deck: 36, behind: 44 };
 const Y = { base: 0, row: 0, entry: -200, front: -400, behind: 340, deck: 20 };
@@ -56,8 +57,9 @@ function abut(bases, need) {
   const row = [...bases].sort((a, b) => a.x - b.x);
   const edges = row.slice(1).map((b, i) => row[i].x + ((b.x - row[i].x) * need(row[i])) / (need(row[i]) + need(b)));
   row.forEach((b, i) => {
-    const right = edges[i] ?? b.x + need(b) / 2;
-    const left = edges[i - 1] ?? b.x - Math.max(need(b) / 2, right - b.x);
+    const left = edges[i - 1] ?? b.x - Math.max(need(b) / 2, (edges[i] ?? b.x + need(b) / 2) - b.x);
+    // The last base has nothing on its right: it reaches as far as its name and mark need.
+    const right = edges[i] ?? Math.max(b.x + need(b) / 2, left + need(b));
     [b.node.x0, b.node.x1] = [left, right];
   });
 }
@@ -122,7 +124,8 @@ export function layPlaced(context, make, tall) {
   const ground = bases.filter((b) => !under(b));
   const span = (b) => {
     const all = spanned(b);
-    const own = nodes.get(b.id).x1; // as wide as its name, at least
+    // As wide as its name, at least, and the mark that stands after the name.
+    const own = nodes.get(b.id).x1 + (b.mark ? MARK_ROOM : 0);
     return all.length ? Math.max(own, Math.max(...all.map((n) => n.x1)) - Math.min(...all.map((n) => n.x0)) + 24) : own;
   };
   const wide = new Map(bases.map((b) => [b.id, span(b)]));
@@ -165,8 +168,15 @@ export function layPlaced(context, make, tall) {
   for (const level of ['entry', 'front', 'behind']) {
     const items = of(level);
     put(items, level, (p) => near(p, joined(p)));
-    for (const p of items) [nodes.get(p.id).z0, nodes.get(p.id).z1] = [0, HIGH[level]];
+    // A plinth holds its name, or the name spills over what stands on it.
+    const under = level === 'behind' ? 0 : 15;
+    const high = Math.max(HIGH[level], ...items.map((p) => (context.turned ? nameHigh(nodes.get(p.id).lines) - under : 0)));
+    for (const p of items) [nodes.get(p.id).z0, nodes.get(p.id).z1] = [0, high];
   }
+
+  // A name no place on its front clears: the first base, with nothing on its left, reaches further that way.
+  const [first] = ground.map((b) => nodes.get(b.id)).sort((a, b) => a.x0 - b.x0);
+  if (first) first.x0 -= context.push?.first ?? 0;
 
   context.far = Math.max(...[...nodes.values()].map((n) => n.y1)) + 40;
 
@@ -270,7 +280,7 @@ function stepped({ near, far, nearX, farX }, boxes, bases) {
 function across(a, b) {
   const [left, right] = middle(a) < middle(b) ? [a, b] : [b, a];
   const y = Math.max(left.y0, right.y0) + Math.min(left.y1 - left.y0, right.y1 - right.y0) / 2;
-  const z = Math.max(left.z0, right.z0) + (left.z0 === 0 ? 0 : 14);
+  const z = Math.max(left.z0, right.z0) + (left.z0 === 0 ? 0 : left.lift || right.lift ? 6 : 14);
   const points = [[left.x1, y, z], [right.x0, y, z]];
   return left === a ? points : points.reverse();
 }
@@ -336,7 +346,7 @@ function deckRoutes(context) {
         points = [[middle(node) - 24, node.y0, z], [middle(node) - 24, front, z], [x, front, z], [x, over, z], [x, over, target.z1]];
       }
       add(q.id, id, word, points);
-      if (i === 0 && q.token) tokens.push({ from: q.id, to: id, mark: q.token, at: points[1] });
+      if (i === 0 && q.token) tokens.push({ from: q.id, to: id, id: q.tokenId, mark: q.token, at: points[1] });
     });
   }
   // A flow to or from the floor of processes is drawn as written: a process may hand something to a person.

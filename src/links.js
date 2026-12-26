@@ -2,7 +2,7 @@
 // World points come from the slabs, so a line shut and open has the same elements.
 import { f1 } from './fmt.js';
 import { drawBlockMark, drawMark, escape, frontFace, pointList, topFace } from './kit.js';
-import { width } from './lines.js';
+import { meets, width } from './lines.js';
 import { QUIET_SIZE } from './opened.js';
 
 export const THICK_BLOCK = 12; // the items of an `around` with `thick`, at least
@@ -40,15 +40,32 @@ function head(points) {
 
 const place = (slab, [u, v]) => [slab.x0 + u * (slab.x1 - slab.x0), slab.y0 + v * (slab.y1 - slab.y0)];
 
+const spanOf = (text, [x, y], align) => {
+  const wide = width(text, QUIET_SIZE, false);
+  const from = { start: x, end: x - wide, middle: x - wide / 2 }[align];
+  return [[from, y - 7], [from + wide, y - 7], [from + wide, y + 7], [from, y + 7]];
+};
+
+/**
+ * The first of these places, each [x, y, align], where the word lies on no sheet and no name of `busy`; else one
+ * left of them all, level with the first. Returned as the word's middle: the two states must not differ in
+ * alignment, which the move between them does not carry.
+ */
+function clearPlace(text, places, busy) {
+  const half = width(text, QUIET_SIZE, false) / 2;
+  const middles = places.map(([x, y, align]) => [x + { start: half, end: -half, middle: 0 }[align], y]);
+  const found = middles.find((at) => !busy.some((outline) => meets(spanOf(text, at, 'middle'), outline)));
+  return found ?? [Math.min(...busy.flat().map(([x]) => x)) - 8 - half, places[0][1]];
+}
+
 /** A word tied to nothing but its own end of a line: {svg, rect}. `align` is 'start', 'end' or 'middle'. */
 function word(text, [x, y], align) {
   if (!text) return { svg: '', points: [] };
-  const wide = width(text, QUIET_SIZE, false);
-  const from = { start: x, end: x - wide, middle: x - wide / 2 }[align];
+  const [[from, top], , [to, bottom]] = spanOf(text, [x, y], align);
   const cls = { start: 'dim', end: 'left dim', middle: 'mid dim' }[align];
   return {
     svg: `<text class="${cls}" x="${f1(x)}" y="${f1(y)}">${escape(text)}</text>`,
-    points: [[from, y - 7], [from + wide, y + 7]],
+    points: [[from, top], [to, bottom]],
   };
 }
 
@@ -80,7 +97,7 @@ function between(link, [from, to], { state, project }) {
 }
 
 /** A pin through several sheets, with a dot on top and a stamp on each sheet it goes through. */
-function through(link, ends, { state, project }) {
+function through(link, ends, { state, project, busy }) {
   const byHeight = [...ends].sort((a, b) => b[state].z - a[state].z);
   const [x, y] = place(byHeight[0], link.at ?? PIN);
   const top = project(x, y, byHeight[0][state].z + byHeight[0][state].t + PIN_ABOVE);
@@ -90,7 +107,9 @@ function through(link, ends, { state, project }) {
     const at = project(x, y, slab[state].z + slab[state].t);
     return `${circle('link', at, 6.5)}${circle('link', at, 4.2)}${line('link', [[at[0] - 4, at[1]], [at[0] + 4, at[1]]])}`;
   });
-  const name = word(link.name, [top[0], top[1] - 12], 'middle');
+  const at = clearPlace(link.name ?? '', [[top[0], top[1] - 12, 'middle'], [top[0] + 10, top[1], 'start'],
+    [top[0] - 10, top[1], 'end'], [top[0], top[1] - 34, 'middle']], busy);
+  const name = word(link.name, at, 'middle');
   return {
     svg: `${line('link', [top, foot])}${stamps.join('')}${circle('dot', top, 4)}${name.svg}`,
     points: [[top[0] - 6, top[1] - 6], foot, ...name.points],
@@ -120,7 +139,7 @@ const BOX_EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4
 const corners = (x0, x1, y0, y1, z0, z1) => [z0, z1].flatMap((z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]);
 
 /** A wire case round neighbouring sheets, its name on a leader at its left; a row of dots along its near foot. */
-function wire(link, ends, { state, project, marks }) {
+function wire(link, ends, { state, project, marks, busy }) {
   const x0 = Math.min(...ends.map((s) => s.x0)) - 5;
   const x1 = Math.max(...ends.map((s) => s.x1)) + 5;
   const y0 = Math.min(...ends.map((s) => s.y0)) - 5;
@@ -139,7 +158,7 @@ function wire(link, ends, { state, project, marks }) {
   const anchor = project(x0, y0, (z0 + z1) / 2);
   const name = word(link.name, [anchor[0] - 26, anchor[1]], 'end');
   const lead = link.name ? line('leader', [anchor, [anchor[0] - 22, anchor[1]]]) : '';
-  const row = link.row ? dots(link.row, project(x0, y0, z0), project(x1, y0, z0)) : { svg: '', points: [] };
+  const row = link.row ? dots(link.row, project(x0, y0, z0), project(x1, y0, z0), busy) : { svg: '', points: [] };
   return {
     svg: `${blocks}${edges.join('')}${band}${lead}${name.svg}${row.svg}`,
     points: [...at, ...name.points, ...row.points],
@@ -147,13 +166,16 @@ function wire(link, ends, { state, project, marks }) {
 }
 
 /** A row of `count` dots under an edge, the last one filled, and its name. */
-function dots({ name, count }, [ax, ay], [bx, by]) {
+function dots({ name, count }, [ax, ay], [bx, by], busy) {
   const spots = Array.from({ length: count }, (_, i) => {
     const share = (i + 0.5) / count;
     return [ax + (bx - ax) * share, ay + (by - ay) * share + 10];
   });
   const marks = spots.map((at, i) => circle(i === count - 1 ? 'dot' : 'link ring', at, 3));
-  const label = word(name, [(ax + bx) / 2, Math.max(ay, by) + 26], 'middle');
+  const [first, last] = [spots[0], spots.at(-1)];
+  const at = clearPlace(name ?? '', [[(ax + bx) / 2, Math.max(ay, by) + 26, 'middle'],
+    [first[0] - 10, first[1], 'end'], [last[0] + 10, last[1], 'start']], busy);
+  const label = word(name, at, 'middle');
   return { svg: `${line('link', [spots[0], spots.at(-1)])}${marks.join('')}${label.svg}`, points: [...spots, ...label.points] };
 }
 
@@ -183,11 +205,11 @@ const DRAW = { line: between, through, around: wire, leaves, enlarge };
  * The links of one state: {svg, points}. `find` gives the slab of a sheet's id, or nothing where it is not drawn:
  * a link with a sheet missing is not drawn. `quiet` where none of its sheets is lit while others are.
  */
-export function linksSvg(view, lit, state, { find, project, marks, any }) {
+export function linksSvg(view, lit, state, { find, project, marks, any, busy }) {
   const parts = shownLinks(view, lit).flatMap(({ link, i }) => {
     const ends = endsOf(link).map(find);
     if (ends.some((slab) => !slab)) return [];
-    const { svg, points } = DRAW[kindOf(link)](link, ends, { state, project, marks });
+    const { svg, points } = DRAW[kindOf(link)](link, ends, { state, project, marks, busy });
     const quiet = any && !ends.some((slab) => slab.lit) ? ' quiet' : '';
     return [{
       svg: `<g class="linked${quiet}" data-key="${view.id}.${link.id ?? `link${i}`}" opacity="${state === 'open' ? 1 : 0}">${svg}</g>`,

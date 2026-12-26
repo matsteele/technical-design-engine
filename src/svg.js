@@ -145,6 +145,7 @@ export function readDrawing(source) {
     if (node.attrs.get('class') === 'levels') levels = Number(node.attrs.get('data-left'));
     for (const to of (node.attrs.get('data-to') ?? '').split(' ').filter(Boolean)) flows.add(`${node.attrs.get('data-from')}>${to}`);
     if (node.attrs.has('data-file')) files.add(node.attrs.get('data-file'));
+    if (node.attrs.has('data-token')) flows.add(node.attrs.get('data-token')); // a stop lights it like a line
     const id = node.attrs.get('id');
     if (id === undefined) continue;
     if (ids.has(id)) fail(`duplicate id '${id}'`);

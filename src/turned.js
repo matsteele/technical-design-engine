@@ -23,6 +23,7 @@ export function renderTurned(scene, options, warnings) {
   const found = settle(scene, lifts);
   const { words } = found;
   warnings.push(...found.warnings, ...words.warnings);
+  options.blocked?.push(...new Set(found.blocked ?? []));
   const pictureAt = (s) => paint(found, s, words.at(paint(found, s).model));
   // An opened view is drawn settled, at today's size, on the place its part has in the picture at strength `s`.
   const viewsAt = (s, state, from = scene) => {

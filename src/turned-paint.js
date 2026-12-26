@@ -50,7 +50,7 @@ function markOf(node, sheet) {
   const { x0, x1, y0, y1, z0, z1 } = node;
   const rise = (z1 - z0) * 0.14;
   if (node.shape === 'slab') {
-    const left = Math.max(x0, x1 - SLAB_MARK) + 6;
+    const left = Math.max(Math.max(x0, x1 - SLAB_MARK) + 6, Math.min(nameOf(node).to + 14, x1 - 16));
     return frontFace({ x0: left, x1: x1 - 6, y: y0, z0: z0 + rise, z1: z1 - rise }, sheet.at);
   }
   const back = node.view && { y0: y0 + (y1 - y0) * 0.66, y1: y1 - 4 };
@@ -66,10 +66,12 @@ const lookSpan = ({ shape, x0, x1 }) => (shape === 'box' ? [x0, x1] : [x1 - LOOK
  */
 function lookOf(node, spec, sheet) {
   // A shape shows what it holds itself; only a cylinder has a top for a chain.
-  if (!node.view || (node.form && (node.form !== 'cylinder' || node.view.form === 'layers'))) return '';
+  if (!node.view || (node.form && (node.form !== 'cylinder' || node.view.form === 'layers' || node.view.form === 'steps'))) return '';
   const { x0, x1, y0, y1, z0, z1 } = node;
-  const [from, to] = lookSpan(node);
-  if (node.view.form !== 'layers') {
+  // Steps are sheets one under the other when they open: shut, they are the part's strata, as layers are.
+  const sheets = node.view.form === 'layers' || node.view.form === 'steps';
+  const [from, to] = node.view.form === 'steps' ? [x0, x1] : lookSpan(node);
+  if (!sheets) {
     const top = { top: true, x0: from + 6, x1: to - 6, y0, y1, z: z1 };
     return closedLook(node.view, top, { K: 1, M: 1, project: sheet.at });
   }
@@ -227,7 +229,7 @@ function drawRoute(route, sheet) {
     return runOn(path, end, nodes.get(id), at) ?? outlineOf(nodes.get(id), sheet);
   });
   const id = `${route.from} ${route.to}`;
-  for (const [a, b] of segments(path)) model.strokes.push({ id, from: route.from, to: route.to, order: model.order, points: [a, b] });
+  for (const [a, b] of segments(path)) model.strokes.push({ id, from: route.from, to: route.to, order: model.order, points: [a, b], quiet: Boolean(route.quiet) });
   model.order += 1;
   return { path, outlines };
 }
@@ -285,12 +287,17 @@ function deckSvg(deck, sheet) {
 }
 
 /** What a process hands on, as a tablet lying on its line. */
-function tokenSvg({ from, to, mark, at: [x, y, z] }, sheet) {
+function tokenSvg({ from, to, id, mark, at: [x, y, z] }, sheet) {
   const box = { x0: x - 17, x1: x + 17, y0: y - 12, y1: y + 12, z0: z, z1: z + 6 };
-  const faces = facesOf(box, sheet.at).map(([name, corner]) => polygon(name, corner)).join('');
+  const shown = facesOf(box, sheet.at);
+  // It lies over its line, so a word must not be put under it.
+  sheet.model.order += 1;
+  for (const [, corner] of shown) sheet.model.solids.push({ id: `tablet ${from}`, order: sheet.model.order, points: corner });
+  const faces = shown.map(([name, corner]) => polygon(name, corner)).join('');
   const art = mark && sheet.marks[mark]
     ? drawMark(topFace({ x0: box.x0 + 4, x1: box.x1 - 4, y0: box.y0 + 3, y1: box.y1 - 3, z: box.z1 }, sheet.at), sheet.marks[mark]) : '';
-  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}">${faces}${art}</g>`;
+  const own = id ? ` data-token="${escape(id)}"` : '';
+  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}"${own}>${faces}${art}</g>`;
 }
 
 function floorSvg(floor, sheet) {
@@ -373,7 +380,9 @@ export function paint(scene, s, words = null) {
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   };
   const on = (places) => shown.filter((node) => places.includes(node.place));
-  const ways = (list, kind) => list.map((route) => lineGroup(route, sheet, kind));
+  // Quiet lines first: drawn only while lit, they must not run over the words of the others.
+  const ways = (list, kind) => [...list].sort((a, b) => Boolean(b.quiet) - Boolean(a.quiet))
+    .map((route) => lineGroup(route, sheet, kind));
   const under = floor ? floorSvg(floor, sheet) : [];
   const open = groundSvg(sheet);
   on(['behind']).forEach(group);

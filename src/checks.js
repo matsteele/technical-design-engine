@@ -4,7 +4,7 @@ import { findChrome } from './browser.js';
 import { CallError, DesignError, VERSION, inside, versionNotice } from './config.js';
 import { loadDesign } from './design.js';
 import { BROWSER_CHECKS, checkPage } from './full.js';
-import { contrastFaults } from './contrast.js';
+import { contrastFaults, themeGaps } from './contrast.js';
 import { groundFaults } from './ground.js';
 import { publish as certify, withdraw } from './guards.js';
 import { longPoints, unknownShortForms, unnamedParts } from './history.js';
@@ -36,7 +36,7 @@ function checkParts({ design, refs }) {
   const looked = refs.parts.length + views.length
     + refs.stops.reduce((n, stop) => n + stop.lit.length + (stop.view === 'all' ? 0 : stop.view.length), 0);
   const about = refs.parts.filter((ref) => ref.via === 'about').map((ref) => ref.part);
-  return result(looked, 'names', [...missingParts(design, refs), ...empty], unnamedParts(design.drawing, about));
+  return result(looked, 'names', [...missingParts(design, refs), ...empty, ...design.blocked], unnamedParts(design.drawing, about));
 }
 
 /** What states.json holds of each state in use and the page shows on hover. A title that `live` fetches is not here. */
@@ -201,7 +201,7 @@ function checkAcronyms(context) {
 // name, what it needs, whether looking at nothing fails, the check
 /** Under the turning view, what a stop lights must stand out from what it does not. */
 function checkContrast({ design }) {
-  return result(2, 'colour schemes', contrastFaults(design.theme));
+  return result(2, 'colour schemes', contrastFaults(design.theme), themeGaps(design.theme));
 }
 
 const CHECKS = [

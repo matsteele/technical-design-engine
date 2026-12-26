@@ -101,7 +101,8 @@ function faults(rect, { model }, order, words, edge) {
   // as one; the floor's edges and the open ground's are thin.
   const [x0, y0, x1, y1] = [rect[0] - TUBE, rect[1] - TUBE, rect[2] + TUBE, rect[3] + TUBE];
   const wider = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  const crossed = model.strokes.filter((stroke) => meets(stroke.points, stroke.from && !stroke.thin ? wider : quad))
+  // A quiet line is drawn only while it is lit, so a word may stand where it runs.
+  const crossed = model.strokes.filter((stroke) => !stroke.quiet && meets(stroke.points, stroke.from && !stroke.thin ? wider : quad))
     .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? edge : 1), 0);
   const named = model.names.filter((name) => meets(name.points, quad)).length;
   const covered = model.solids.filter((solid) => (solid.order > order ? meets(quad, solid.points)
@@ -139,10 +140,12 @@ function choose(candidates, host, pictures, taken, gated) {
       score += faults(rect, picture, order, taken[k], host.key.label ? 1 : 0.25) + (gated ? onGates(rect, picture, host) : 0);
       if (score >= least) break;
       const own = distance(rect, path);
-      const nearer = [...picture.model.hosts.values()].some((other) => other.line && other.path !== path
+      const nearer = [...picture.model.hosts.entries()].some(([key, other]) => other.line && !key.quiet && other.path !== path
         && distance(rect, other.path) < own - 1);
       if (nearer) score += 0.5;
-      if (host.line && typeof host.key !== 'string' && own > NEARBY) score += 4; // never clear: the word would not be read as its line's
+      // Past NEARBY only where nothing closer is clear, and no other line is nearer; past twice that, never clear:
+      // the word would not be read as its line's.
+      if (host.line && typeof host.key !== 'string' && own > NEARBY) score += nearer || own > 2 * NEARBY ? 4 : 0.75;
     }
     if (score < least) [best, least] = [candidate, score];
     if (!score) break;
