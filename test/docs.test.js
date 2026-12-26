@@ -91,3 +91,9 @@ test("the README gives the text's width of a wide window and of a narrower one, 
   }
   assert.match(readme, /37% of the width, between 340 and 760 px; in a window from 768 to 1099 px [^.]*\.45% less 44 px\), at least 280 px/);
 });
+
+test('the Unreleased changes start with what a design may have to change', () => {
+  const [, section] = doc('CHANGELOG.md').split(/^## /m);
+  if (!section.startsWith('Unreleased')) return;
+  assert.match(section, /^Unreleased\n\nBuild again\. Most designs need no change\. Look at these:\n\n- /);
+});

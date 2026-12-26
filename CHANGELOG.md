@@ -4,7 +4,34 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
-Build again: every page has the new frame. Nothing to change in a design.
+Build again. Most designs need no change. Look at these:
+
+- A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else: other parts, their
+  lines and the floors are left out, and the frame goes round what is left, however small. A part that stands on a base
+  stays where a line that stays ends on that base. `view` is not used at such a stop, and `sheet` and `pictures` no
+  longer count it as shown. To keep such a stop as it was, take `keep` out of it; else list in `keep` what must stay.
+- `pictures` fails a stop whose `keep` leaves nothing to show. Light or keep a part there, or take `keep` out.
+- `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and
+  a part in `view` or `keep` counts as shown. An exception under `fail` for a warning that is gone now fails: remove it.
+- Perspective: a part behind the row, or a way in, is no longer hidden. Where the parts painted after it cover more
+  than a third of it, it is moved back in depth and the floor grows with it. A given place (`layout.level`) that was
+  not kept gets a warning: give the place it moved to, or leave it. A part no depth within 240 units clears fails
+  `check`: move it, or what hides it, along the row. Bases, tablets and what stands on a base are left out.
+- Perspective: lifted gates and their names lie on no part's name. They go higher, turn their names to the left or
+  stand back along the line; where none of that is clear, `check` says whose name is covered: move that part or shorten
+  the names. On a long stretch gates stand nearer the part the line runs to, and where both ends would make their names
+  too small the frame leaves out the end the line runs from.
+- `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. Each block comes
+  from the nearest file that has it, and the guards of all of them add up: `check` and the certificate name each file
+  that gave one. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read: read the
+  files `check` names, and take out what should not run.
+- Outside a repository a `house.md` beside a design is not read. Put it in the `.designs/` that holds the design.
+- A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s, where no name
+  comes back after another and one run at least holds two stops. Else there are no tabs and the numbers go straight
+  through. A `group` always wins. To have no tabs whatever the eyebrows say, give the first text file one `group`.
+  A " · " inside a link or code does not split an eyebrow.
+
+Also new; every page has the new frame:
 
 - The page round the drawing is one frame for every design: the drawing left and the text right with the divider and the
   stops' dots between them; a bar with the groups as tabs, the filters, the title and a Scroll or Scan switch; a number
@@ -18,24 +45,14 @@ Build again: every page has the new frame. Nothing to change in a design.
 - A row with more tabs than fit fades the edge that has more behind it, and always holds the current tab whole.
 - The words of what a process takes in fade with their surroundings at a framed or opened stop, on the page and in `sheet`.
 - Without scripts the groups in the bar wrap, and the bar goes with the page, so that no name is cut.
-- A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s, where no name
-  comes back after another and one run at least holds two stops. Else there are no tabs and the numbers go straight
-  through. A `group` always wins. To have no tabs whatever the eyebrows say, give the first text file one `group`.
-  A " · " inside a link or code does not split an eyebrow.
 - The skill groups a page's stops into a few tabs of several stops each. The headings of a spec are what the text covers,
   not a tab each.
 - Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a
   complete `theme.css`; one browser check at a time on a machine.
 - A guard takes `{text}`: `made/text.txt`, all a reader can see or hover, named in the certificate.
-- `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. Each block comes
-  from the nearest file that has it, and the guards of all of them add up: `check` and the certificate name each file
-  that gave one. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.
-- Outside a repository a `house.md` beside a design is not read, only that of the `.designs/` that holds it.
 - `check` without a browser names the word of a lit line, or of one with an end in `view`, that a framed stop may cut.
   A word wholly outside the frame is named only for a lit line.
 - `check` without a browser names, one line a stop, the parts an opened view may hide from the stop's phrases.
-- `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and
-  a part in `view` or `keep` counts as shown. An exception under `fail` for a warning that is gone now fails: remove it.
 - `sheet`: a stop of two moves says both. A stop whose `view` frames what it lights or opens is one move, whichever
   gates it opens, and a part in `view` or `keep` counts as shown.
 - `views`: a view too wide says by how many units, and how much of its longest name to cut.
@@ -47,21 +64,8 @@ Build again: every page has the new frame. Nothing to change in a design.
   shows its mark, pale.
 - Perspective: people, ways in and outside systems that a stop lights take the subject's colour on every face, their
   figures too, with their outline in the mark colour and their name in ink. Unlit, they look as before.
-- A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else: other parts, their
-  lines and the floors are left out, and the frame goes round what is left, however small. A part that stands on a base
-  stays where a line that stays ends on that base. To keep such a stop as it was, take `keep` out of it.
-  `view` is not used at such a stop: `pictures` says so, and `sheet` and `pictures` no longer count it as shown.
-- `pictures` fails a stop whose `keep` leaves nothing to show: light or keep a part there, or take `keep` out.
-- Perspective: lifted gates and their names lie on no part's name. They go higher, turn their names to the left or
-  stand back along the line; where none of that is clear, `check` says whose name is covered. On a long stretch gates
-  stand nearer the part the line runs to, and where both ends would make their names too small the frame leaves out
-  the end the line runs from.
 - Perspective: a process's leg stands on every shape. Each part now says where its top is (`data-top` on its group),
   a leg on a cylinder ends on its cap and one on a cloud on its upper edge, and `ground` reads the foot against it.
-- Perspective: a part behind the row, or a way in, is no longer hidden. Where the parts painted after it cover more
-  than a third of it, it is moved back in depth and the floor grows with it. A given place (`layout.level`) that was
-  not kept gets a warning; a part no depth within 240 units clears fails `check`. Bases, tablets and what stands on a
-  base are left out.
 
 ## 0.6.0
 
