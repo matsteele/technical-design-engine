@@ -30,6 +30,28 @@ Build again: every page has the new frame. Nothing to change in a design.
 - `sheet`: a stop of two moves says both. A stop whose `view` frames what it lights or opens is one move, whichever
   gates it opens, and a part in `view` or `keep` counts as shown.
 - `views`: a view too wide says by how many units, and how much of its longest name to cut.
+- Perspective: the name of a cloud or a cylinder stays inside its outline. It moves on the face, takes a smaller size
+  or breaks into two lines.
+- Perspective: a long base can open a view. Its width counts the stretch of the base that comes apart, not the whole
+  slab, and the frame goes round that.
+- Perspective: an unlit sheet whose face can be seen, the top one of a stack or one with 30 units or more over it,
+  shows its mark, pale.
+- Perspective: people, ways in and outside systems that a stop lights take the subject's colour on every face, their
+  figures too, with their outline in the mark colour and their name in ink. Unlit, they look as before.
+- A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else: other parts, their
+  lines and the floors are left out, and the frame goes round what is left, however small. A part that stands on a base
+  stays where a line that stays ends on that base. To keep such a stop as it
+  was, take `keep` out of it.
+- Perspective: lifted gates and their names lie on no part's name. They go higher, turn their names to the left or
+  stand back along the line; where none of that is clear, `check` says whose name is covered. On a long stretch gates
+  stand nearer the part the line runs to, and where both ends would make their names too small the frame leaves out
+  the end the line runs from.
+- Perspective: a process's leg stands on every shape. Each part now says where its top is (`data-top` on its group),
+  a leg on a cylinder ends on its cap and one on a cloud on its upper edge, and `ground` reads the foot against it.
+- Perspective: a part behind the row, or a way in, is no longer hidden. Where the parts painted after it cover more
+  than a third of it, it is moved back in depth and the floor grows with it. A given place (`layout.level`) that was
+  not kept gets a warning; a part no depth within 240 units clears fails `check`. Bases, tablets and what stands on a
+  base are left out.
 
 ## 0.6.0
 

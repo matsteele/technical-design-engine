@@ -2,7 +2,8 @@
 // clears too; the camera then makes the near things larger, so boxes are moved apart until no name is covered
 // there either.
 import { meets } from './lines.js';
-import { firstHidden, fitNames, hidden } from './turned-fit.js';
+import { clearBodies } from './turned-bodies.js';
+import { firstHidden, fitNames, fitRound, hidden } from './turned-fit.js';
 import { pair } from './roles.js';
 import { layout } from './scene.js';
 import { paint, shownIn } from './turned-paint.js';
@@ -35,13 +36,23 @@ export function stage(scene, lifts, push) {
   raiseLifted(context, lifts);
   context.between = [];
   const shown = shownIn(context);
+  const { moved, stuck } = clearBodies(context, shown, KEYS);
+  if (scene.layout?.level) { // places a decider gave: say which were not kept
+    for (const [id, far, by] of moved) {
+      warnings.push(`'${id}' moved ${far} units back from its given place: '${by}' hid more than a third of it`);
+    }
+  }
+  const hiddenBodies = stuck.map(([id, by]) => `'${by}' hides more than a third of '${id}', `
+    + 'and no depth within 240 units clears it: move one of them along the row');
+  warnings.push(...hiddenBodies);
+  if (context.far !== undefined) context.far = Math.max(context.far, ...shown.map((node) => node.y1 + 40));
   const floor = floorOf(context, shown);
   const camera = cameraOf(floor, shown);
   const { routes, reach } = placed(scene) ? { routes: placedRoutes(context), reach: new Map() }
     : routesOf(context, shown, camera, warnings);
   const own = shown.filter((node) => node.place === 'own');
   const ground = own.length ? groundOf(own) : null;
-  return { context, shown, floor, camera, routes, reach, ground, warnings };
+  return { context, shown, floor, camera, routes, reach, ground, warnings, hiddenBodies };
 }
 
 /** The open ground under wholly new parts, and its label. */
@@ -81,11 +92,12 @@ export function settle(scene, lifts) {
     found.warnings.splice(0, found.warnings.length, ...new Set([...found.warnings, ...names]));
     const words = wordsOf(found);
     // Places a decider gave are never pushed about, so what is still covered in them is a fault, not a warning.
-    const blocked = scene.layout?.level ? [...names, ...words.warnings] : [];
+    const blocked = [...found.hiddenBodies, ...(scene.layout?.level ? [...names, ...words.warnings] : [])];
     return { ...found, words, blocked };
   }
   for (let round = 0; ; round += 1) {
     const found = stage(scene, lifts, push);
+    fitRound(found, KEYS);
     const clashes = KEYS.flatMap((s) => covered(paint(found, s).model));
     const back = clashes.some(([name]) => name.place === 'behind');
     const front = clashes.some(([name, by]) => name.place !== 'behind' && by.place === 'front');
@@ -100,7 +112,7 @@ export function settle(scene, lifts) {
     const away = round < ROUNDS && short.some((key) => key.kind === 'floor'); // an outside system's line too short
     if (settled && !forward && !apart.length && !away) {
       for (const [name, by] of clashes) found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
-      return { ...found, words };
+      return { ...found, words, blocked: found.hiddenBodies };
     }
     if (back || away) push.back += PUSH.back;
     if (front || forward) push.front += PUSH.front;

@@ -3,7 +3,7 @@
 import { outline, overshoot } from './drawn-stack.js';
 import { f1 } from './fmt.js';
 import { drawFace, escape, pointList } from './kit.js';
-import { width } from './lines.js';
+import { bounds, corners, hull, width } from './lines.js';
 import { NAME_SIZE } from './opened.js';
 
 export const GATE = {
@@ -14,19 +14,31 @@ export const GATE = {
   lower: [96, 76, 60], // and the lifts tried where the first would cover a part
   stem: 16, // from the highest gate to the lowest name
   row: 18, // from one name to the next above it
+  higher: [142, 166, 190], // tried where today's lifts would lay a gate on a name
 };
+const LONG = 4; // on a stretch this many times the opened gates' length they stand nearer where the line runs to
+const NEARER = 2 / 3;
+/** How far back towards where the line runs from, as a share of the stretch, the last resort stands the gates. */
+export const BACK = 1 / 3;
 const HEAD = 7;
 
 const line = (name, points) => `<polyline class="${name}" points="${pointList(points)}"/>`;
 const face = (name, points) => `<polygon class="${name}" points="${pointList(points)}"/>`;
 
 /** The middle of the longest stretch of a flow's path in the world, and the way the flow runs there. */
-export function middleOf(path) {
+export function middleOf(path, share = 0.5) {
   const long = ([ax, ay], [bx, by]) => Math.hypot(bx - ax, by - ay);
   const stretches = path.slice(1).map((b, i) => [path[i], b]);
   const [a, b] = stretches.reduce((best, each) => (long(...each) > long(...best) ? each : best));
   const length = long(a, b) || 1;
-  return { at: a.map((value, i) => (value + b[i]) / 2), along: [(b[0] - a[0]) / length, (b[1] - a[1]) / length] };
+  return { at: a.map((value, i) => value + (b[i] - value) * share), along: [(b[0] - a[0]) / length, (b[1] - a[1]) / length] };
+}
+
+/** Where the gates of a view stand on a flow: midway, or nearer its end where the stretch is long; `back` of it. */
+function placeOf(view, path, back = 0) {
+  const stretch = path.slice(1).map((b, i) => Math.hypot(b[0] - path[i][0], b[1] - path[i][1]));
+  const open = (view.items.length - 1) * GATE.open.step + GATE.open.wide;
+  return middleOf(path, (Math.max(...stretch) > LONG * open ? NEARER : 0.5) - back);
 }
 
 /** The point so far along the flow, across it (towards the back of a row) and above it. */
@@ -68,7 +80,7 @@ function plate(place, along, size, P) {
 
 /** The shut gates of one view on its flow, as the drawing has them at every picture. */
 export function shutGates(view, path, project) {
-  const place = middleOf(path);
+  const place = placeOf(view, path);
   const P = frameOf(place, project);
   const count = view.items.length;
   const drawn = farFirst(count, place).map((i) => {
@@ -89,23 +101,26 @@ function arrowHead([ax, ay], [bx, by]) {
 }
 
 /** A name over its gate, on a stem; the first stands highest, so that no stem crosses one. */
-function stem(item, foot, y, shown, cls) {
+function stem(item, foot, y, shown, cls, left) {
   const [x] = foot;
+  const [from, to] = [x + (left ? -5 : 5), x + (left ? -1 : 1) * (5 + width(item.name, NAME_SIZE, true))];
   return {
     svg: `<g class="label" opacity="${shown}"><line class="leader" x1="${f1(x)}" y1="${f1(foot[1])}" x2="${f1(x)}" y2="${f1(y)}"/>`
-      + `<text${cls && ` class="${cls}"`} x="${f1(x + 5)}" y="${f1(y)}">${escape(item.name)}</text></g>`,
-    points: [[x, y - NAME_SIZE * 0.6], [x + 5 + width(item.name, NAME_SIZE, true), y + NAME_SIZE * 0.6]],
+      + `<text${cls && ` class="${cls}"`} x="${f1(from)}" y="${f1(y)}"${left ? ' style="text-anchor:end"' : ''}>`
+      + `${escape(item.name)}</text></g>`,
+    points: [[x, y - NAME_SIZE * 0.6], [to, y + NAME_SIZE * 0.6]],
   };
 }
 
 /**
  * The picture of one view of gates along a flow's `path`, shut on it or `open` over it, for one lit set:
- * {svg, points}. `context` is {project, marks, lit}.
+ * {svg, points, gates, names}, the last two the outline of each gate and each name. `context` is {project, marks, lit},
+ * and as the choice of a clear place has it: {lift, left, back}.
  */
 export function gatesPicture(view, path, pose, context) {
   const open = pose === 'open';
   const size = open ? { ...GATE.open, lift: context.lift ?? GATE.open.lift } : GATE.shut;
-  const place = middleOf(path);
+  const place = placeOf(view, path, open ? context.back : 0);
   const P = frameOf(place, context.project);
   const count = view.items.length;
   const at = (i) => offset(i, count, size.step);
@@ -118,8 +133,9 @@ export function gatesPicture(view, path, pose, context) {
     const lit = context.lit.includes(item.id);
     const any = view.items.some((each) => context.lit.includes(each.id));
     const tops = gates.map((g) => Math.min(g.corners.lft[1], g.corners.rft[1]));
-    const y = Math.min(...tops) - GATE.stem - (count - 1 - i) * GATE.row;
-    return stem(item, gates[i].corners.rft, y, shown, any && !lit ? 'dim' : '');
+    // Names to the left of their stems stack the other way, so that no stem crosses one.
+    const y = Math.min(...tops) - GATE.stem - (context.left ? i : count - 1 - i) * GATE.row;
+    return stem(item, gates[i].corners.rft, y, shown, any && !lit ? 'dim' : '', context.left);
   });
   const body = farFirst(count, place).map((i, n, order) => {
     const item = view.items[i];
@@ -146,5 +162,7 @@ export function gatesPicture(view, path, pose, context) {
       + `<g data-key="${view.id}:out" opacity="${shown}">${last}</g>`
       + [...names].reverse().map((n) => n.svg).join(''),
     points: [...gates.flatMap((g) => g.points), ...(open ? [start, end, ...names.flatMap((n) => n.points)] : [])],
+    gates: gates.map((g) => hull(g.points)),
+    names: names.map(({ points }) => corners(bounds(points))),
   };
 }

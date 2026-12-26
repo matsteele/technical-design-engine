@@ -63,6 +63,15 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
 - A way in that people use stands between them and the row (`place: entry`); what only processes use stands with
   them on their own floor (`place: bench`). Type no places: `layout.level` is for an arrangement already approved. With
   typed places, a name or a line's word the engine cannot clear fails `check`: move the part it names.
+- A part behind the row, or a way in, that others would hide by more than a third is moved back in depth; typed places
+  get a warning that says how far. Where no depth clears it, `check` names both parts: move one along the row.
+- A process may use a part of any shape: its leg ends on the top, the rim or the cap, and on a cloud's upper edge.
+- Gates opened on a flow keep off every part's name. A `views` fault that says one would be covered means there is no
+  room: give the two ends more distance.
+- A lit person, way in or outside system takes the subject's colour, as a lit part of the design does.
+- A sheet that is not lit still shows its mark, pale, where its face can be seen.
+- A base may open a view, however long it is: the frame goes round the stretch that comes apart.
+- A name on a cloud or a cylinder stays inside its outline, on two lines if need be.
 - A tablet (`hands_on` with a `mark`) lights with its line, or by the `id` you give it there.
 - A flow's `tie`, `both` and `quiet`, a list in `to`, a `mark` in `hands_on`, a `name` in `uses` and `front_of` are
   drawn only under the perspective, in a scene with a `place: entry` or `place: bench` part or a `layout.level`.

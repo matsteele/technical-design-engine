@@ -6,6 +6,7 @@ import {
 } from './kit.js';
 import { hits, overlap, width } from './lines.js';
 import { PIPE, pipe } from './pipe.js';
+import { legX, topAt } from './shapes.js';
 
 export const PLATE = { near: 23, far: 67 }; // a view sheet's depth
 const LIFT = 78; // the lowest plate over the tallest part of the row
@@ -114,13 +115,15 @@ export function legsOf(context, plates, to = project) {
       const beneath = legs.filter((leg) => leg.part === part);
       const headed = down || up || beneath.some((leg) => leg.down || leg.up);
       const along = beneath.length && headed ? SHARED * beneath.length : 0;
-      const at = (y, z) => to(part.x0 + along, y, z);
+      const x = legX(part, part.x0 + along, PLATE.near);
+      const at = (y, z) => to(x, y, z);
+      const foot = (y) => at(y, topAt(part, x, y));
       const ends = i === 0 || i === used.length - 1;
       legs.push({
         plate, part, down, up,
-        foot: at(PLATE.near, part.z1),
+        foot: foot(PLATE.near),
         head: at(PLATE.near, plate.z0),
-        far: ends ? [at(PLATE.far, part.z1), at(PLATE.far, plate.z0)] : null,
+        far: ends ? [foot(PLATE.far), at(PLATE.far, plate.z0)] : null,
         word: down ? role.word : '',
       });
     });

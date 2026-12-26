@@ -41,7 +41,7 @@ export function litOf(view, lit) {
 }
 
 /** The stretch of a plate or base that comes apart: a set length about the middle of its name. */
-function cut(box) {
+export function cut(box) {
   const middle = box.nameAt ?? (box.x0 + box.x1) / 2;
   return { ...box, x0: middle - CUT / 2, x1: middle + CUT / 2 };
 }

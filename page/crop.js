@@ -102,6 +102,47 @@ function dataBox(group) {
   return {left: x, top: y, right: x + width, bottom: y + height};
 }
 
+/* A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else */
+function closedKeep(stop) {
+  return Array.isArray(stop.keep) && !(stop.open || []).length;
+}
+function keptParts(stop) {
+  return new Set([...litParts(stop), ...stop.keep, ...(stop.lift || [])]);
+}
+
+/* At such a stop every other part goes, with each line that has a gone end, the floor of the processes unless one
+   of them stays, and the ground's floor unless a person or an outside system stays */
+function keepOnly(svg, stop) {
+  if (!closedKeep(stop)) return;
+  const kept = keptParts(stop), gone = new Set(), places = new Set();
+  // A line that stays and ends on a base ends against the storeys on it: they stay too.
+  const ends = new Set([...svg.querySelectorAll("[data-from]")].flatMap(line => {
+    const from = line.dataset.from, to = (line.dataset.to || "").split(" ").filter(id => kept.has(id));
+    return kept.has(from) && to.length ? [from, ...to] : [];
+  }));
+  for (const storey of svg.querySelectorAll("g[data-storey]")) {
+    if (ends.has(storey.dataset.storey)) kept.add(storey.dataset.part);
+  }
+  for (const part of svg.querySelectorAll("g[data-part]:not([data-open])")) {
+    if (kept.has(part.dataset.part)) places.add(part.dataset.place);
+    else gone.add(part.dataset.part), part.classList.add("away");
+  }
+  for (const line of svg.querySelectorAll("[data-from]")) {
+    const to = (line.dataset.to || "").split(" ").filter(Boolean);
+    if (gone.has(line.dataset.from) || (to.length && to.every(id => gone.has(id)))) line.classList.add("away");
+  }
+  for (const token of svg.querySelectorAll("g.token")) {
+    if (token.dataset.item.split(">").some(id => gone.has(id))) token.classList.add("away");
+  }
+  const empty = [];
+  if (!places.has("process") && !places.has("bench")) {
+    empty.push(...[...svg.querySelectorAll("g.deck")].flatMap(deck => [deck, deck.previousElementSibling]));
+  }
+  if (!places.has("front") && !places.has("behind")) empty.push(...svg.querySelectorAll("polygon.floor, polygon.edge"));
+  if (!places.has("own")) empty.push(...svg.querySelectorAll("g.ground"));
+  empty.filter(Boolean).forEach(e => e.classList.add("away"));
+}
+
 /* The parts to leave out: each one that is not lit and that the view crosses or whose name the frame would
    cut, and a lit one the narrow frame cuts. A base keeps its slab and loses only its name. A process's plate
    over an opened part is in its way however short the view: the plate and the view are not shown together. */
@@ -138,11 +179,15 @@ function runsThrough(line, areas) {
 function clearAround(svg, stop, seen) {
   svg.querySelectorAll(".away").forEach(e => e.classList.remove("away"));
   const open = (stop.open || []).map(name => svg.querySelector(`g[data-open="${name}"][data-made]`)).filter(Boolean);
-  if (!open.length) return;
+  if (!open.length) return keepOnly(svg, stop);
   const sheets = open.flatMap(view => [...view.querySelectorAll("g.item")])
     .filter(g => g.getBoundingClientRect().width).map(g => areaOf(svg, g));
   const crossed = area => sheets.some(sheet => crossing(sheet, area));
   const views = new Set(open.flatMap(view => [view.dataset.part, view.dataset.with].filter(Boolean))), kept = new Set([...(stop.lit || []), ...litParts(stop)]);
+  for (const view of open.filter(view => view.dataset.with)) {   // an end of gates that the frame leaves out goes
+    const end = svg.querySelector(`g[data-part="${view.dataset.part}"]:not([data-open])`);
+    if ([...end?.querySelectorAll("text") ?? []].some(text => !holds(seen, areaOf(svg, text)))) views.delete(view.dataset.part);
+  }
   const gone = partsAway(svg, kept, new Set(stop.keep || []), views, crossed, seen);
   const names = open.flatMap(view => [...view.querySelectorAll("text")])
     .filter(t => t.getBoundingClientRect().width).map(t => areaOf(svg, t));
@@ -217,7 +262,7 @@ function holdLift(drawing, stop, found) {
    lifted, grows to hold them, unless they would be under 9 px there. `high` is the most a still may be tall. */
 function holdLevels(drawing, stop, found, [wide, tall], high) {
   const left = Number(drawing.querySelector("g.levels")?.dataset.left);
-  const whole = (!stop.view || stop.view === "all") && !stop.box && !(stop.open || []).length && !(stop.lift || []).length;
+  const whole = (!stop.view || stop.view === "all") && !closedKeep(stop) && !stop.box && !(stop.open || []).length && !(stop.lift || []).length;
   if (!whole || !Number.isFinite(left)) return found;
   const [x, y, width, height] = found.frame, across = x + width - left;
   if (13 * Math.min(wide / across, Math.min(tall, high || tall) / height) < 9) return found;
@@ -251,11 +296,16 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
   const all = frameRound(views.concat(lit), margin);
   const alone = lit.length > 0 && scale(all) * smallest < least;
   let [x, y, w, h] = alone ? frameRound(views, margin) : all;
+  const far = others.length > 0 && scale([x, y, w, h]) * smallest < least;
+  if (far) {       // gates stand nearer the end their line runs to: the frame leaves out the end it runs from
+    const near = made.map(name => box(`g[id="open-${name}"]`)).concat(others.map(id => box(`g[id="part-${id}"]`)).filter(Boolean));
+    [x, y, w, h] = frameRound(near, margin);
+  }
   if (tall !== Infinity && scale([x, y, w, h]) > mostPx()) {
     const grown = [Math.max(w, wide / mostPx()), Math.max(h, tall / mostPx())];
     [x, y, w, h] = [x - (grown[0] - w) / 2, y - (grown[1] - h) / 2, ...grown];
   }
-  return {frame: [x, y, w, h], alone};
+  return {frame: [x, y, w, h], alone: alone || far};
 }
 
 /* The frame of a stop, {frame, alone}: on a phone what its `narrow` lists, else its own box, or its made views (`madeFrame`), or the parts in view and
@@ -270,6 +320,10 @@ function restFrame(drawing, stop, stops, home, room, narrow) {
   if (stop.box) return {frame: stop.box, alone: false};
   const made = madeFrame(drawing, stop, stops, room, narrow);
   if (made) return made;
+  if (closedKeep(stop)) {      // round what is left, however small
+    const left = [...keptParts(stop)].map(id => drawing.querySelector(`g[id="part-${id}"]`)?.dataset.box.split(/[\s,]+/).map(Number)).filter(Boolean);
+    if (left.length) return {frame: frameRound(left, 30), alone: false};
+  }
   const view = !stop.view || stop.view === "all" ? [] : stop.view;
   const box = selector => drawing.querySelector(selector)?.dataset.box.split(/[\s,]+/).map(Number);
   const boxes = view.map(id => box(`g[id="part-${id}"]`))

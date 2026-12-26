@@ -4,12 +4,13 @@ import { f0, f1 } from './fmt.js';
 import {
   PARALLEL, drawMark, escape, frontFace, pointList, topFace,
 } from './kit.js';
-import { bounds, corners, hits, width } from './lines.js';
+import { bounds, corners, hits, meets, width } from './lines.js';
+import { cut } from './slabs.js';
 import { BOARDS_LIMITS, LIMITS, TURNED_LIMITS, VIEWS } from './viewcheck.js';
 import { FIRST, THICK, rowsOf, stackSheets } from './stack.js';
 import { boardsPicture } from './drawn-boards.js';
 import { layPicture } from './drawn-lay.js';
-import { GATE, gatesPicture } from './gates.js';
+import { BACK, GATE, gatesPicture } from './gates.js';
 import { stackPictures } from './drawn-stack.js';
 
 const NAME_GAP = 16; // from the widest sheet to the column of names
@@ -252,6 +253,13 @@ function nameAtOf(node) {
   return { ...node, nameAt: node.x0 + (node.nameShift ?? 12) + width(node.name) / 2 };
 }
 
+/** The outline on the screen of the stretch of a base that comes apart, and of its name. */
+function stretchOf(node, { project, label }) {
+  const { x0, x1, y0, y1, z0, z1 } = cut(node);
+  const corner = [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z) => project(x, y, z))));
+  return [...corner, ...(label ? corners(label) : [])];
+}
+
 /** The open stack at one place, one set for each lit set. */
 function stackAt(view, part, side, options, names) {
   const sets = new Map([[], ...options.sets].map((lit) => [[...lit].sort().join(' '), lit]));
@@ -317,7 +325,9 @@ export function drawView(view, node, given) {
   }
   const part = node.shape === 'proc' && !options.turned ? overName(node) : node;
   const { drawn, box } = options.turned ? findStack(view, nameAtOf(node), options) : findPlace(view, part, options);
-  const framed = bounds([...corners(box), ...options.shape]);
+  // Of a base only the stretch that comes apart counts, with its name, however far the slab runs.
+  const stands = options.turned && node.shape === 'slab' ? stretchOf(nameAtOf(node), options) : options.shape;
+  const framed = bounds([...corners(box), ...stands]);
   if (!options.flat) sizeFaults(view, drawn, framed, options.faults, options.turned);
   const [x0, y0, x1, y1] = framed;
   const ids = view.items.flatMap((item) => [item, ...(item.inside ?? [])].map((entry) => entry.id));
@@ -340,21 +350,44 @@ function viewGroup(view, sets, ids, [x0, y0, x1, y1], more = '', stands = {}) {
 /** One set of pictures for each lit set asked for and one for none lit. */
 const litSets = (sets) => [...new Map([[], ...sets].map((lit) => [[...lit].sort().join(' '), lit]))];
 
+/** Where gates may stand, the first that is clear is taken: higher, their names on the left, then back along the line. */
+function gatePlaces() {
+  const lifts = [GATE.open.lift, ...GATE.lower, ...GATE.higher];
+  return [{}, { left: true }, { back: BACK }, { back: BACK, left: true }]
+    .flatMap((more) => lifts.map((lift) => ({ ...more, lift })));
+}
+
 /** Gates lifted out over their flow. `route` gives the flow's path in the world at each strength of the camera. */
 export function drawGates(view, route, options) {
   const [part, other] = view.of.split('>');
   // Shut, they stand where the camera has them: at the drawing's strength (`out`), then settled (`row`).
   const at = { shut: 1, out: 1, row: 0, open: 0 };
-  const picture = (lift) => (pose, lit) => gatesPicture(view, route.way(at[pose]), pose, {
-    project: (x, y, z) => options.camera.at(x, y, z, at[pose]), marks: options.marks, lit, lift,
+  const picture = (place) => (pose, lit) => gatesPicture(view, route.way(at[pose]), pose, {
+    project: (x, y, z) => options.camera.at(x, y, z, at[pose]), marks: options.marks, lit, ...place,
   });
-  // As high as the live picture has them, or lower where that would stand on a part.
-  const clear = (lift) => {
-    const points = litSets(options.sets).flatMap(([, lit]) => picture(lift)('open', lit).points);
-    return !options.avoid.some(([, shape]) => hits(bounds(points), shape));
+  const opened = (place) => litSets(options.sets).map(([, lit]) => picture(place)('open', lit));
+  // Clear of the parts beside the flow: as high as the live picture has them, or lower where that would stand on one.
+  const clear = (drawn) => {
+    const box = bounds(drawn.flatMap((each) => each.points));
+    return !options.avoid.some(([, shape]) => hits(box, shape));
   };
-  const lift = [GATE.open.lift, ...GATE.lower].find(clear);
-  return posedView(view, { of: part, with: other }, options, BOARDS_LIMITS, picture(lift));
+  // And no gate or gate's name may lie on the name of any part, the two ends of the flow included.
+  const stoodOn = (drawn) => options.names.find(([, name]) => drawn.some(({ gates, names }) => (
+    [...gates, ...names].some((shape) => meets(name, shape)))));
+  const places = gatePlaces();
+  let chosen = places.find((place) => {
+    const drawn = opened(place);
+    return clear(drawn) && !stoodOn(drawn);
+  });
+  if (!chosen) { // today's place, and say what it lies on
+    chosen = places.find((place) => clear(opened(place))) ?? places[0];
+    const under = stoodOn(opened(chosen));
+    if (under) {
+      options.faults.push(`view '${view.id}' ${VIEWS.noPlace}: over '${view.of}' its gates or their names would lie `
+        + `on the name of '${under[0]}'`);
+    }
+  }
+  return posedView(view, { of: part, with: other }, options, BOARDS_LIMITS, picture(chosen));
 }
 
 /**

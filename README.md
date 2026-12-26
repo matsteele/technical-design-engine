@@ -115,7 +115,9 @@ name that runs past its part in this font and would not in Helvetica. Shorten th
       "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
                {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
 
-A picture may also `lift` one part (below). A file may carry `"group": "..."`, a heading over its sections and any
+A picture may also `lift` one part (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
+stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. What stands on a base as a
+storey stays where a line that stays ends on that base. A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
 
 A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
@@ -373,6 +375,27 @@ decider has approved, `"layout": {"level": {"at": {"part-id": [x, y]}, "why": ".
 part's foot, x along the row and y back: every part of one level or none of it. Nothing is pushed about there. A covered
 name moves on its own face or takes a smaller size, and the first base reaches further left; a name or a line's word
 still covered fails `check`.
+
+No part behind the row, or way in, is left hidden. Where the parts painted after it cover more than a third of it,
+it is moved back in depth, its place along the row kept, and the floor grows with it; a given place then gets a
+warning that says how far. A part no depth within 240 units clears fails `check`, which names both. Bases, tablets
+and what stands on a base are left out of this.
+
+The name of a cloud or a cylinder stays inside its outline: it moves on the face, takes a smaller size or, where it has
+a space, two lines.
+
+A process may stand a leg on a part of any shape: it ends on the top or the rim, on a cylinder's cap and on a
+cloud's upper edge.
+
+Gates opened over a flow, and their names, lie on no part's name: they go higher, put their names on the left or stand
+back along the line, and `check` fails where nothing is clear. On a long line they stand nearer the part it runs to.
+
+A person, way in or outside system that a stop lights takes the subject's colour on every face and figure.
+
+In a stack, a sheet that is not lit shows its mark, pale, where its face can be seen: the top one, or one with room
+over it.
+
+A base may open a view. The width limit counts the stretch of it that comes apart, and the frame goes round that.
 
 A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
 under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build

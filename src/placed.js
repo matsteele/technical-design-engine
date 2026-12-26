@@ -150,6 +150,7 @@ export function layPlaced(context, make, tall) {
     const [node, below] = [nodes.get(b.id), nodes.get(under(b).id)];
     [node.x0, node.x1, node.y0, node.y1] = [below.x0, below.x1, below.y0 + 12, below.y1 - 12];
     [node.z0, node.z1] = [below.z1, below.z1 + SLAB];
+    node.storey = under(b).id; // a line to the base it stands on ends against it
   }
   for (const p of of('row')) {
     const node = nodes.get(p.id);

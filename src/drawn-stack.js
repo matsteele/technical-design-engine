@@ -11,7 +11,8 @@ const LEAD_SHORT = 5; // a leader stops this far before its name
 const BACK_OUT = 14; // the return arrow, outside the left edge
 const ARROW_IN = 6;
 const HEAD = 6;
-const PALE = 0.45; // the mark of an unnamed sheet that is not lit
+const PALE = 0.45; // the mark of a sheet that is not lit
+const SEEN = 30; // this much room over a sheet lets its face be seen
 const BESIDE_START = 20; // a stack beside its part begins this far up it
 const NAMED_AT = 0.7; // how far back along a side a name is tied: level with the middle of its sheet
 
@@ -53,7 +54,7 @@ function faces(c, lit) {
 
 function markSvg(slab, state, { project, marks }) {
   const { z, t } = slab[state];
-  const name = slab.face || !slab.item.name ? slab.mark : undefined;
+  const name = slab.face || slab.seen || !slab.item.name ? slab.mark : undefined;
   if (!name) return '';
   const top = topFace({ ...slab, z: z + t }, project);
   const strength = state === 'open' ? (slab.face ? 1 : PALE) : 0;
@@ -185,6 +186,12 @@ function fromPart(view, box, lowest, state, { project, side }) {
   return `<g data-key="${view.id}:part:tie" opacity="${shown(state)}">${lines.join('')}</g>`;
 }
 
+/** Whether the face of an open sheet can be seen: it is the top one, or has room over it. */
+function seen(slab, slabs) {
+  const top = slab.open.z + slab.open.t;
+  return slabs.every((other) => other === slab || other.open.z < slab.open.z || other.open.z - top >= SEEN);
+}
+
 /** One state of one lit set: {svg, points}. */
 function picture(view, slabs, state, context) {
   const { box, spec, project } = context;
@@ -226,6 +233,7 @@ export function stackPictures(view, part, lit, { marks, project, signs = true, g
   const context = {
     box: part, spec, marks, project, signs, side, lit, any, columns: columnsOf(view, sided, spec, project),
   };
-  const [shut, open] = ['shut', 'open'].map((state) => picture(view, sided, state, context));
+  const marked = sided.map((slab) => ({ ...slab, seen: seen(slab, sided) }));
+  const [shut, open] = ['shut', 'open'].map((state) => picture(view, marked, state, context));
   return { shut, open, box: bounds(open.points) };
 }

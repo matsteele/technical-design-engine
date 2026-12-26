@@ -755,10 +755,11 @@ export function partGroup(node, drawn, look) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
   const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');
+  const storey = node.storey ? ` data-storey="${escape(node.storey)}"` : '';
   const uses = node.level !== undefined && node.uses ? ` data-uses="${escape(node.uses.join(' '))}"` : '';
   const lifts = node.lift ? ` data-lift="${node.lift.up}" data-on="${escape(node.lift.on)}"` : '';
   return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses}${lifts} `
-    + `data-state="${node.state}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
+    + `data-state="${node.state}"${storey}${drawn.top ? ` data-top="${pointList(drawn.top)}"` : ''} data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
     + `<title>${escape(node.name)}</title>${drawn.svg}</g>`;
 }
 
@@ -797,7 +798,7 @@ function drawParts(context, shown, drawing, every) {
 }
 
 /** The made views of the parts on show, each clear of the parts its stops light. */
-export function drawViews(scene, nodes, { shapes, labels, flows }, { asked, faults, flat, projectFor, camera, state, signs, turned }) {
+export function drawViews(scene, nodes, { shapes, labels, flows, model }, { asked, faults, flat, projectFor, camera, state, signs, turned }) {
   const stands = (view) => (view.form === 'gates' ? flows?.has(view.of) : shapes.has(view.of));
   return scene.views.filter(stands).map((view) => {
     const { lit: sets = [], parts = [] } = asked[view.id] ?? {};
@@ -806,13 +807,14 @@ export function drawViews(scene, nodes, { shapes, labels, flows }, { asked, faul
       const avoid = parts.filter((id) => !ends.includes(id) && shapes.has(id)).map((id) => [id, shapes.get(id)]);
       return drawGates(view, flows.get(view.of), {
         sets, avoid, faults, state, camera, marks: scene.marks, shape: ends.flatMap((id) => shapes.get(id)),
+        names: model.names.map((name) => [name.id, name.points]),
       });
     }
     const avoid = parts.filter((id) => id !== view.of && shapes.has(id)).map((id) => [id, shapes.get(id)]);
     const node = nodes.get(view.of);
     const shape = node.shape === 'proc' ? corners(labels.get(view.of)) : shapes.get(view.of); // a bar's ends may be cut
     return drawView(view, node, {
-      sets, avoid, faults, flat, camera, state, signs, turned, marks: scene.marks, shape, at: scene.layout?.[view.id]?.at,
+      sets, avoid, faults, flat, camera, state, signs, turned, marks: scene.marks, shape, label: labels.get(view.of), at: scene.layout?.[view.id]?.at,
       gap: scene.layout?.[view.id]?.gap, ...(projectFor && { project: projectFor(node) }),
     });
   });
