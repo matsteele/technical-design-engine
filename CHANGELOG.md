@@ -16,6 +16,7 @@ Build again: every page has the new frame. Nothing to change in a design.
   44 px.
 - A row with more tabs than fit fades the edge that has more behind it, and always holds the current tab whole.
 - The words of what a process takes in fade with their surroundings at a framed or opened stop.
+- Without scripts the groups in the bar wrap, and the bar goes with the page, so that no name is cut.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s.
 - Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a
   complete `theme.css`; one browser check at a time on a machine.

@@ -134,6 +134,8 @@ body.scroll .still{display:none}
 <!-- Without scripts there is no picture beside a stop: the whole drawing stands after the text, and no dead button -->
 <noscript><style>
 #modes,#filter{display:none!important}
+/* No script fades a row that scrolls, so the groups wrap, and the bar goes with the page */
+nav{position:static} #groups{flex-wrap:wrap;overflow:visible}
 #drawing[hidden]{display:block!important;padding:0 20px 40px}
 #drawing svg{display:block;width:100%;max-width:1200px;height:auto;margin:0 auto}
 </style></noscript>
