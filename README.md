@@ -281,7 +281,8 @@ engine draws it, open above the part and shut on its front, the same items in th
 **Limits of a view**, each failed by `views`: 1 to 8 items; one `beside` pair; one `back`; 3 items lit at once;
 `inside` on 2 lit items, 6 sheets each; names to 28 characters; 420 units high; 390 units wide, counting the
 part, the sheets and the names (what a phone shows at a readable size); a clear place to stand; every stop that
-opens it framed alike. A view beside its part is wider, so it fits only with short names on a small part.
+opens it framed alike. A view that is too wide says by how many units, and how many characters to cut from its
+longest name. A view beside its part is wider, so it fits only with short names on a small part.
 A plate's own length does not count: its sheets have a set length over its name.
 
 **Marks.** A small picture on a face: `"mark": "tick"` on a part or an item. If the drawing reads without it, it

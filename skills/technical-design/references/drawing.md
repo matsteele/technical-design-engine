@@ -131,7 +131,7 @@ In `scene.json`, beside `parts`:
   range or case over a thing. `mark` may be a list, drawn one over the other. `"motion": "turn"` turns a part's
   mark at the stop of the process that uses it: one in a drawing, for the thing being worked on.
 - The README and `sample/` have the rest: returns, forks, sheets inside an item, every mark, the
-  limits.
+  limits. A view too wide says by how many units, and how many characters to cut from its longest name.
 
 Start with `layers`, `steps` and plain boxes. The README lists the words on trial (`links` among them): use one only where
 the plain drawing fails to show the idea, since a later version may change it.

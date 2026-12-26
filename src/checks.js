@@ -182,7 +182,7 @@ function checkGround({ design }) {
 }
 
 function checkViews({ design, refs }) {
-  return result(design.views.length, 'views', viewFaults(design.views, refs.stops, design.viewFaults));
+  return result(design.views.length, 'views', viewFaults(design.views, refs.stops, design.viewFaults, design.drawing));
 }
 
 function checkPoints({ refs }) {

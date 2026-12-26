@@ -2,6 +2,10 @@
 
 Each version says what a design must change to move up to it.
 
+## Unreleased
+
+- `views`: a view too wide says by how many units, and how much of its longest name to cut.
+
 ## 0.6.0
 
 Build again: `page.html` and `made/sheet.html` differ, and so does a drawing that has marks or a key of states.
