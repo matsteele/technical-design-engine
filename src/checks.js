@@ -362,8 +362,10 @@ function format({ name, status, looked, noun, failures, warnings }) {
 /** The line that says which guards a plain `check` did not run, if the house has any. */
 function guardsNotRun(folder) {
   try {
-    const { guards } = houseGuards(folder);
-    return guards ? [`NOT RUN: guards ${guards.map((guard) => guard.name).join(', ')} ('check --publish' runs them)`] : [];
+    const { guards, house } = houseGuards(folder);
+    const read = house ? [`house.md: ${house}`] : [];
+    return guards
+      ? [...read, `NOT RUN: guards ${guards.map((guard) => guard.name).join(', ')} ('check --publish' runs them)`] : read;
   } catch (error) {
     if (!(error instanceof DesignError)) throw error;
     return [`NOT RUN: guards (${error.message})`];

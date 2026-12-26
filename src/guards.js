@@ -6,17 +6,19 @@ import { join } from 'node:path';
 import { DesignError, VERSION, inside } from './config.js';
 import { houseGuards } from './house.js';
 import { writeInside } from './page.js';
+import { readableText } from './readable.js';
 
 export const LIMIT = 60_000;
 const CERTIFICATE = 'made/publish.json';
 const FONTS = /\.(woff2?|ttf|otf|eot)$/i;
-const PLACEHOLDERS = ['{page}', '{sources}', '{design}'];
+const PLACEHOLDERS = ['{page}', '{text}', '{sources}', '{design}'];
+const TEXT = 'made/text.txt';
 const SHELL = /[|&;<>]/;
 const SHOWN = 20;
 
 /** The words of a guard's line. Quotes hold spaces; what only a shell would act on is an error. */
 export function words(line, name) {
-  const fail = (message) => { throw new DesignError(`.designs/house.md: guard '${name}': ${message}`); };
+  const fail = (message) => { throw new DesignError(`house.md: guard '${name}': ${message}`); };
   const found = [];
   const token = /\s*(?:'([^']*)'|"([^"]*)"|([^\s'"]+))/y;
   let word = null;
@@ -39,7 +41,7 @@ export function words(line, name) {
   }
   if (word !== null) found.push(word);
   const partial = found.find((w) => !PLACEHOLDERS.includes(w) && PLACEHOLDERS.some((p) => w.includes(p)));
-  if (partial) fail(`'${partial}': {page}, {sources} and {design} each stand as a whole argument`);
+  if (partial) fail(`'${partial}': {page}, {text}, {sources} and {design} each stand as a whole argument`);
   return found;
 }
 
@@ -76,7 +78,7 @@ function fault(ran, { passes_on: passes = 0 }, limit) {
 
 /** Run each guard from the repository's folder, printing its command first. Returns one result for each. */
 export function runGuards({ folder, root, guards, limit = LIMIT, print }) {
-  const given = { '{page}': [join(folder, 'page.html')], '{design}': [folder] };
+  const given = { '{page}': [join(folder, 'page.html')], '{text}': [join(folder, TEXT)], '{design}': [folder] };
   // Every line is read before any runs, so that a wrong one stops the run before it starts.
   const lines = guards.map((guard) => words(guard.run, guard.name));
   return guards.map((guard, i) => {
@@ -100,20 +102,32 @@ export function withdraw(folder) {
 
 const hash = (content) => createHash('sha256').update(content).digest('hex');
 
+const unchanged = (folder, name, content) => {
+  const path = inside(folder, name);
+  return existsSync(path) && readFileSync(path, 'utf8') === content;
+};
+
 /** The guards on the page just checked, `html`; made/publish.json where all pass. Returns whether it was written. */
 export function publish(folder, html, print) {
-  const { root, guards } = houseGuards(folder);
-  if (!guards) print('warning: no guards: .designs/house.md has no guards block, so nothing of this repository\'s own ran');
+  const { root, guards, house } = houseGuards(folder);
+  if (house) print(`house.md: ${house}`);
+  if (!guards) print(`warning: no guards: ${house ?? '.designs/house.md'} has no guards block, so nothing of this repository's own ran`);
+  const wantsText = guards?.some((guard) => words(guard.run, guard.name).includes('{text}'));
+  const text = wantsText ? readableText(html) : null;
+  if (wantsText) writeInside(folder, TEXT, text);
   const results = guards ? runGuards({ folder, root, guards, print }) : [];
-  const path = inside(folder, 'page.html');
-  const unchanged = existsSync(path) && readFileSync(path, 'utf8') === html;
-  if (!unchanged) print('fail    page.html changed since it was checked');
-  if (!unchanged || results.some((entry) => entry.status === 'fail')) {
+  const changed = [['page.html', html], ...(wantsText ? [[TEXT, text]] : [])]
+    .filter(([name, content]) => !unchanged(folder, name, content)).map(([name]) => name);
+  for (const name of changed) print(`fail    ${name} changed since it was checked`);
+  if (changed.length || results.some((entry) => entry.status === 'fail')) {
     print(`not certified: no ${CERTIFICATE}`);
     return false;
   }
-  const certificate = { engine: VERSION, page: 'page.html', sha256: hash(html), guards: results };
+  const certificate = {
+    engine: VERSION, page: 'page.html', sha256: hash(html),
+    ...(wantsText ? { text: TEXT, textSha256: hash(text) } : {}), guards: results,
+  };
   writeInside(folder, CERTIFICATE, `${JSON.stringify(certificate, null, 2)}\n`);
-  print(`certified: ${CERTIFICATE} holds the hash of page.html`);
+  print(`certified: ${CERTIFICATE} holds the hash of page.html${wantsText ? ` and of ${TEXT}` : ''}`);
   return true;
 }

@@ -40,7 +40,7 @@ test('nothing the engine draws is said to be undrawn, and the sheets of an item 
 test('both blocks of house.md are said to work only in the repository', () => {
   const bullets = skill('house.md').split('\n- ').filter((part) => /^\*\*(Guards|Decimals)\.\*\*/.test(part));
   assert.equal(bullets.length, 2);
-  bullets.forEach((bullet) => assert.match(bullet.replace(/\s+/g, ' '), /only (from|in) the repository's `\.designs\/house\.md`/));
+  bullets.forEach((bullet) => assert.match(bullet.replace(/\s+/g, ' '), /(never from your own file|the same `house\.md`)/));
 });
 
 test("the library says which of the engine's words draws each of its parts", () => {

@@ -5,8 +5,10 @@ import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChrome } from '../src/browser.js';
 import { coordinate, printCoordinates } from '../src/coordinates.js';
-import { runGuards, sourcesOf, words } from '../src/guards.js';
+import { publish, runGuards, sourcesOf, words } from '../src/guards.js';
+import { frameData } from '../src/frames.js';
 import { houseGuards } from '../src/house.js';
+import { readableText } from '../src/readable.js';
 import { edit, read, run, sampleDesign, temporary, write } from './support.js';
 
 const node = (script) => `${process.execPath} -e '${script}'`;
@@ -160,4 +162,59 @@ test('decimals of house.md sets every coordinate, and only coordinates', () => {
     assert.equal(without(drawn(folder)), without(drawn(plain)));
   }
   assert.match(run(['check', repository(DECIMALS(0)).folder]).stdout, /'decimals' is a whole number from 1 to 4/);
+});
+
+test('house.md is looked for beside the design, then in each .designs up to the repository\'s root, and the nearest wins', () => {
+  const root = temporary();
+  mkdirSync(join(root, '.git'));
+  const folder = join(root, 'apps', 'one', '.designs', 'export');
+  mkdirSync(folder, { recursive: true });
+  cpSync(sampleDesign(), folder, { recursive: true });
+  const place = (at, name) => {
+    mkdirSync(join(root, at), { recursive: true });
+    write(join(root, at), 'house.md', block([guard(name, '')]));
+  };
+  const found = () => {
+    const { guards, house, root: runs } = houseGuards(folder);
+    return [guards?.[0].name, house, runs === root ? '' : runs?.slice(root.length + 1)];
+  };
+  assert.deepEqual(found(), [undefined, null, undefined]);
+  place('.designs', 'top');
+  assert.deepEqual(found(), ['top', join('.designs', 'house.md'), '']);
+  place('apps/.designs', 'apps');
+  assert.deepEqual(found(), ['apps', join('apps', '.designs', 'house.md'), 'apps']);
+  place('apps/one/.designs', 'holder');
+  assert.deepEqual(found(), ['holder', join('apps', 'one', '.designs', 'house.md'), join('apps', 'one')]);
+  place('apps/one/.designs/export', 'beside');
+  assert.deepEqual(found(), ['beside', join('apps', 'one', '.designs', 'export', 'house.md'), join('apps', 'one')]);
+  assert.match(run(['check', folder]).stdout, /house\.md: apps.one.\.designs.export.house\.md\nNOT RUN: guards beside/);
+});
+
+test('outside a repository only the .designs that holds the design is looked in', () => {
+  const { root, folder } = repository();
+  mkdirSync(join(root, '.designs', 'export', 'more'), { recursive: true });
+  assert.equal(houseGuards(join(folder, 'more')).house, null);
+});
+
+test('{text} is all a reader can see or hover, one line each, with no coordinate, style or script', () => {
+  const html = '<html><head><title>Report export</title><style>p{color:red}</style></head><body>'
+    + '<p>The <span data-part="job">export <em>job</em></span> &#38; its <span data-ref="A queue.&#10;Second line">queue</span>.</p>'
+    + '<svg viewBox="0 0 10 10"><g id="part-job" data-box="1 2 3 4"><polygon points="1,2 3,4"/><text x="5" y="6">Job <tspan>worker</tspan></text></g></svg>'
+    + '<a href="https://tracker.example/item" aria-label="Open the item">item</a><!-- a note -->'
+    + frameData('list', { source: '<button title="Send it">Send</button><script>var hidden = 1;</script>' })
+    + '<script>const secret = "never";</script></body></html>';
+  assert.equal(readableText(html), ['Report export', 'A queue.', 'Second line', 'The export job & its queue.', 'Job worker',
+    'https://tracker.example/item', 'Open the item', 'item', 'Send it', 'Send'].join('\n') + '\n');
+});
+
+test('a guard may take {text}, and it names the file written', () => {
+  const script = 'const t=require("fs").readFileSync(process.argv[1],"utf8"); if (!/export/.test(t) || /data-box/.test(t)) process.exit(3)';
+  const { folder } = repository(block([{ name: 'words', run: `${node(script)} {text}`, protects: 'x' }]));
+  run(['build', folder]);
+  const printed = [];
+  assert.equal(publish(folder, read(folder, 'page.html'), (line) => printed.push(line)), true, printed.join('\n'));
+  const certificate = JSON.parse(read(folder, 'made/publish.json'));
+  assert.equal(certificate.text, 'made/text.txt');
+  assert.equal(certificate.textSha256, createHash('sha256').update(read(folder, 'made/text.txt')).digest('hex'));
+  assert.match(printed.join('\n'), /house\.md: \.designs.house\.md/);
 });

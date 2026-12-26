@@ -17,11 +17,12 @@ goes there. With no such file, offer to write it from what the repository alread
 - **Bar for a decision record.**
 - **Screens.** The component library that mock-ups are built from.
 - **Guards.** The commands to run before a publish, in a `guards` block, each with what it protects. A guard serves
-  every design in the repository, never one page. "Could not check" is a failure. The engine reads this block only from
-  the repository's `.designs/house.md`, never from your own file.
+  every design in the repository, never one page. "Could not check" is a failure. A guard takes `{text}`, all a reader
+  can see or hover, where the page's coordinates and code would get in its way. The engine reads this block only from a
+  `house.md` beside the design or in a `.designs/` of the repository (the nearest wins), never from your own file.
 - **Decimals.** How many places a drawing's coordinates are printed with, in a `decimals` block, where a guard scans
   for numbers. The last one is never 0, so a coordinate cannot look like a figure quoted to fewer places. This block
-  too works only in the repository's `.designs/house.md`.
+  too is read from the same `house.md`.
 - **Skill changes.** How a change to the skill is proposed, and who agrees to it.
 - **Roles.** Who, or which model, plans, designs, builds and reviews.
 

@@ -4,6 +4,9 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- A guard takes `{text}`: `made/text.txt`, all a reader can see or hover, named in the certificate.
+- `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. The nearest wins,
+  and `check` says which. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.
 - `check` without a browser names the word of a lit line, or of one with an end in `view`, that a framed stop may cut.
 - `check` without a browser names, one line a stop, the parts an opened view may hide from the stop's phrases.
 - `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and

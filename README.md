@@ -63,8 +63,10 @@ became a point fails either way. `require` takes `section`, `question`, `option`
 option), each with fields of that kind; `question` in the list of a question means that it ends with a question mark.
 `except` is a section or `section/question` with its reason; one that excuses nothing fails.
 
-**Guards: the repository's own commands.** `.designs/house.md`, the file of the house's rules, names them in a
-block named `guards`, a list in JSON:
+**Guards: the repository's own commands.** `house.md`, the file of the house's rules, names them in a block named
+`guards`, a list in JSON. It is looked for beside the design, then in each `.designs/` further up to the repository's
+root (the folder with `.git`): the nearest file wins, `check` says which, and its guards run from the folder that holds
+that `.designs/`. Outside a repository only the `.designs/` that holds the design is looked in.
 
     ```guards
     [{"name": "figures", "run": "python3 tools/scan.py {page} {sources}", "protects": "no customer figure on a page"}]
@@ -76,9 +78,11 @@ file and uploads nothing, so it cannot stop an upload: publish only a page whose
 (`shasum -a 256 page.html`). `build` and plain `check` name the guards they did not run. With no block,
 `check --publish` warns and certifies the page on the engine's checks alone.
 
-A guard runs from the repository's folder, with no shell: the line is split into words, quotes hold spaces, and a
-pipe, `&&` or a redirect is an error. `{page}`, `{sources}` (one argument for each text file of the design, never a
-font or `made/`) and `{design}` each stand as a whole argument. Each command is printed before it runs. A non-zero
+A guard runs from that folder, with no shell: the line is split into words, quotes hold spaces, and a
+pipe, `&&` or a redirect is an error. `{page}`, `{text}`, `{sources}` (one argument for each text file of the design, never a
+font or `made/`) and `{design}` each stand as a whole argument. `{text}` is `made/text.txt`, all a reader of the page
+can see or hover, one line each, names in the drawing included, with no coordinate, style or script: the certificate
+names it and its SHA-256, as it does the page. Each command is printed before it runs. A non-zero
 exit, a missing program, no answer in 60 seconds or a `page.html` changed since the check fails. Where a program
 reports "nothing found" with another status, say so with `"passes_on": 1`; then every other status fails. **Guards
 are programs, with all the rights of whoever runs `check --publish`: run it only in a repository you trust.**
