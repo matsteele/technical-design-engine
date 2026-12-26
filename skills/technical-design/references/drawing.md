@@ -104,6 +104,8 @@ each direction, state by its sign, nothing drawn twice. Write what worked in `pa
 
 The drawing's key holds the states. `"key": "marks"` at the top of `scene.json` adds every mark in use, under its own
 name: use it where the marks are few, and give a mark in `marks.json` a name a reader understands.
+In Scroll the page shows the key itself, under the drawing at its left, at one size. Stills and the sheet keep the key
+in the drawing.
 
 ## 6. Opened views
 
@@ -252,6 +254,3 @@ says new on old. A stop lifts a part, or opens it, or shows the process over it.
 
 **Check each stop in a second.** Look at the picture small and say what it is about. If the
 answer is not the stop's title, light fewer things, or give the idea another form.
-
-In Scroll the page shows the key itself, under the drawing at its left, at one size. Stills and the sheet keep the key
-in the drawing.
