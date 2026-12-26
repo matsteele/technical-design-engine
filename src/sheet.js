@@ -7,7 +7,7 @@ import { DesignError, ENGINE_ROOT } from './config.js';
 import { loadDesign } from './design.js';
 import { f0 } from './fmt.js';
 import { escapeHtml, tokenize } from './inline.js';
-import { restOf } from './opened.js';
+import { restOf, restWords } from './opened.js';
 import { itemOf } from './refs.js';
 import { report, stopsOnErrors, writeInside } from './page.js';
 import { elements, parse, serialize } from './svg.js';
@@ -25,7 +25,7 @@ for (const svg of document.querySelectorAll('.picture > svg')) {
 `;
 const hashOf = (script) => createHash('sha256').update(script).digest('base64');
 
-const shell = (cells, script = crop()) => `<!doctype html>
+const shell = (cells, style, script = crop()) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Sheet of stops</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hashOf(script)}'; style-src 'unsafe-inline'; img-src data:">
@@ -36,7 +36,7 @@ article{border:1px solid #d4d4ce;border-radius:6px;padding:12px}
 h2{font-size:15px;margin:0 0 8px} h3{font-size:12px;margin:8px 0 2px;color:#666d74}
 ul{margin:0;padding-left:18px} .picture>svg{width:100%;height:260px;object-fit:contain} text.cropped,.away{opacity:0!important}
 .mark{border-left:4px solid #c25a00;padding:2px 8px;margin:8px 0 0;background:#fbf2e8}
-${LIT}
+${style}
 </style></head><body><h1>Sheet of stops</h1><main>
 ${cells.join('\n')}
 </main><script>${script}</script></body></html>
@@ -166,6 +166,12 @@ function applyRest(root, stop, drawing) {
   const gated = stop.open.map((id) => drawing.views.get(id)).filter((view) => view?.with);
   const filed = stop.lit.filter((id) => id.endsWith('.file')).map((id) => id.slice(0, -5));
   const stays = [...made, ...gated.map((view) => view.with), ...filed];
+  for (const node of root.children) {
+    // What a process takes in fades with it.
+    if (node.name === 'text' && node.attrs.has('data-from') && !stop.lit.includes(node.attrs.get('data-from'))) {
+      node.attrs.set('class', `${node.attrs.get('class') ?? ''} rests`.trim());
+    }
+  }
   for (const node of elements(root)) {
     const flow = gated.some((view) => node.attrs.get('data-from') === view.part && node.attrs.get('data-to') === view.with);
     if (flow || stays.includes(node.attrs.get('data-part'))) node.attrs.set('class', `${node.attrs.get('class') ?? ''} stays`.trim());
@@ -242,7 +248,7 @@ export function makeSheet(stops, read) {
       + found.map((mark) => `<p class="mark">${escapeHtml(mark)}</p>`).join('')
       + `<h3>Named</h3><ul>${items(stop.names)}</ul><h3>Lit or open</h3><ul>${items(lit)}</ul></article>`;
   });
-  return { text: `${lines.join('\n')}\n`, html: shell(cells) };
+  return { text: `${lines.join('\n')}\n`, html: shell(cells, drawing.turned ? `${LIT}\n${restWords()}` : LIT) };
 }
 
 export function runSheet(folder) {

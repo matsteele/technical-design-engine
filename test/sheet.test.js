@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { makeSheet } from '../src/sheet.js';
 import { readDrawing } from '../src/svg.js';
-import { read, run, sampleDesign } from './support.js';
+import { writeShop } from './shop.js';
+import { edit, read, run, sampleDesign, temporary } from './support.js';
 
 const golden = (name) => readFileSync(new URL(`golden/${name}`, import.meta.url), 'utf8');
 const drawing = readDrawing(golden('sheet-drawing.svg')); // the drawing the Python warnings were written over
@@ -53,4 +55,21 @@ test('a stop that opens gates is judged the same whichever gates they are', () =
   for (const open of [['gates'], ['checks']]) {
     for (const view of [['shop'], ['books']]) assert.deepEqual(lines({ view: ['shop'] }, { view, open }), []);
   }
+});
+
+test('in a sheet the words of what a process takes in fade with it, and stay while it is lit', () => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    sections.push({ id: 'one-part', title: 'One part', picture: { view: ['till', 'fix'], lit: ['till'] }, body: [{ text: 'Paid.' }] },
+      { id: 'one-job', title: 'One job', picture: { view: ['till', 'fix'], lit: ['fix'] }, body: [{ text: 'Fixed.' }] });
+  });
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  assert.equal(run(['sheet', folder]).status, 0);
+  const html = read(folder, 'made/sheet.html');
+  const words = (title) => {
+    const [, cell] = html.split(`${title}</h2>`);
+    return /<text[^>]*data-from="fix"[^>]*>/.exec(cell.split('</article>')[0])[0];
+  };
+  assert.match(words('One part'), /class="[^"]*\brests"/);
+  assert.doesNotMatch(words('One job'), /\brests\b/);
+  assert.match(html, /\[data-rest=subject\]>text\.rests\{opacity:0\.5\}/);
 });

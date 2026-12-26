@@ -15,7 +15,7 @@ Build again: every page has the new frame. Nothing to change in a design.
 - On a phone the key and the stops' dots each have their own room under the drawing, and every control takes a tap of
   44 px.
 - A row with more tabs than fit fades the edge that has more behind it, and always holds the current tab whole.
-- The words of what a process takes in fade with their surroundings at a framed or opened stop.
+- The words of what a process takes in fade with their surroundings at a framed or opened stop, on the page and in `sheet`.
 - Without scripts the groups in the bar wrap, and the bar goes with the page, so that no name is cut.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s.
 - Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a
@@ -40,8 +40,7 @@ Build again: every page has the new frame. Nothing to change in a design.
   figures too, with their outline in the mark colour and their name in ink. Unlit, they look as before.
 - A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else: other parts, their
   lines and the floors are left out, and the frame goes round what is left, however small. A part that stands on a base
-  stays where a line that stays ends on that base. To keep such a stop as it
-  was, take `keep` out of it.
+  stays where a line that stays ends on that base. To keep such a stop as it was, take `keep` out of it.
 - Perspective: lifted gates and their names lie on no part's name. They go higher, turn their names to the left or
   stand back along the line; where none of that is clear, `check` says whose name is covered. On a long stretch gates
   stand nearer the part the line runs to, and where both ends would make their names too small the frame leaves out
