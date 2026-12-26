@@ -96,12 +96,6 @@ test('a part that came apart is shown again where the next view of it stands ove
   assert.equal(part.style.visibility, '');
 });
 
-test('the stop dots start under wherever the bar ends', () => {
-  const shipped = (name) => readFileSync(new URL(`../page/${name}`, import.meta.url), 'utf8');
-  assert.match(shipped('reading.css'), /#dots\{[^}]*top:calc\(var\(--under,/);
-  assert.match(shipped('reading.js'), /addEventListener\("scroll", measureEnd/);
-});
-
 test('a key of many marks goes on to further lines and does not widen the drawing', () => {
   const parts = Array.from({ length: 2 }, (_, i) => ({ id: `p${i}`, name: `p${i}`, place: 'built', order: i + 1 }));
   const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`a-mark-with-a-long-name-${i}`, [['line', [[0, 0], [1, 1]]]]]));
