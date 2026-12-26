@@ -450,6 +450,13 @@ function follow() {
   stage.dataset.stop = stop.id;
   move($("svg", stage), stop, jump);
 }
+/* What the bar, and in a narrow Scroll the drawing with its key, take of the window's top. Until this is measured
+   reading.css holds estimates, and a scroll made by them comes to rest beside its target. */
+function measureRoom() {
+  document.documentElement.style.setProperty("--bar", `${$('nav[aria-label="Reading"]').offsetHeight}px`);
+  const high = narrow.matches && stage.offsetHeight;
+  high ? document.body.style.setProperty("--stage-high", `${high}px`) : document.body.style.removeProperty("--stage-high");
+}
 function setMode(mode, target = inView()) {
   const scroll = mode === "scroll" && canScroll();
   document.body.classList.toggle("scroll", scroll);
@@ -460,6 +467,7 @@ function setMode(mode, target = inView()) {
     const key = takeKey(svg);
     if (key) stage.append(key);
   }
+  measureRoom();
   target?.scrollIntoView({behavior: "instant", block: "start"});
   current = null;
   follow();

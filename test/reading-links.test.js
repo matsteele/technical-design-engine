@@ -100,3 +100,18 @@ test('the address of a point, loaded or clicked again, leaves the point in sight
       }
     }
   }));
+
+test('a change of reading measures the bar and the drawing before it scrolls', { skip }, () => withChrome(async (newPage) => {
+  const page = await opened(newPage, shop(), SIZES[1]);
+  // no observer has run between the change and the reading of where the point stands
+  const off = await page.evaluate(`(() => {
+    document.documentElement.style.removeProperty('--bar');
+    document.body.style.removeProperty('--stage-high');
+    const point = document.getElementById('parts/deep');
+    setMode('scroll', point);
+    const covered = document.querySelector('nav').offsetHeight + document.querySelector('#stage').offsetHeight;
+    return point.getBoundingClientRect().top - (covered + (innerHeight - covered) * .4 - 8);
+  })()`);
+  assert.ok(Math.abs(off) < 1, `${off} px from where it comes to rest`);
+  assert.deepEqual(page.errors, []);
+}));

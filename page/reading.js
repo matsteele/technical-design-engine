@@ -1,8 +1,7 @@
 /* Finding one's way in a long page. The page embeds this after its own script, whose names it uses. */
 {
   const reading = $('nav[aria-label="Reading"]');
-  const measureBar = () => document.documentElement.style.setProperty("--bar", `${reading.offsetHeight}px`);
-  new ResizeObserver(measureBar).observe(reading);
+  new ResizeObserver(measureRoom).observe(reading);
 
   /* The sections of each group, in page order: a group heading names it, or without headings the sections do. Those
      before the first name belong to a group with no name. */
@@ -81,10 +80,7 @@
   }
 
   /* In a narrow Scroll the drawing covers the top of the window, and its height is the key's too */
-  new ResizeObserver(() => {
-    const high = narrow.matches && stage.offsetHeight;
-    high ? document.body.style.setProperty("--stage-high", `${high}px`) : document.body.style.removeProperty("--stage-high");
-  }).observe(stage);
+  new ResizeObserver(measureRoom).observe(stage);
 
   /* In Scroll: a dot for each stop of the current group, and keys that step through the stops */
   if (sections.length > 1) {
@@ -284,6 +280,6 @@
   addEventListener("scroll", update, {passive: true});
   new MutationObserver(update).observe(document.body, {attributes: true, attributeFilter: ["class"]});
   update();
-  measureBar();                                                 // at once: the target of an address stands under the bar
+  measureRoom();                                                // at once: the target of an address stands under the bar
   if (location.hash) fromHash();                                // what was added above the text moved the target
 }
