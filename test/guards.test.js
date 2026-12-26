@@ -7,7 +7,7 @@ import { findChrome } from '../src/browser.js';
 import { coordinate, printCoordinates } from '../src/coordinates.js';
 import { publish, runGuards, sourcesOf, words } from '../src/guards.js';
 import { frameData } from '../src/frames.js';
-import { houseGuards } from '../src/house.js';
+import { houseDecimals, houseGuards } from '../src/house.js';
 import { readableText } from '../src/readable.js';
 import { edit, read, run, sampleDesign, temporary, write } from './support.js';
 
@@ -164,30 +164,69 @@ test('decimals of house.md sets every coordinate, and only coordinates', () => {
   assert.match(run(['check', repository(DECIMALS(0)).folder]).stdout, /'decimals' is a whole number from 1 to 4/);
 });
 
-test('house.md is looked for beside the design, then in each .designs up to the repository\'s root, and the nearest wins', () => {
+/** The sample in apps/one/.designs/export of a repository, and `place` to write a house.md. */
+function nested() {
   const root = temporary();
   mkdirSync(join(root, '.git'));
   const folder = join(root, 'apps', 'one', '.designs', 'export');
   mkdirSync(folder, { recursive: true });
   cpSync(sampleDesign(), folder, { recursive: true });
-  const place = (at, name) => {
+  const place = (at, source) => {
     mkdirSync(join(root, at), { recursive: true });
-    write(join(root, at), 'house.md', block([guard(name, '')]));
+    write(join(root, at), 'house.md', source);
   };
+  return { root, folder, place };
+}
+
+test('the guards of every house.md up to the repository\'s root add up, and each runs from its own folder', () => {
+  const { root, folder, place } = nested();
   const found = () => {
-    const { guards, house, root: runs } = houseGuards(folder);
-    return [guards?.[0].name, house, runs === root ? '' : runs?.slice(root.length + 1)];
+    const { guards, house } = houseGuards(folder);
+    return [guards?.map((entry) => `${entry.name} ${entry.root.slice(root.length + 1)}`), house?.split(', ')];
   };
-  assert.deepEqual(found(), [undefined, null, undefined]);
-  place('.designs', 'top');
-  assert.deepEqual(found(), ['top', join('.designs', 'house.md'), '']);
-  place('apps/.designs', 'apps');
-  assert.deepEqual(found(), ['apps', join('apps', '.designs', 'house.md'), 'apps']);
-  place('apps/one/.designs', 'holder');
-  assert.deepEqual(found(), ['holder', join('apps', 'one', '.designs', 'house.md'), join('apps', 'one')]);
-  place('apps/one/.designs/export', 'beside');
-  assert.deepEqual(found(), ['beside', join('apps', 'one', '.designs', 'export', 'house.md'), join('apps', 'one')]);
-  assert.match(run(['check', folder]).stdout, /house\.md: apps.one.\.designs.export.house\.md\nNOT RUN: guards beside/);
+  const at = (...parts) => join(...parts, 'house.md');
+  assert.deepEqual(found(), [undefined, undefined]);
+  place('.designs', block([guard('scan', '')]));
+  assert.deepEqual(found(), [['scan '], [at('.designs')]]);
+  place('apps/.designs', '# Only prose\n');
+  assert.deepEqual(found(), [['scan '], [at('.designs')]]);
+  place('apps/one/.designs', block([guard('scan', '')]));
+  place('apps/one/.designs/export', block([guard('beside', '')]));
+  const files = [at('.designs'), at('apps', 'one', '.designs'), at('apps', 'one', '.designs', 'export')];
+  const names = ['scan ', `scan ${join('apps', 'one')}`, `beside ${join('apps', 'one')}`];
+  assert.deepEqual(found(), [names, files]);
+  const { stdout } = run(['check', folder]);
+  assert.ok(stdout.includes(`house.md: ${files.join(', ')}\nNOT RUN: guards scan, scan, beside`), stdout);
+});
+
+test('a nearer house.md without guards switches none off: the page is not certified', () => {
+  const { root, folder } = repository(block([guard('figures', 'process.exit(1)')]));
+  mkdirSync(join(root, '.git'));
+  write(folder, 'house.md', DECIMALS(2));
+  run(['build', folder]);
+  const printed = [];
+  assert.equal(publish(folder, read(folder, 'page.html'), (line) => printed.push(line)), false, printed.join('\n'));
+  assert.match(printed.join('\n'), /house\.md: \.designs.house\.md\n/);
+  assert.match(printed.join('\n'), /fail {4}guard figures/);
+});
+
+test('a design folder with a .git of its own still reads the house.md of the .designs that holds it', () => {
+  const { folder } = repository(block([guard('figures', '')]));
+  mkdirSync(join(folder, '.git'));
+  run(['build', folder]);
+  const printed = [];
+  assert.equal(publish(folder, read(folder, 'page.html'), (line) => printed.push(line)), true, printed.join('\n'));
+  const certificate = JSON.parse(read(folder, 'made/publish.json'));
+  assert.deepEqual(certificate.guards.map((entry) => [entry.name, entry.house]), [['figures', join('.designs', 'house.md')]]);
+});
+
+test('decimals comes from the nearest house.md that has it', () => {
+  const { folder, place } = nested();
+  place('.designs', DECIMALS(3));
+  place('apps/one/.designs/export', block([guard('beside', '')]));
+  assert.equal(houseDecimals(folder), 3);
+  place('apps/one/.designs', DECIMALS(2));
+  assert.equal(houseDecimals(folder), 2);
 });
 
 test('outside a repository only the .designs that holds the design is looked in', () => {

@@ -13,23 +13,24 @@ function upward(folder) {
 }
 
 /**
- * {file, root, name, source} of the house.md that serves the design, else null: the one beside it, else the one of
- * the nearest `.designs` further up, as far as the repository's root. Outside a repository only the `.designs` that
- * holds the design is looked in. `root` is where the guards run.
+ * Each house.md that serves the design, {file, root, name, source}, nearest first: the one beside it, then one of
+ * each `.designs` further up, as far as the repository's root, and always that of the `.designs` that holds the
+ * design. Outside a repository only the last and the one beside the design are read.
+ * `root` is where that file's guards run.
  */
-function houseOf(folder) {
+function housesOf(folder) {
   const above = upward(folder);
   const repository = above.find((at) => existsSync(join(at, '.git')));
   const holder = above.find((at) => basename(at) === '.designs');
-  const outside = holder ? [holder] : [];
-  const further = repository ? above.slice(0, above.indexOf(repository) + 1) : outside;
-  const file = [folder, ...further.map((at) => (basename(at) === '.designs' ? at : join(at, '.designs')))]
-    .map((at) => join(at, 'house.md')).find((candidate) => existsSync(candidate));
-  if (!file) return null;
-  const designs = upward(dirname(file)).find((at) => basename(at) === '.designs');
-  const root = designs ? dirname(designs) : repository ?? folder;
-  const name = relative(repository ?? root, file);
-  return { file, root, name, source: readFileSync(file, 'utf8').replaceAll('\r\n', '\n') };
+  const inside = repository ? above.slice(0, above.indexOf(repository) + 1) : [];
+  const searched = [folder, ...inside.map((at) => (basename(at) === '.designs' ? at : join(at, '.designs')))];
+  if (holder) searched.push(holder);                        // already there, unless the design has a .git of its own
+  const top = [repository, holder && dirname(holder)].filter(Boolean).sort((a, b) => a.length - b.length)[0];
+  return [...new Set(searched)].map((at) => join(at, 'house.md')).filter((file) => existsSync(file)).map((file) => {
+    const designs = upward(dirname(file)).find((at) => basename(at) === '.designs');
+    const root = designs ? dirname(designs) : repository ?? folder;
+    return { file, root, name: relative(top ?? root, file), source: readFileSync(file, 'utf8').replaceAll('\r\n', '\n') };
+  });
 }
 
 /** The parsed JSON of the one block ```name, or undefined where there is none. */
@@ -61,26 +62,39 @@ function guardFault(entry) {
   return null;
 }
 
-/** {root, guards, house}: where the guards run, the guards, and the house.md read (null where there is none). */
-export function houseGuards(folder) {
-  const house = houseOf(folder);
+/** The guards of one house.md, each with where it runs and the file that names it. */
+function guardsOf(house) {
   const guards = block(house, 'guards');
-  const name = house?.name ?? null;
-  if (guards === undefined) return { root: null, guards: null, house: name };
-  if (!Array.isArray(guards) || !guards.length) fail("the block 'guards' must be a list with a guard in it", name);
+  if (guards === undefined) return [];
+  if (!Array.isArray(guards) || !guards.length) fail("the block 'guards' must be a list with a guard in it", house.name);
   const fault = guards.map(guardFault).find(Boolean);
-  if (fault) fail(fault, name);
+  if (fault) fail(fault, house.name);
   const twice = guards.find((guard, i) => guards.findIndex((other) => other.name === guard.name) < i);
-  if (twice) fail(`two guards are named '${twice.name}'`, name);
-  return { root: house.root, guards, house: name };
+  if (twice) fail(`two guards are named '${twice.name}'`, house.name);
+  return guards.map((guard) => ({ ...guard, root: house.root, house: house.name }));
 }
 
-/** The places coordinates are printed with, or undefined: the drawing as it is drawn. */
+/**
+ * {guards, house}: the guards of every house.md that serves the design, the farthest file's first, so that a nearer
+ * file adds and takes none away. `house` names the files that gave one, else the nearest read; both are null where
+ * there is none.
+ */
+export function houseGuards(folder) {
+  const houses = housesOf(folder);
+  const guards = houses.toReversed().flatMap(guardsOf);
+  const house = [...new Set(guards.map((guard) => guard.house))].join(', ') || (houses[0]?.name ?? null);
+  return { guards: guards.length ? guards : null, house };
+}
+
+/** The places coordinates are printed with, from the nearest house.md that says, or undefined: as drawn. */
 export function houseDecimals(folder) {
-  const house = houseOf(folder);
-  const places = block(house, 'decimals');
-  if (places !== undefined && !(Number.isInteger(places) && places >= 1 && places <= 4)) {
-    fail("the block 'decimals' is a whole number from 1 to 4", house.name);
+  for (const house of housesOf(folder)) {
+    const places = block(house, 'decimals');
+    if (places === undefined) continue;
+    if (!(Number.isInteger(places) && places >= 1 && places <= 4)) {
+      fail("the block 'decimals' is a whole number from 1 to 4", house.name);
+    }
+    return places;
   }
-  return places;
+  return undefined;
 }

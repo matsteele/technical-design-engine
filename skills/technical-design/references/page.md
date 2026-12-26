@@ -183,7 +183,8 @@ gets its own explorable estimate early.
   design's own, 400 KB in all).
 - **`must_keep`** in `design.json` names sections and questions that must go on existing unless `moved` names them,
   and **`require`** the fields that may not be empty, with exceptions and their reasons. The engine's README shows both.
-- **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). `check --publish` runs
+- **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). A nearer `house.md` adds
+  guards and takes none away. `check --publish` runs
   them on the checked page and writes `made/publish.json`. The engine's README gives the block.
 - **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,
   each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,

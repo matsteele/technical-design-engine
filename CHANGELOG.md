@@ -23,8 +23,9 @@ Build again: every page has the new frame. Nothing to change in a design.
 - Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a
   complete `theme.css`; one browser check at a time on a machine.
 - A guard takes `{text}`: `made/text.txt`, all a reader can see or hover, named in the certificate.
-- `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. The nearest wins,
-  and `check` says which. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.
+- `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. Each block comes
+  from the nearest file that has it, and the guards of all of them add up: `check` and the certificate name each file
+  that gave one. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.
 - `check` without a browser names the word of a lit line, or of one with an end in `view`, that a framed stop may cut.
 - `check` without a browser names, one line a stop, the parts an opened view may hide from the stop's phrases.
 - `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and

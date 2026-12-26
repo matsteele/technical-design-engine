@@ -65,8 +65,10 @@ option), each with fields of that kind; `question` in the list of a question mea
 
 **Guards: the repository's own commands.** `house.md`, the file of the house's rules, names them in a block named
 `guards`, a list in JSON. It is looked for beside the design, then in each `.designs/` further up to the repository's
-root (the folder with `.git`): the nearest file wins, `check` says which, and its guards run from the folder that holds
-that `.designs/`. Outside a repository only the `.designs/` that holds the design is looked in.
+root (the folder with `.git`), and always in the `.designs/` that holds the design. Each block comes from the nearest
+file that has it. Guards are the exception, they add up: a nearer file adds guards and never takes one away, and one
+name in two files runs both. `check` and the certificate name every file that gave a guard, and each file's guards run
+from the folder that holds its `.designs/`. Outside a repository only the `.designs/` that holds the design is read.
 
     ```guards
     [{"name": "figures", "run": "python3 tools/scan.py {page} {sources}", "protects": "no customer figure on a page"}]
