@@ -180,7 +180,7 @@ gets its own explorable estimate early.
   and **`require`** the fields that may not be empty, with exceptions and their reasons. The engine's README shows both.
 - **Guards** are the repository's own commands, named in `.designs/house.md` (`house.md`). `check --publish` runs
   them on the checked page and writes `made/publish.json`. The engine's README gives the block.
-- **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names above each title,
+- **A text file** is `{"sections": [...]}`, with `"group"` (a heading) and `"trail"` (a few names under each title,
   each section's `"at"` marking its own) where they help a reader place a section. A section is `{"id", "title", "opener"?, "picture"?,
   "body": [...]}`. On `full` a section is one stop.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what

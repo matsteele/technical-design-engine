@@ -14,6 +14,7 @@ Build again: every page has the new frame. Nothing to change in a design.
 - A line inside a point that starts with its own number shows the number, in the accent colour, where the dash
   would be. Steps inside a point are written so.
 - A list under a paragraph inside a point stands one level further in than the paragraph.
+- The names of a trail stand under the title, before the first text, and no longer above the number line.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - Where an opened view's frame cannot hold every lit part and keep the view's names readable, it gives way step by
   step: lit bases run past it, then the parts that only other stops light go, and last all lit parts. `check --full`

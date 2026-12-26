@@ -120,7 +120,7 @@ stop lights, lifts and keeps: the rest is left out and the frame goes round what
 storey stays where a line that stays ends on that base. A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
 
-A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
+A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown under each of its sections' titles with the
 current name marked. A section says where it is with `"at": "Check it"`; one with no `at` is where the section before
 it is, so the first needs one. The group and the trail go together or alone.
 

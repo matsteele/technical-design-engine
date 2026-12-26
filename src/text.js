@@ -125,7 +125,7 @@ function renderSection(context, section, file, trail) {
   }
   context.seen = null;
   const run = context.byEyebrow ? attribute('data-group', context.run) : '';
-  return `<section id="${section.id}"${run}${picture}>\n${above}${eyebrow}<h2>${title}</h2>\n${opener}${body}\n</section>`;
+  return `<section id="${section.id}"${run}${picture}>\n${eyebrow}<h2>${title}</h2>\n${above}${opener}${body}\n</section>`;
 }
 
 /** A section's picture as the sheet and the checks read it. */
