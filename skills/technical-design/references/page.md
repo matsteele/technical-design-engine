@@ -181,7 +181,7 @@ gets its own explorable estimate early.
 - **`picture`** is `{"view": [parts], "lit": [parts], "open": [views], "lift": [part]}`: what
   is in frame, lit, opened and, under the perspective (`drawing.md`, section 11), lifted. `lit` and
   `about` also take an item of an opened view, `view.item`. `lit` and `view` take a line's name, `from>to`;
-  `"keep": [parts]` keeps parts, pale, beside an opened view, and `"narrow": [parts and views]` is what a phone's
+  `"keep": [parts]` keeps parts, pale, beside an opened view (`check` names the parts a stop's phrases need kept), and `"narrow": [parts and views]` is what a phone's
   frame holds, in place of `box` too.
 - **`body`** lists items in page order:
 

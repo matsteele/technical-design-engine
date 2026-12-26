@@ -161,6 +161,22 @@ const shownAt = (stop, drawing) => new Set([
   ...stop.open.map((view) => drawing.views.get(view)?.part),
 ]);
 
+const quoted = (ids) => ids.map((id) => `'${id}'`).join(', ');
+const lineEnds = (id) => (id.includes('>') ? id.split('>') : [id.replace(/\.file$/, '')]);
+
+/** At a stop that opens a made view, the parts its phrases name and the view would hide, in one line. */
+function hiddenByView(stop, drawing) {
+  const views = stop.open.filter((id) => drawing.views.get(id)?.made);
+  if (!views.length) return [];
+  const kept = new Set([...stop.lit.flatMap(lineEnds), ...(stop.keep ?? []),
+    ...views.flatMap((id) => [drawing.views.get(id).part, drawing.views.get(id).with])]);
+  // A base keeps its slab; only its name goes.
+  const hidden = stop.names.filter((id) => drawing.parts.has(id) && !kept.has(id) && drawing.places.get(id) !== 'base');
+  if (!hidden.length) return [];
+  return [`'${stop.id}': ${quoted(hidden)} may be hidden while ${quoted(views)} is open: add `
+    + `${hidden.length > 1 ? 'them' : 'it'} to \`keep\``];
+}
+
 function checkPictures({ design, refs }) {
   const subjects = subjectsOf(design);
   const warnings = refs.stops.flatMap((stop, i) => {
@@ -172,7 +188,7 @@ function checkPictures({ design, refs }) {
     const hidden = stop.names.filter((part) => subjects.get(stop.id)?.has(part) && !shown.has(part)
       && !stop.open.includes(itemOf(design.drawing, part)?.view));
     if (hidden.length) found.push(`'${stop.id}' names ${hidden.join(', ')}, neither lit nor open`);
-    return found;
+    return [...found, ...hiddenByView(stop, design.drawing)];
   });
   return result(refs.stops.length, 'stops', [], warnings);
 }

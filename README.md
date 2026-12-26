@@ -544,7 +544,7 @@ the phone's Scroll.
 Chrome is found through `CHROME_PATH`, then the usual places. A design is finished only on a `--full` report.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `pictures` (two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
+`views` (the limits above), `pictures` (two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`; at a stop that opens a view, the parts its phrases name that the view may hide), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
 of the main row), `words` (the em-dash, the banned words and `ban`, read across each whole string, so a link or a part
 phrase hides none; code is left alone; sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).

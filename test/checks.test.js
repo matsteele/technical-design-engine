@@ -122,3 +122,13 @@ test('pictures warns of a part only where an opener or a lead sentence names it 
   assert.match(bare, /'data' names export-job, files, neither lit nor open/);
   assert.doesNotMatch(checked(text(shown({ view: ['export-job'], keep: ['files'] }))).stdout, /'data' names/);
 });
+
+test('pictures says in one line a stop which named parts an opened view may hide', () => {
+  const opening = (picture) => text((data) => {
+    data.sections[3].picture = { open: ['job'], ...picture };
+    data.sections[3].body = [{ text: 'The job keeps the rows.', sub: ['((The analyst|analyst)) asks ((the store|files)).'] }];
+  });
+  const stdout = checked(opening({})).stdout;
+  assert.match(stdout, /'job': 'analyst', 'files' may be hidden while 'job' is open: add them to `keep`/);
+  assert.doesNotMatch(checked(opening({ keep: ['analyst'], lit: ['files'] })).stdout, /may be hidden/);
+});

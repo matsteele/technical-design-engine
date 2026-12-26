@@ -4,6 +4,7 @@ Each version says what a design must change to move up to it.
 
 ## Unreleased
 
+- `check` without a browser names, one line a stop, the parts an opened view may hide from the stop's phrases.
 - `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and
   a part in `view` or `keep` counts as shown. An exception under `fail` for a warning that is gone now fails: remove it.
 - `sheet`: a stop of two moves says both. A stop whose `view` frames what it lights or opens is one move, whichever
