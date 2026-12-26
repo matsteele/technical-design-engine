@@ -19,6 +19,7 @@ Build again: every page has the new frame. Nothing to change in a design.
   lit process are not cut.
 - The divider's keys start from the text's real width and stop where the style does, so that they go the right way on
   a tablet and every press moves something on a wide window.
+- Without scripts a question and a subject-matter point have the list's dot again.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - Where an opened view's frame cannot hold every lit part and keep the view's names readable, it gives way step by
   step: lit bases run past it, then the parts that only other stops light go, and last all lit parts. `check --full`

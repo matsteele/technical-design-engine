@@ -180,3 +180,18 @@ test('a list under a paragraph inside a point stands one level further in', { sk
     - document.querySelector('#overview ul.points li > p').getBoundingClientRect().left`);
   assert.ok(further >= 16, `${further} px further in than the paragraph`);
 }));
+
+test('without scripts a question and a subject-matter point keep the dot', { skip }, () => withChrome(async (newPage) => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    sections[0].body[0].mark = 'sme';
+    sections[0].body.push({ question: 'Who books it in?', options: [{ label: 'The desk' }, { label: 'The mechanic' }] });
+  });
+  assert.equal(run(['build', folder]).status, 0);
+  const page = await newPage({ width: 1440, height: 900 });
+  await page.call('Emulation.setScriptExecutionDisabled', { value: true });
+  await page.goto(join(folder, 'page.html'));
+  const { result } = await page.call('Runtime.evaluate', { returnByValue: true,
+    expression: `[...document.querySelectorAll('#overview ul.points > li')].map((li) => [li.dataset.mark,
+      getComputedStyle(li, '::before').display])` });
+  assert.deepEqual(result.value, [['sme', 'block'], ['input', 'block']]);
+}));
