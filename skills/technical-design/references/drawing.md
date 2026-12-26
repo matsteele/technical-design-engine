@@ -36,6 +36,7 @@ on their own ground.
    Anything that will open later is already a box here.
 2. **Storyboard and layout** (step 6), after the text exists. The storyboard is the stops in
    words: per stop, the title, what changes, what is lit or open, and which points sit there.
+   It also puts the stops into the page's few tabs (`page.md`, section 1).
    The layout is one table: each view with its items, what each stop lights, and every position,
    size and frame the engine does not set. Both are finished before anyone draws.
 3. **Shapes and marks** (section 5), then **opened views** (section 6).
