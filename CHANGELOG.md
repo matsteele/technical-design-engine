@@ -40,6 +40,7 @@ New:
   holds). `lit` and `view` take a line's name, `from>to`. Under an opened view the ends of a lit line and the part
   of a lit file stay in the picture.
 - Fixed: a part whose view came apart at one stop stayed hidden at a next stop that opened it `"part": "shut"`. A process may carry its own `mark`.
+- The skill's library has the strategies that worked, by what the reader asks, and says how to invent one where none fits.
 - The README names the words on trial: a later version may change them without a change of `format`.
 - A `steps` view may take `"lay": "board"`: small piles on one lifted board, with a fork for `beside`.
 - A view may take `"form": "boards"`: upright boards on a shelf that turns to face the reader, for states that are

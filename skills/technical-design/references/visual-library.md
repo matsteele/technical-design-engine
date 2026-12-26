@@ -342,6 +342,25 @@ The built-in marks, for `mark` on a part or an item (`made/marks.svg` shows them
   plateaus.
 - **Place:** an attachment: `on` a `reading-surface` or `record-view`, as what it shows.
 
+## Strategies that worked
+
+Start from what the reader asks at a stop, not from a form. These have each carried a real stop. The words are the
+engine's, in the README; mix them, or answer the question another way (`drawing.md`, section 5).
+
+| The reader asks | Strategy | In the engine |
+|---|---|---|
+| What is in it? | Lift it apart; the sheets keep the count and order they have when shut | `layers` |
+| What does it do, in what order? | A stack read from the top, an arrow from each step to the next | `steps` |
+| What is left at the end? | Each step smaller than the one before; what is dropped leaves at the side, with its reason | `steps` with `keeps`, a link that `leaves` |
+| Where can it go two ways, or go round again? | Two sheets at one height; an arrow back to where it starts again | `beside`, `back` |
+| How do these states or runs compare? | Boards side by side facing the reader; on the last, two lines from one start and the gap between them named | `boards`, `gap` |
+| What must be true before it passes? | Gates standing on the flow, lifted out to be read | `gates` |
+| What do all of these share? | One pin through every sheet it stamps | a link `through` |
+| What is fixed together? | One case round the sheets | a link `around` |
+| Which small field matters? | That spot of the sheet, lifted and larger | a link that `enlarge`s |
+| What does each step leave behind? | A small pile for each step, all on one board | `steps` with `"lay": "board"` |
+| Why open the same part twice? | A second view of it in another form, for the other question | two views `of` one part |
+
 ## Familiar things that chose a mark
 
 Examples of a familiar thing choosing a mark for one role. A drawing takes one allegory for
@@ -358,6 +377,9 @@ one world, not as a set to mix. The words stay out of the page's text.
 | What the system is built on | The ground | `platform-ground` | It can change under the system |
 
 ## How it grows
+
+A strategy that worked once belongs here, said in general words, for the next design to try. The engine is slower to
+follow: a strategy becomes a word of `scene.json` when a second, different design needs it.
 
 At the end of a design, the designer lists the references it gathered that the library
 lacks, as candidate entries in the shape above, in `page-notes.md`. A reference is read for

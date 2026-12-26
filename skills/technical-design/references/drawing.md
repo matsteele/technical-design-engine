@@ -89,6 +89,15 @@ does. Open `visual-library.md` now.
 - **Data is drawn as what it is**: map layers for layers, stamps on a record, a cube for an
   array.
 
+**When nothing fits, invent.** The library and the forms are where to start, not the limit. For the one or two ideas
+the design turns on, sketch two or three ways to draw each that differ in kind, not in detail, even where a form would
+do, and show the decider the best beside the plain one. Take the one a cold reader understands with the fewest
+words. Build it from the least that carries it: marks of your own in `marks.json`, then the engine's forms put together in
+a new way, then a view or a whole `drawing.svg` drawn by hand (README). By hand you lose the engine's movement and some
+of its checks, so say so when you offer it. Every rule of this file still holds for what you invent: one meaning for
+each direction, state by its sign, nothing drawn twice. Write what worked in `page-notes.md` as a strategy for
+`visual-library.md`.
+
 The drawing's key names every mark in use, under its own name: give a mark in `marks.json` a name a reader
 understands.
 
