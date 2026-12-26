@@ -11,7 +11,8 @@ Each version says what a design must change to move up to it.
 - Perspective: people, ways in and outside systems that a stop lights take the subject's colour on every face, their
   figures too, with their outline in the mark colour and their name in ink. Unlit, they look as before.
 - A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else: other parts, their
-  lines and the floors are left out, and the frame goes round what is left, however small. To keep such a stop as it
+  lines and the floors are left out, and the frame goes round what is left, however small. A part that stands on a base
+  stays where a line that stays ends on that base. To keep such a stop as it
   was, take `keep` out of it.
 - Perspective: lifted gates and their names lie on no part's name. They go higher, turn their names to the left or
   stand back along the line; where none of that is clear, `check` says whose name is covered. On a long stretch gates

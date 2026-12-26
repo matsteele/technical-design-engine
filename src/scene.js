@@ -755,10 +755,11 @@ export function partGroup(node, drawn, look) {
   const [x0, y0, x1, y1] = bounds([...drawn.shape, ...drawn.names.flatMap(corners)]);
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
   const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');
+  const storey = node.storey ? ` data-storey="${escape(node.storey)}"` : '';
   const uses = node.level !== undefined && node.uses ? ` data-uses="${escape(node.uses.join(' '))}"` : '';
   const lifts = node.lift ? ` data-lift="${node.lift.up}" data-on="${escape(node.lift.on)}"` : '';
   return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses}${lifts} `
-    + `data-state="${node.state}"${drawn.top ? ` data-top="${pointList(drawn.top)}"` : ''} data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
+    + `data-state="${node.state}"${storey}${drawn.top ? ` data-top="${pointList(drawn.top)}"` : ''} data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
     + `<title>${escape(node.name)}</title>${drawn.svg}</g>`;
 }
 

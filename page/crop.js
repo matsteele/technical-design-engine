@@ -115,6 +115,14 @@ function keptParts(stop) {
 function keepOnly(svg, stop) {
   if (!closedKeep(stop)) return;
   const kept = keptParts(stop), gone = new Set(), places = new Set();
+  // A line that stays and ends on a base ends against the storeys on it: they stay too.
+  const ends = new Set([...svg.querySelectorAll("[data-from]")].flatMap(line => {
+    const from = line.dataset.from, to = (line.dataset.to || "").split(" ").filter(id => kept.has(id));
+    return kept.has(from) && to.length ? [from, ...to] : [];
+  }));
+  for (const storey of svg.querySelectorAll("g[data-storey]")) {
+    if (ends.has(storey.dataset.storey)) kept.add(storey.dataset.part);
+  }
   for (const part of svg.querySelectorAll("g[data-part]:not([data-open])")) {
     if (kept.has(part.dataset.part)) places.add(part.dataset.place);
     else gone.add(part.dataset.part), part.classList.add("away");

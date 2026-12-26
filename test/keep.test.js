@@ -2,6 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { loadScene } from '../src/load.js';
+import { allMarks } from '../src/marks.js';
+import { renderScene } from '../src/scene.js';
 
 const source = readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8');
 const crop = new Function(`${source}\nreturn { clearAround, stopFrame };`)();
@@ -30,6 +33,18 @@ test('other parts, their lines and the floors are left out of a closed stop with
   assert.deepEqual(away({ lit: ['desk'], keep: ['till'] }), ['books', 'deck', 'floor', 'tie', 'till books', 'token']);
 });
 
+test('a storey stays where a line that stays ends on the base under it', () => {
+  const { away, svg } = scene();
+  const storey = element('script', { part: 'script', place: 'base', storey: 'till' });
+  const all = svg.querySelectorAll;
+  svg.querySelectorAll = (selector) => (selector === 'g[data-storey]' ? [storey]
+    : selector === 'g[data-part]:not([data-open])' ? [...all(selector), storey] : all(selector));
+  away({ lit: ['desk>till'], keep: [] });
+  assert.ok(!storey.classes.has('away'));
+  away({ lit: ['desk'], keep: [] });
+  assert.ok(storey.classes.has('away'));
+});
+
 test('the ground\'s floor stays where an outside system does', () => {
   const { away } = scene();
   assert.deepEqual(away({ lit: ['till>books'], keep: [] }), ['deck', 'desk', 'desk till', 'tie']);
@@ -47,4 +62,15 @@ test('the frame goes round what is left with its margin and no least size, on a 
   for (const narrow of [false, true]) {
     assert.deepEqual(crop.stopFrame(drawing, stop, [stop], [0, 0, 2000, 1000], [800, 600], narrow).frame, [70, 70, 100, 80]);
   }
+});
+
+test('the drawing says which base a storey stands on', () => {
+  const part = (id, place, more = {}) => ({ id, name: id, place, order: 1, ...more });
+  const svg = renderScene(loadScene({
+    parts: [part('computer', 'base'), part('ledger', 'base', { order: 2, extends: ['computer'] }),
+      part('desk', 'built', { extends: ['ledger'] }), part('screen', 'entry', { front_of: 'desk' })],
+    flows: [{ from: 'screen', to: 'computer' }],
+  }, [], allMarks({})), { look: 'perspective' }, []);
+  assert.match(svg, /<g id="part-ledger"[^>]* data-storey="computer"/);
+  assert.doesNotMatch(svg, /<g id="part-computer"[^>]* data-storey/);
 });
