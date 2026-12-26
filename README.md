@@ -540,7 +540,7 @@ left out, such as a light `--floor` under the dark boxes.
 A complete theme sets every one of these, in both blocks:
 
 ```theme
-page       --paper --ink --quiet --rule --panel --lit --link
+page       --paper --ink --quiet --rule --panel --lit --link --sme
 drawing    --edge --top --front --side --slab-top --slab-front --slab-side
            --focus-top --focus-front --focus-side --focus-ink --floor --done
 perspective
