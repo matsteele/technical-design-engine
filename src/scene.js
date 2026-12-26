@@ -758,7 +758,7 @@ export function partGroup(node, drawn, look) {
   const uses = node.level !== undefined && node.uses ? ` data-uses="${escape(node.uses.join(' '))}"` : '';
   const lifts = node.lift ? ` data-lift="${node.lift.up}" data-on="${escape(node.lift.on)}"` : '';
   return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses}${lifts} `
-    + `data-state="${node.state}" data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
+    + `data-state="${node.state}"${drawn.top ? ` data-top="${pointList(drawn.top)}"` : ''} data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
     + `<title>${escape(node.name)}</title>${drawn.svg}</g>`;
 }
 

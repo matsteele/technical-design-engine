@@ -33,6 +33,41 @@ export function footOf({ form, x0, x1, y0, y1, z0 }) {
   });
 }
 
+/** Where the part's top is, in the world: the outline of its box at its full height, or of a cylinder's cap. */
+export function topOf(node) {
+  const { x0, x1, y0, y1, z1 } = node;
+  const round = node.form === 'cylinder' && footOf(node).map(([x, y]) => [x, y, z1]);
+  return round || [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+}
+
+const within = (value, low, high) => Math.max(low, Math.min(high, value));
+/** How far behind the depth `y` the upper back edge of a cloud stands. */
+const cloudBack = ({ y0, y1 }, y) => (y0 + y1) / 2 + BACK / 2 - y;
+
+/** The x of a leg that wants to stand at `x`, at the depth `y`: moved in until a round top is under it. */
+export function legX(node, x, y) {
+  const [cx, half] = [(node.x0 + node.x1) / 2, (node.x1 - node.x0) / 2];
+  if (node.form === 'cylinder') {
+    const [cy, ry] = [(node.y0 + node.y1) / 2, (node.y1 - node.y0) / 2];
+    const chord = half * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2)) - 3;
+    return within(x, cx - chord, cx + chord);
+  }
+  if (node.form !== 'cloud') return x;
+  // On the back edge of the cloud, left of its middle, as the settled view shows it from the leg's depth.
+  return within(x - node.x0 + cx - 0.3 * half, cx - 0.6 * half, cx) + TURNED.K * cloudBack(node, y);
+}
+
+/** The height a leg standing at (x, y) ends on: a cloud's upper edge, elsewhere the part's full height. */
+export function topAt(node, x, y) {
+  if (node.form !== 'cloud') return node.z1;
+  const back = cloudBack(node, y);
+  const edge = lobes(node, 0).slice(1, -1);
+  const at = within(x - TURNED.K * back, edge[0][0], edge.at(-1)[0]);
+  const i = Math.max(1, edge.findIndex(([px]) => px >= at));
+  const [[ax, , az], [bx, , bz]] = [edge[i - 1], edge[i]];
+  return az + ((at - ax) / (bx - ax || 1)) * (bz - az) + TURNED.M * back;
+}
+
 /** The outline of a cloud, standing upright on the plane `y`. */
 function lobes({ x0, x1, z0, z1 }, y) {
   const [cx, half, high] = [(x0 + x1) / 2, (x1 - x0) / 2, z1 - z0];

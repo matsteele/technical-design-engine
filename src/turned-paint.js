@@ -8,7 +8,7 @@ import { closedLook } from './views.js';
 import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
 import { figureOf, legsIn } from './turned-routes.js';
 import { PITCH, boxesOf, floorOutline, nameCorners, nameOf, sizesOf } from './turned-world.js';
-import { drawShape, drawVersions, footOf } from './shapes.js';
+import { drawShape, drawVersions, footOf, topOf } from './shapes.js';
 import { shutGates } from './gates.js';
 
 const LOOK_WIDE = 100; // the window of a closed look on a slab or a plate
@@ -179,9 +179,10 @@ function drawPart(node, whole) {
   points.push(...quad);
   whole.model.order += 1;
   const body = out.join('');
-  if (!node.lift) return { svg: body, shape: hull(points), names: [bounds(quad)], quad };
+  const drawn = { shape: hull(points), names: [bounds(quad)], quad, top: topOf(node).map((p) => at(...p)) };
+  if (!node.lift) return { svg: body, ...drawn };
   const lifted = liftable(node, body, sheet);
-  return { svg: lifted.svg, rise: lifted.rise, shape: hull(points), names: [bounds(quad)], quad };
+  return { svg: lifted.svg, rise: lifted.rise, ...drawn };
 }
 
 /** How far along the stretch from `a` to `b`, past `b`, it first meets this outline. */

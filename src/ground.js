@@ -38,7 +38,7 @@ function readParts(all) {
       place: node.attrs.get('data-place'),
       tilted: faces.some((f) => classes(f).includes('top')),
       corners: faces.flatMap((f) => points(f.attrs.get('points'))),
-      tops: face('top'),
+      tops: node.attrs.has('data-top') ? [points(node.attrs.get('data-top'))] : face('top'),
       fronts: face('front'),
       uses: node.attrs.get('data-uses')?.split(' ').filter(Boolean),
     }];
@@ -109,6 +109,8 @@ const upright = (line) => {
 };
 
 const onAny = (point, polygons) => polygons.some((polygon) => within(point, polygon));
+// A top the part gives for itself may be round.
+const onTop = (point, polygons) => polygons.some((polygon) => inside(point, polygon));
 
 /** One leg's strokes against the part it stands on and the plate it holds. The second stroke ends out of sight. */
 function legFaults(leg, id, plate, part) {
@@ -118,7 +120,7 @@ function legFaults(leg, id, plate, part) {
     const { straight, ends: [foot, head] } = upright(stroke);
     return [
       ...(straight ? [] : [`${named} ${GROUND.lean}`]),
-      ...(onAny(foot, part?.tops ?? []) ? [] : [`${named} ${GROUND.foot}`]),
+      ...(onTop(foot, part?.tops ?? []) ? [] : [`${named} ${GROUND.foot}`]),
       ...(classes(stroke).includes('far') || onAny(head, plate.fronts) ? [] : [`${named} ${GROUND.head}`]),
     ];
   });

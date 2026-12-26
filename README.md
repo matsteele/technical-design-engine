@@ -340,6 +340,9 @@ it is moved back in depth, its place along the row kept, and the floor grows wit
 warning that says how far. A part no depth within 240 units clears fails `check`, which names both. Bases, tablets
 and what stands on a base are left out of this.
 
+A process may stand a leg on a part of any shape: it ends on the top or the rim, on a cylinder's cap and on a
+cloud's upper edge.
+
 A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
 under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build
 stops and names the word and the item.
