@@ -21,6 +21,9 @@
   const goTo = section => section?.scrollIntoView({behavior: "instant", block: "start"});
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
 
+  /* The contents beside the text of Scan, from three sections (page/contents.js) */
+  if (sections.length > 2) updates.push(listContents(groups, named.length > 1, goTo));
+
   /* Group names in the bar */
   if (named.length > 1) {
     const bar = make("div", {id: "groups"});

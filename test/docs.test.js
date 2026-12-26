@@ -71,7 +71,7 @@ test('the skill gives one rule for a publish, and each of its rules once', () =>
 
 // Set by the page's script and layout as it runs, or, for --accent, taken from --link so that a design sets one colour
 // and not two: no theme's to give.
-const PAGES_OWN = ['--accent', '--above', '--bar', '--gut', '--read-at', '--split', '--stage-high', '--under', '--up'];
+const PAGES_OWN = ['--accent', '--above', '--bar', '--gut', '--read-at', '--split', '--stage-high', '--strip', '--under', '--up'];
 
 test('the list of a complete theme.css is what the code reads', () => {
   const code = ['src', 'page', 'addons'].flatMap((folder) => readdirSync(new URL(`../${folder}`, import.meta.url))
