@@ -22,6 +22,7 @@ To move up:
 
 New:
 
+- In an opened view the name of a pin or of a row of dots stands clear of the sheets and their names.
 - Where a design has a way in, a bench or typed places, a covered name moves on its own face, plinths grow to hold
   their names, and a mark on a base stands after its name. A quiet line, drawn only while lit, no longer counts
   against the place of a word.
