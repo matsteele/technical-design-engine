@@ -173,7 +173,7 @@ line.
 
 **Finding the way.** `group` in a text file names the stops it holds. With two or more names they are the tabs, and a
 click goes to a group's first stop. Where no file of the design has a `group`, each run of neighbouring sections with
-the same `eyebrow` is a group instead (of `"A · b"`, the part before the dot): it makes the tabs and restarts the numbers,
+the same `eyebrow` is a group instead (of `"A · b"`, the part before the first such dot outside a link or code): it makes the tabs and restarts the numbers,
 and adds no heading to the text. Eyebrows make groups only where no name comes back after another and at least one
 run holds two stops; else they are labels, with no tabs and the numbers straight through. A `group` always wins. To
 have no tabs whatever the eyebrows say, give the first text file one `group`, which holds all the stops. A row of tabs too long for the window scrolls sideways inside the bar: the page

@@ -40,6 +40,14 @@ test('eyebrows that come back, or that no two neighbours share, are labels: no t
   assert.equal(lines(shop((i) => kinds[i]))[3], '<b>04</b> · Compute');
 });
 
+test('an eyebrow is not split inside a link, whose words and address are still checked', () => {
+  const folder = shop((i) => (i < 2 ? '[Data · x](#money) · one' : 'Money'));
+  assert.deepEqual(lines(folder).slice(0, 3),
+    ['<b>01</b> · Data · x · one', '<b>02</b> · Data · x · one', '<b>01</b> · Money']);
+  edit(folder, 'text.json', (text) => { text.sections[0].eyebrow = '[Data · x](#nowhere) · one'; });
+  assert.match(run(['check', folder]).stdout, /fail +links[\s\S]*nowhere/);
+});
+
 test('many tabs stay on one line and scroll inside the bar, with the current one in sight', { skip },
   () => withChrome(async (newPage) => {
     const folder = shop((i) => NAMES[Math.max(0, i - 1)]);

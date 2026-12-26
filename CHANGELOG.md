@@ -20,6 +20,7 @@ Build again: every page has the new frame. Nothing to change in a design.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s, where no name
   comes back after another and one run at least holds two stops. Else there are no tabs and the numbers go straight
   through. A `group` always wins. To have no tabs whatever the eyebrows say, give the first text file one `group`.
+  A " · " inside a link or code does not split an eyebrow.
 - The skill groups a page's stops into a few tabs of several stops each. The headings of a spec are what the text covers,
   not a tab each.
 - Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a

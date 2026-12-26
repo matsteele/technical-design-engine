@@ -1,5 +1,5 @@
 // Validated text files as the markup page/shell.html styles, plus everything the text names.
-import { escapeHtml, firstSentence, readText, renderTokens, tokenize } from './inline.js';
+import { cutOutside, escapeHtml, firstSentence, readText, renderTokens, tokenize } from './inline.js';
 import { ITEM_KINDS } from './schema.js';
 
 const LABELS = [['read', 'Read'], ['until', 'Until decided'], ['settled_by', 'Settled by']];
@@ -55,8 +55,8 @@ function enterGroup(context, name) {
 
 const plain = (text) => readText(tokenize(text));
 
-/** An eyebrow's group, its part before the first " · ", and the label after it. */
-const headOf = (eyebrow = '') => eyebrow.split(' · ');
+/** An eyebrow's group, its part before the first " · " outside a link or code, and the label after it. */
+const headOf = (eyebrow = '') => cutOutside(eyebrow, ' · ');
 
 /**
  * Whether the eyebrows are groups and not labels: no name comes back after another, and one run at least holds two
@@ -81,8 +81,11 @@ function numberLine(context, { eyebrow }) {
   let label = eyebrow ?? '';
   if (context.byEyebrow) {
     group = context.run ?? '';
-    const [head, ...rest] = headOf(label);
-    if (head) [group, label] = [plain(head), rest.join(' · ')];
+    const [head, rest = ''] = headOf(label);
+    if (head) {
+      readHead(context, head);
+      [group, label] = [plain(head), rest];
+    }
     if (group !== (context.run ?? '')) {
       context.groups.push({ name: group, label: group, first: context.section });
       [context.run, context.count] = [group, 0];
@@ -93,6 +96,14 @@ function numberLine(context, { eyebrow }) {
   context.count += 1;
   const parts = [group && escapeHtml(group), label && inline(context, label)].filter(Boolean);
   return `<p class="eyebrow"><b>${String(context.count).padStart(2, '0')}</b>${parts.map((part) => ` · ${part}`).join('')}</p>\n`;
+}
+
+/** A group's name is printed as plain words, and read as any string is: its words, its links and its parts. */
+function readHead(context, head) {
+  const seen = context.seen;
+  context.seen = null;
+  inline(context, head);
+  context.seen = seen;
 }
 
 /** The tokens of one whole string, noted as it is read before anything splits it. */
