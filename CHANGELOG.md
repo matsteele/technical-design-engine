@@ -22,6 +22,7 @@ To move up:
 
 New:
 
+- `check` warns where a `theme.css` colour no longer reads with a look's colour it leaves out.
 - In an opened view the name of a pin or of a row of dots stands clear of the sheets and their names.
 - Where a design has a way in, a bench or typed places, a covered name moves on its own face, plinths grow to hold
   their names, and a mark on a base stands after its name. A quiet line, drawn only while lit, no longer counts

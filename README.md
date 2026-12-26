@@ -489,6 +489,8 @@ there is one to show, and never the state in words.
 
 **`theme.css`**: colours. Exactly `:root{...}` and `@media (prefers-color-scheme:dark){:root{...}}`, the same
 custom properties in both.
+A colour you leave out keeps the look's, light and dark. `check` warns where one you set no longer reads with one you
+left out, such as a light `--floor` under the dark boxes.
 
 **`frames/<name>.html`**: a mock-up shown in a drawer, named by a block of a `more` entry:
 

@@ -177,7 +177,8 @@ For a page being adopted, the same list covers the text, the behaviour and the c
   left out. Parts that look alike differ by a mark, not by colour alone.
 - One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
   text is level.
-- The perspective writes names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out.
+- The perspective writes names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out,
+  and warns where a colour you set does not read with one you left out.
   It names no levels unless `design.json` says `"levels": true`.
 - On a phone an opened view names only what the stop lights, all of it where nothing is lit.
 - Its opened views take `--sheet-top`, `--sheet-side`, `--mark` and `--state` from `theme.css`; with `--state` the
