@@ -132,6 +132,7 @@ New:
   optional, or what `live` answers. The Linear add-on now reads titles.
 - A drawer's button over one table or one list says so, with how many rows or items.
 - `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.
+- Under 768 px a stop with both `picture.box` and `picture.narrow` takes `narrow`. The box holds on wider windows.
 
 ## 0.5.0
 

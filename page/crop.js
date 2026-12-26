@@ -258,7 +258,7 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
   return {frame: [x, y, w, h], alone};
 }
 
-/* The frame of a stop, {frame, alone}: its own box, or its made views (`madeFrame`), or the parts in view and
+/* The frame of a stop, {frame, alone}: on a phone what its `narrow` lists, else its own box, or its made views (`madeFrame`), or the parts in view and
    the opened views, or else `home`, the whole drawing. */
 function stopFrame(drawing, stop, stops, home, room, narrow, high) {
   const found = holdLift(drawing, stop, restFrame(drawing, stop, stops, home, room, narrow));
@@ -266,8 +266,8 @@ function stopFrame(drawing, stop, stops, home, room, narrow, high) {
 }
 
 function restFrame(drawing, stop, stops, home, room, narrow) {
-  if (stop.box) return {frame: stop.box, alone: false};
   if (narrow && stop.narrow?.length) return {frame: narrowFrame(drawing, stop.narrow), alone: false};
+  if (stop.box) return {frame: stop.box, alone: false};
   const made = madeFrame(drawing, stop, stops, room, narrow);
   if (made) return made;
   const view = !stop.view || stop.view === "all" ? [] : stop.view;

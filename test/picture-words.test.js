@@ -9,7 +9,7 @@ import { renderScene } from '../src/scene.js';
 import { TURNED_LIMITS, viewFaults } from '../src/viewcheck.js';
 import { edit, read, run, sampleDesign } from './support.js';
 
-const crop = new Function(`${readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8')}\nreturn { litParts, restFrame };`)();
+const crop = new Function(`${readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8')}\nreturn { litParts, restFrame, stopFrame };`)();
 
 test('a mark on a process is drawn on its plate', () => {
   const part = (id, place) => ({ id, name: id, place, order: 1 });
@@ -42,6 +42,15 @@ test('a stop may name what stays, what a phone holds, a flow and a flow among it
 
   edit(folder, 'text.json', (data) => { data.sections[0].picture.narrow = ['no-such']; });
   assert.match(run(['build', folder]).stderr, /'narrow': 'no-such' is no part or view/);
+});
+
+test('a stop with a box of its own and narrow takes narrow on a phone, the box elsewhere', () => {
+  const drawing = { querySelector: (selector) => (selector.includes('part-a') ? { dataset: { box: '0 0 100 50' } } : null) };
+  const stop = { view: 'all', box: [5, 6, 70, 80], narrow: ['a'] };
+  const frame = (of, narrow) => crop.stopFrame(drawing, of, [of], [0, 0, 900, 900], [390, 400], narrow, 0).frame;
+  assert.deepEqual(frame(stop, true), [-16, -16, 132, 82]);
+  assert.deepEqual(frame(stop, false), [5, 6, 70, 80]);
+  assert.deepEqual(frame({ view: 'all', box: [5, 6, 70, 80] }, true), [5, 6, 70, 80]);
 });
 
 test('on a phone the frame holds what narrow lists, the opened view over its part', () => {

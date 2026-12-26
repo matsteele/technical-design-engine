@@ -467,7 +467,7 @@ A lit line, or a lit file `part.file`, keeps the parts it belongs to in the pict
 
 `lit` also takes a line by its name, `from>to`, and a view of gates by its id; `view` takes those too. Under an
 opened view `picture.keep` lists parts that stay, pale, where they would be left out, and `picture.narrow` lists
-the parts and opened views a phone's frame (under 768 px) holds in place of the wide one.
+the parts and opened views a phone's frame (under 768 px) holds in place of the wide one, `picture.box` too.
 
 **`states.json`**: the saved state behind each `[[...]]`: `exists`, `in-progress` or `not-started`.
 
