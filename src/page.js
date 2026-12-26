@@ -12,6 +12,7 @@ import { pageStyle } from './look.js';
 import { markSheet } from './marksheet.js';
 import { restWords } from './opened.js';
 import { houseGuards } from './house.js';
+import { switchable } from './scheme.js';
 import { badFrames, badMoves, badStates, brokenLinks, liftFaults, missingParts, unknownRequirements } from './refs.js';
 import { inline, renderText } from './text.js';
 
@@ -101,7 +102,7 @@ export function renderPage(design) {
     drawing: design.drawing.svg,
     templates: [templates, ...used.map((name) => frameData(name, design.frames.get(name)))].filter(Boolean).join('\n'),
   });
-  return { html, refs };
+  return { html: switchable(html), refs };
 }
 
 export const stopsOnErrors = (design) => [...design.errors.schema, ...design.errors.svg];

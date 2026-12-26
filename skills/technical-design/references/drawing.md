@@ -72,7 +72,7 @@ home (the part that keeps it) and a form (a file, a record, a set of parameters)
 - A lit person, way in or outside system takes the subject's colour, as a lit part of the design does.
 - A sheet that is not lit still shows its mark, pale, where its face can be seen.
 - A base may open a view, however long it is: the frame goes round the stretch that comes apart.
-- A name on a cloud or a cylinder stays inside its outline, on two lines if need be.
+- A name on a cloud or a cylinder stays inside its outline, on two lines if need be; where none can, `build` warns.
 - A tablet (`hands_on` with a `mark`) lights with its line, or by the `id` you give it there.
 - A flow's `tie`, `both` and `quiet`, a list in `to`, a `mark` in `hands_on`, a `name` in `uses` and `front_of` are
   drawn only under the perspective, in a scene with a `place: entry` or `place: bench` part or a `layout.level`.
@@ -207,7 +207,8 @@ For a page being adopted, the same list covers the text, the behaviour and the c
 - One 3D tilted style for the whole drawing. Names tilt with the faces they sit on. All other
   text is level.
 - The perspective writes names on the fronts. The `contrast` check fails a `theme.css` under which a stop's subject does not stand out,
-  and warns where a colour you set does not read with one you left out.
+  and warns where a colour you set does not read with one you left out. The page opens light: the dark block of
+  `theme.css` shows where the reader switches to dark, so look at the page both ways.
   It names no levels unless `design.json` says `"levels": true`.
 - On a phone an opened view names only what the stop lights, all of it where nothing is lit.
 - Its opened views take `--sheet-top`, `--sheet-side`, `--mark` and `--state` from `theme.css`; with `--state` the

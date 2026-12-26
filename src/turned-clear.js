@@ -3,7 +3,7 @@
 // there either.
 import { meets } from './lines.js';
 import { clearBodies } from './turned-bodies.js';
-import { firstHidden, fitNames, fitRound, hidden } from './turned-fit.js';
+import { firstHidden, fitNames, fitRound, hidden, spilling } from './turned-fit.js';
 import { pair } from './roles.js';
 import { layout } from './scene.js';
 import { paint, shownIn } from './turned-paint.js';
@@ -90,6 +90,7 @@ export function settle(scene, lifts) {
     }
     const names = hidden(found, KEYS).map(([name, by]) => `the name of '${name.id}' is covered by '${by.id}'`);
     found.warnings.splice(0, found.warnings.length, ...new Set([...found.warnings, ...names]));
+    found.warnings.push(...spilling(found, KEYS));
     const words = wordsOf(found);
     // Places a decider gave are never pushed about, so what is still covered in them is a fault, not a warning.
     const blocked = [...found.hiddenBodies, ...(scene.layout?.level ? [...names, ...words.warnings] : [])];
@@ -112,6 +113,7 @@ export function settle(scene, lifts) {
     const away = round < ROUNDS && short.some((key) => key.kind === 'floor'); // an outside system's line too short
     if (settled && !forward && !apart.length && !away) {
       for (const [name, by] of clashes) found.warnings.push(`the name of '${name.id}' is covered by '${by.id}'`);
+      found.warnings.push(...spilling(found, KEYS));
       return { ...found, words, blocked: found.hiddenBodies };
     }
     if (back || away) push.back += PUSH.back;

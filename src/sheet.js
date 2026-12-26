@@ -10,6 +10,7 @@ import { escapeHtml, tokenize } from './inline.js';
 import { restOf, restWords } from './opened.js';
 import { itemOf } from './refs.js';
 import { report, stopsOnErrors, writeInside } from './page.js';
+import { lightOnly } from './scheme.js';
 import { elements, parse, serialize } from './svg.js';
 import { renderText } from './text.js';
 
@@ -43,7 +44,14 @@ ${cells.join('\n')}
 `;
 
 // The page's own framing rule, read from the file the page embeds.
-const { stopFrame } = new Function(`${cropSource()}\nreturn { stopFrame };`)();
+const page = new Function(`${cropSource()}\nreturn { stopFrame, closedKeep, keptParts };`)();
+const { stopFrame } = page;
+
+/** Whether a stop has `keep`, opens nothing and so leaves no part of the drawing on the picture. */
+export const leftEmpty = (stop, { parts }) => page.closedKeep(stop) && ![...page.keptParts(stop)].some((id) => parts.has(id));
+
+/** The parts a stop lists in `view`: none where it opens nothing and has `keep`, as the page leaves `view` unused. */
+export const viewed = (stop) => (stop.view === 'all' || page.closedKeep(stop) ? [] : stop.view);
 
 const opensMade = (stop, { views }) => stop.open.some((name) => views.get(name)?.made);
 
@@ -77,7 +85,7 @@ const coveredParts = (stop, drawing) => openedParts({
 
 /** Lit, open, or named in `view` or `keep`, and inside the frame. */
 function shown(stop, id, drawing) {
-  const listed = [...(stop.view === 'all' ? [] : stop.view), ...(stop.keep ?? []), ...stop.lit];
+  const listed = [...viewed(stop), ...(stop.keep ?? []), ...stop.lit];
   if (!listed.includes(id) && !openedParts(stop, drawing).includes(id)) return false;
   if (stop.view === 'all' && !stop.box) return true;
   const [x, y, w, h] = frameOf(stop, drawing).frame;
@@ -248,7 +256,8 @@ export function makeSheet(stops, read) {
       + found.map((mark) => `<p class="mark">${escapeHtml(mark)}</p>`).join('')
       + `<h3>Named</h3><ul>${items(stop.names)}</ul><h3>Lit or open</h3><ul>${items(lit)}</ul></article>`;
   });
-  return { text: `${lines.join('\n')}\n`, html: shell(cells, drawing.turned ? `${LIT}\n${restWords()}` : LIT) };
+  const styles = drawing.turned ? `${LIT}\n${restWords()}` : LIT;
+  return { text: `${lines.join('\n')}\n`, html: lightOnly(shell(cells, styles)) };
 }
 
 export function runSheet(folder) {

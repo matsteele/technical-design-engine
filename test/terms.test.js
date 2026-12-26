@@ -97,3 +97,13 @@ test('the tip shows on hover and on focus, inside the window, also in a drawer',
   assert.equal((await shown('hover', '#drawer-body [data-ref]')).within, 'DIALOG');
   assert.deepEqual(page.errors, []);
 }));
+
+test('a term in both `affects` and `context` of a question is explained where it is read first', () => {
+  const folder = sampleDesign();
+  write(folder, 'glossary.json', '{"CSV": "comma-separated values"}');
+  edit(folder, 'text.json', (text) => {
+    text.sections[0].body = [{ question: 'Which form?', affects: 'The CSV file.', context: 'A CSV opens anywhere.',
+      options: [{ label: 'One' }, { label: 'Two' }] }];
+  });
+  assert.match(built(folder), /<b>Affects<\/b> The <span class="term"[^>]*>CSV<\/span> file\.<\/p>\s*<p>A CSV opens/);
+});

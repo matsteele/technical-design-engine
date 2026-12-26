@@ -42,8 +42,10 @@ body.scroll #dots{display:flex}
   nav:has(#groups){grid-template-areas:"tabs modes";min-height:60px}
   /* The filters stand at the foot of the window, within the thumb's reach */
   #filter{position:fixed;left:12px;right:12px;bottom:12px;z-index:4;justify-content:center;padding:6px 8px;background:var(--paper);
-    border:1px solid var(--rule);border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+    border:1px solid var(--rule);border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.12);padding-right:56px}
   #filter button{padding:6px 10px}
+  /* The switch to dark stands at the end of that row: beside the reading switch it left a long tab no room to be read */
+  nav #scheme{position:fixed;right:18px;bottom:19px;z-index:5;width:44px;height:44px}
   #modes button{padding:4px 10px;font-size:12.5px}
   body{padding-bottom:80px}
   #groups button{font-size:13.5px;padding:6px 10px}
