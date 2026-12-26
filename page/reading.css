@@ -7,6 +7,7 @@ body.scroll #stage{top:var(--bar,96px);height:calc(100vh - var(--bar,96px))}
 /* The groups as tabs, the current one tinted. A row of many scrolls sideways inside the bar. */
 #groups{grid-area:tabs;min-width:0;overflow-x:auto;scrollbar-width:none}
 #groups::-webkit-scrollbar{display:none}
+#groups a{text-decoration:none}
 #groups button,#groups a{flex:none;white-space:nowrap;font-size:14.5px;padding:4px 13px;color:var(--ink)}
 #groups button:hover,#groups button[aria-current=true]{color:var(--accent)}
 #groups button[aria-current=true]{background:color-mix(in srgb,var(--accent) 11%,var(--paper));font-weight:600}
@@ -36,7 +37,7 @@ body.scroll #dots{display:flex}
 @media (max-width:767px){
   :root{--gut:12px}
   nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:". modes";gap:6px 10px;min-height:60px}
-  body.grouped nav{grid-template-areas:"tabs modes";min-height:60px}
+  nav:has(#groups){grid-template-areas:"tabs modes";min-height:60px}
   /* The filters stand at the foot of the window, within the thumb's reach */
   #filter{position:fixed;left:12px;right:12px;bottom:12px;z-index:4;justify-content:center;padding:6px 8px;background:var(--paper);
     border:1px solid var(--rule);border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.12)}

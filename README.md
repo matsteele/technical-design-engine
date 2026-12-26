@@ -155,8 +155,10 @@ a tick beside one that holds an open question. Scan and the page without scripts
 line.
 
 **Finding the way.** `group` in a text file names the stops it holds. With two or more names they are the tabs, and a
-click goes to a group's first stop. A row of tabs too long for the window scrolls sideways inside the bar: the page
-itself never does, and a path or address too long for a line breaks. With fewer than two there are no tabs. In Scroll a
+click goes to a group's first stop. Where no file of the design has a `group`, each run of neighbouring sections with
+the same `eyebrow` is a group instead (of `"A · b"`, the part before the dot): it makes the tabs and restarts the numbers,
+and adds no heading to the text. A row of tabs too long for the window scrolls sideways inside the bar: the page
+itself never does, and a path or address too long for a line breaks. With fewer than two groups there are no tabs. In Scroll a
 click on a dot goes to its stop, and its number and title show on hover and focus. The arrows, Page Up and Down and
 Space step through the stops (Shift and Space back), Home and End go to the first and last, left and right change group.
 A stop taller than the window is first scrolled to its end. The keys do nothing while the reader types, in a drawer or

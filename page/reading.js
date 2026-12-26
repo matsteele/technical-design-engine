@@ -7,12 +7,13 @@
   new ResizeObserver(() => { measureBar(); measureEnd(); }).observe(reading);
   addEventListener("scroll", measureEnd, {passive: true});
 
-  /* The sections of each group, in page order. Those before the first group name belong to a group with no name. */
+  /* The sections of each group, in page order: a group heading names it, or without headings the sections do. Those
+     before the first name belong to a group with no name. */
   const groups = [];
   for (const e of $$("#text > .group, #text > section")) {
-    const name = e.matches(".group") ? e.textContent.trim() : null;
-    if (name !== null && groups.at(-1)?.name !== name) groups.push({name, sections: []});
-    else if (name === null) (groups.at(-1) || groups[groups.push({name, sections: []}) - 1]).sections.push(e);
+    const name = e.matches(".group") ? e.textContent.trim() : e.dataset.group ?? null;
+    if (!groups.length || (name !== null && groups.at(-1).name !== name)) groups.push({name, sections: []});
+    if (e.matches("section")) groups.at(-1).sections.push(e);
   }
   const named = groups.filter(g => g.name !== null);
   const updates = [];                                           // what follows the reader
@@ -40,7 +41,8 @@
       if (at === marked || at < 0) return;
       marked = at;                                              // the bar scrolls sideways to the current name
       const [name, room] = [buttons[at].getBoundingClientRect(), bar.getBoundingClientRect()];
-      if (name.left < room.left || name.right > room.right) bar.scrollLeft += name.left - room.left - 8;
+      const lead = Math.max(0, Math.min(8, room.width - name.width)); // less where the name nearly fills the bar
+      if (name.left < room.left || name.right > room.right) bar.scrollLeft += name.left - room.left - lead;
     });
     $$("#filter button").forEach(b => b.addEventListener("click", () => {
       buttons.forEach((button, i) => button.disabled = named[i].sections.every(s => s.hidden));

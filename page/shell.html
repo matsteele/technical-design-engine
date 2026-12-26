@@ -29,7 +29,7 @@ a{color:var(--link)}
 nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"filter title modes";align-content:center;
   align-items:center;gap:6px 22px;min-height:64px;padding:8px var(--gut);position:sticky;top:0;background:var(--paper);
   border-bottom:1px solid var(--rule);z-index:3}
-body.grouped nav{grid-template-areas:"tabs title modes" "filter title modes";min-height:96px}
+nav:has(#groups){grid-template-areas:"tabs title modes" "filter title modes";min-height:96px}
 nav div{display:flex;gap:2px;align-items:center}
 #filter{grid-area:filter;gap:4px;flex-wrap:wrap}
 .title{grid-area:title;justify-self:end;font-size:13px;font-weight:600;text-align:right}

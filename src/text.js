@@ -27,6 +27,9 @@ export function renderText(files, states, { requirements = null, glossary = null
     refs.read.push(entry);
   }
   const groups = [];
+  // Where no file names a group, neighbouring sections under one eyebrow are one, for the tabs and the numbers only.
+  context.byEyebrow = !files.some(({ data }) => data.group);
+  context.groups = groups;
   const html = files.map(({ name, data }) => {
     countX(context, data, name);
     enterGroup(context, data.group);
@@ -52,13 +55,25 @@ function enterGroup(context, name) {
 
 const plain = (text) => readText(tokenize(text));
 
-/** The number line over a title: the stop's number in its group, the group, and the eyebrow as its label. */
+/**
+ * The number line over a title: the stop's number in its group, the group, and the eyebrow as its label. A group is a
+ * file's `group`, or without any a run of sections under one eyebrow, up to its first " · ".
+ */
 function numberLine(context, { eyebrow }) {
-  context.count += 1;
-  const group = context.group ? plain(context.group.name) : '';
+  let group = context.group ? plain(context.group.name) : '';
   let label = eyebrow ?? '';
-  // An eyebrow that already starts with the group's name does not say it twice.
-  if (group && `${label} · `.toLowerCase().startsWith(`${group} · `.toLowerCase())) label = label.slice(group.length + 3);
+  if (context.byEyebrow) {
+    group = context.run ?? '';
+    const [head, ...rest] = label.split(' · ');
+    if (head) [group, label] = [plain(head), rest.join(' · ')];
+    if (group !== (context.run ?? '')) {
+      context.groups.push({ name: group, label: group, first: context.section });
+      [context.run, context.count] = [group, 0];
+    }
+  } else if (group && `${label} · `.toLowerCase().startsWith(`${group} · `.toLowerCase())) {
+    label = label.slice(group.length + 3);                    // the number line does not say the group twice
+  }
+  context.count += 1;
   const parts = [group && escapeHtml(group), label && inline(context, label)].filter(Boolean);
   return `<p class="eyebrow"><b>${String(context.count).padStart(2, '0')}</b>${parts.map((part) => ` · ${part}`).join('')}</p>\n`;
 }
@@ -109,7 +124,8 @@ function renderSection(context, section, file, trail) {
     picture = attribute('data-picture', JSON.stringify(section.picture));
   }
   context.seen = null;
-  return `<section id="${section.id}"${picture}>\n${above}${eyebrow}<h2>${title}</h2>\n${opener}${body}\n</section>`;
+  const run = context.byEyebrow ? attribute('data-group', context.run) : '';
+  return `<section id="${section.id}"${run}${picture}>\n${above}${eyebrow}<h2>${title}</h2>\n${opener}${body}\n</section>`;
 }
 
 /** A section's picture as the sheet and the checks read it. */
