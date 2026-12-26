@@ -28,7 +28,7 @@ export function renderText(files, states, { requirements = null, glossary = null
   }
   const groups = [];
   // Where no file names a group, neighbouring sections under one eyebrow are one, for the tabs and the numbers only.
-  context.byEyebrow = !files.some(({ data }) => data.group);
+  context.byEyebrow = !files.some(({ data }) => data.group) && grouped(files.flatMap(({ data }) => data.sections));
   context.groups = groups;
   const html = files.map(({ name, data }) => {
     countX(context, data, name);
@@ -55,6 +55,23 @@ function enterGroup(context, name) {
 
 const plain = (text) => readText(tokenize(text));
 
+/** An eyebrow's group, its part before the first " · ", and the label after it. */
+const headOf = (eyebrow = '') => eyebrow.split(' · ');
+
+/**
+ * Whether the eyebrows are groups and not labels: no name comes back after another, and one run at least holds two
+ * sections. A section with no eyebrow goes on with the run before it.
+ */
+function grouped(sections) {
+  const runs = [];
+  for (const { eyebrow } of sections) {
+    const name = plain(headOf(eyebrow)[0]) || (runs.at(-1)?.name ?? '');
+    if (name === runs.at(-1)?.name) runs.at(-1).count += 1;
+    else runs.push({ name, count: 1 });
+  }
+  return new Set(runs.map((run) => run.name)).size === runs.length && runs.some((run) => run.count > 1);
+}
+
 /**
  * The number line over a title: the stop's number in its group, the group, and the eyebrow as its label. A group is a
  * file's `group`, or without any a run of sections under one eyebrow, up to its first " · ".
@@ -64,7 +81,7 @@ function numberLine(context, { eyebrow }) {
   let label = eyebrow ?? '';
   if (context.byEyebrow) {
     group = context.run ?? '';
-    const [head, ...rest] = label.split(' · ');
+    const [head, ...rest] = headOf(label);
     if (head) [group, label] = [plain(head), rest.join(' · ')];
     if (group !== (context.run ?? '')) {
       context.groups.push({ name: group, label: group, first: context.section });

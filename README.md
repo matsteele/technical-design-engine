@@ -174,7 +174,9 @@ line.
 **Finding the way.** `group` in a text file names the stops it holds. With two or more names they are the tabs, and a
 click goes to a group's first stop. Where no file of the design has a `group`, each run of neighbouring sections with
 the same `eyebrow` is a group instead (of `"A · b"`, the part before the dot): it makes the tabs and restarts the numbers,
-and adds no heading to the text. A row of tabs too long for the window scrolls sideways inside the bar: the page
+and adds no heading to the text. Eyebrows make groups only where no name comes back after another and at least one
+run holds two stops; else they are labels, with no tabs and the numbers straight through. A `group` always wins. To
+have no tabs whatever the eyebrows say, give the first text file one `group`, which holds all the stops. A row of tabs too long for the window scrolls sideways inside the bar: the page
 itself never does, and a path or address too long for a line breaks. With fewer than two groups there are no tabs. In Scroll a
 click on a dot goes to its stop, and its number and title show on hover and focus. The arrows, Page Up and Down and
 Space step through the stops (Shift and Space back), Home and End go to the first and last, left and right change group.
