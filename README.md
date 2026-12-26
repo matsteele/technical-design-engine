@@ -1,7 +1,7 @@
 # technical-design-engine
 
 The technical design engine turns a technical design, written as JSON text and a drawing, into one web page. The page reads two ways:
-**Scan**, with a still of the drawing under each section's title, and **Scroll**, with the drawing beside the text
+**Scan**, one document with the whole drawing at its start, small pictures under titles and a contents list, and **Scroll**, with the drawing beside the text
 moving from stop to stop; under 768 px wide the drawing stays at the top and the text runs below it. It is plain JavaScript for Node 22 or newer: no dependencies, no build step, no network.
 
 ## Start
@@ -183,8 +183,18 @@ when it has focus; the
 width is kept in the reader's browser, and a double click sets it back.
 
 A click on a part of the drawing, or Enter on it once Tab has reached it, goes to the nearest point `about` it, one of the stop on show first. A part no point
-is about does nothing. In Scan, a still too small to read opens larger instead, and so does the drawing in Scroll
-under 768 px.
+is about does nothing. In Scroll under 768 px, where the drawing is too small to read, it opens larger instead.
+
+**Scan.** The whole drawing stands once, before the first section, at most 45% of the window high. A section's picture is
+small, at the left under its title and at most 220 px high. It is framed as its stop is; where the stop's `view` is the
+whole drawing or is not given, on what the stop lights, opens or lifts. A section has no picture where it would show the
+same as the last one above it, or the whole drawing with nothing lit, opened or lifted. Every picture opens larger on a
+click, a tap, Enter or Space, so its names need not be read in the small one. A linked phrase lights its part in the
+section's picture, and does nothing where there is none.
+
+From three sections up, a contents list stands at the right of the text from 900 px wide: the groups, with the current
+one's sections open beneath it, or without groups the sections. Under 900 px it is a strip under the bar that opens over
+the text. It follows the reader and the filters, and its links are `#scan/stop`, to copy. Scroll and print have none.
 
 **`scene.json`**: the drawing as parts and places; the engine draws it. `sample/scene.json` is one.
 

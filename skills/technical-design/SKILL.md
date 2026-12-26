@@ -11,7 +11,8 @@ never reaches the repository is argued again by the next person or agent.
 The **author** runs this skill. The **decider** settles the design. If the record does not
 name the decider, ask.
 
-**Scan** is the page as one document. **Scroll** is the drawing walked stop by stop. A
+**Scan** is the page as one document: the whole drawing once, a small picture under a title where it shows something
+new, and a contents list. **Scroll** is the drawing walked stop by stop. A
 **stop** is one change of the picture with its text. The **register** lists every decision
 and its state. A **never-default** question is one the project has reserved: nobody picks an
 answer for it. A **house** is an organization with its own look and rules.
