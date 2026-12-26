@@ -71,7 +71,8 @@ export function installProbe(messages) {
     return onShow(group) && (box.width > 0 || box.height > 0) && x >= frame.left && x <= frame.right && y >= frame.top && y <= frame.bottom;
   }
 
-  /** The lit and open parts of `stop` that the picture does not show. A made view's own part has to be on show. */
+  /** The lit and open parts of `stop` that the picture does not show. A made view's own part has to be on show.
+      A base lit beside a made view may run past the frame. */
   function unshown(svg, stop) {
     const frame = svg.getBoundingClientRect();
     const opened = (stop.open || []).map((view) => {
@@ -84,7 +85,9 @@ export function installProbe(messages) {
     for (const { made, part, apart } of opened) if (made && !apart && !partShows(part, () => true)) missing.push(part);
     const alone = svg.hasAttribute('data-alone'); // the frame keeps to the view and its part
     const held = innerWidth < NARROW_BELOW && stop.narrow; // a phone's own frame holds only what it lists
+    const slab = (id) => opened.some((o) => o.made) && svg.querySelector(`g.slab[data-part="${id}"]`);
     for (const id of stop.lit || []) {
+      if (slab(id)) continue;
       const file = svg.querySelector(`[data-file="${id}"]`);
       if (file) {
         if (!held && !onShow(file)) missing.push(id);
@@ -105,6 +108,18 @@ export function installProbe(messages) {
       }
     }
     return missing;
+  }
+
+  /** The lit parts a made view's frame leaves out so that its names can be read. A phone's frame does as it must. */
+  function leftOut(svg, stop) {
+    if (innerWidth < NARROW_BELOW || !svg.hasAttribute('data-alone')) return [];
+    const frame = svg.getBoundingClientRect();
+    const own = (stop.open || []).flatMap((view) => $$(`g[data-open="${view}"]`, svg))
+      .flatMap((view) => [view.dataset.part, view.dataset.with]);
+    return [...new Set(litParts(stop))].filter((id) => {
+      const groups = $$(`g[data-part="${id}"]:not([data-open])`, svg);
+      return groups.length && !own.includes(id) && !groups.some((g) => g.classList.contains('slab') || inFrame(g, frame));
+    });
   }
 
   /** With a font of the design's own: the names that run past the faces of their part or sheet, and in the usual
@@ -182,7 +197,8 @@ export function installProbe(messages) {
     const overlap = all.flatMap((a, i) => all.slice(i + 1)
       .filter((b) => touching(a.corners, b.corners)).map((b) => `"${a.text}" on "${b.text}"`));
     const stops = unshown(svg, stop).map((id) => `'${id}'`);
-    return { looked: all.length, cut, overlap, stops, names: viewNames(svg), tiny: tiny(svg), wider: outgrown(svg), motion: motion(svg, stop) };
+    const left = leftOut(svg, stop).map((id) => `'${id}'`);
+    return { looked: all.length, cut, overlap, stops, left, names: viewNames(svg), tiny: tiny(svg), wider: outgrown(svg), motion: motion(svg, stop) };
   }
 
   /** Hover every phrase of `sections` and name each stressed part the picture beside it does not show. */

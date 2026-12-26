@@ -269,9 +269,15 @@ function holdLevels(drawing, stop, found, [wide, tall], high) {
   return {...found, frame: [left, y, across, height], levels: true};
 }
 
+/* A base keeps its slab in every frame, which runs past it anyway, so it need not be framed whole */
+function isBase(part) {
+  return Boolean(part.classList?.contains("slab"));
+}
+
 /* A made view has one frame at every stop that opens a view of its part: the view with its part, and every part those stops
-   light. It is never held back to show more of the drawing. Where the lit parts would make the view's names too
-   small in the room there is, the frame keeps to the view and its part (`alone`). No name is drawn over 20 px:
+   light. It is never held back to show more of the drawing. Where that would make the view's names too small in the
+   room there is, the frame gives way step by step: first the lit bases are left to run past it, then the parts that
+   only other stops light, and last it keeps to the view and its part (`alone`). No name is drawn over 20 px:
    the frame grows instead. `room` is [wide, tall] in px; `tall` is Infinity for a still, which takes its height
    from the frame. */
 /* px for one unit of the drawing, at most: a name of 13 units is then 20 px. A function, since the page runs
@@ -291,11 +297,15 @@ function madeFrame(drawing, stop, stops, [wide, tall], narrow) {
     .concat([...others, ...(others.length ? own : [])].map(id => box(`g[id="part-${id}"]`)).filter(Boolean));
   const partOf = name => drawing.querySelector(`g[id="open-${name}"][data-made]`)?.dataset.part;
   const sharing = stops.filter(s => (s.open || []).some(name => own.includes(partOf(name))));
-  const lit = sharing.flatMap(litParts).filter(id => !own.includes(id)).map(id => box(`g[id="part-${id}"]`)).filter(Boolean);
+  const litOf = (lighting, bases) => lighting.flatMap(litParts).filter(id => !own.includes(id))
+    .map(id => drawing.querySelector(`g[id="part-${id}"]`)).filter(part => part && (bases || !isBase(part)))
+    .map(part => part.dataset.box.split(/[\s,]+/).map(Number));
   const scale = ([, , w, h]) => Math.min(wide / w, tall / h);
-  const all = frameRound(views.concat(lit), margin);
-  const alone = lit.length > 0 && scale(all) * smallest < least;
-  let [x, y, w, h] = alone ? frameRound(views, margin) : all;
+  const all = litOf(sharing, true);
+  const lit = [all, litOf(sharing, false), litOf([stop], false)]
+    .find(boxes => scale(frameRound(views.concat(boxes), margin)) * smallest >= least);
+  const alone = all.length > 0 && !lit;
+  let [x, y, w, h] = frameRound(views.concat(lit ?? []), margin);
   const far = others.length > 0 && scale([x, y, w, h]) * smallest < least;
   if (far) {       // gates stand nearer the end their line runs to: the frame leaves out the end it runs from
     const near = made.map(name => box(`g[id="open-${name}"]`)).concat(others.map(id => box(`g[id="part-${id}"]`)).filter(Boolean));

@@ -173,6 +173,7 @@ const partFacts = ({ attrs }) => ({
   uses: (attrs.get('data-uses') ?? '').split(' ').filter(Boolean),
   up: Number(attrs.get('data-lift') ?? 0),
   on: attrs.get('data-on'),
+  slab: (attrs.get('class') ?? '').split(' ').includes('slab'),
 });
 
 /** A view without data-part or data-box takes them from its own name. */

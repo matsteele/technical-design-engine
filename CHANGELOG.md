@@ -12,6 +12,9 @@ Build again: every page has the new frame. Nothing to change in a design.
 - Points, marks, questions and linked phrases look like one another in every design: dots and dashes, a ringed `?`, a
   berry ring for subject matter, the state sign after a phrase, a diamond before a requirement.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
+- Where an opened view's frame cannot hold every lit part and keep the view's names readable, it gives way step by
+  step: lit bases run past it, then the parts that only other stops light go, and last all lit parts. `check --full`
+  warns of a lit part the last step leaves out in a window of 768 px or more.
 - A page opened at the address of a point places it by the room the bar and the drawing really take.
 - On a phone the key and the stops' dots each have their own room under the drawing, and every control takes a tap of
   44 px.

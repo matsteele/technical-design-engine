@@ -15,6 +15,8 @@ export const MESSAGES = {
   overlap: 'name on name',
   sideways: 'the page scrolls sideways',
   stops: 'not shown at its stop',
+  left: 'a lit part is left out of the opened view\'s frame, where the view\'s names would be too small with it '
+    + '(light fewer parts far from the view at this stop)',
   hover: 'hover stresses a part the picture does not show',
   console: 'console error',
   names: 'name of an opened view under 11 px at 1440 or 9 px at 390',
@@ -39,6 +41,11 @@ function collector() {
   const tiny = (name, px, at, size, width) => {
     if (!least.has(width) || px < least.get(width).px) least.set(width, { px, text: `${name} is ${px.toFixed(1)} px at ${at}, ${size}` });
   };
+  const warned = new Map(); // by message: the windows it was seen in, under the `stops` check
+  const warn = (detail, where) => {
+    const key = `${MESSAGES.left}: ${detail}`;
+    warned.set(key, (warned.get(key) ?? new Set()).add(where));
+  };
   const fail = (name, detail, where, message = name) => {
     const key = `${MESSAGES[message]}: ${detail}`;
     checks[name].found.set(key, (checks[name].found.get(key) ?? new Set()).add(where));
@@ -46,16 +53,17 @@ function collector() {
   const results = () => BROWSER_CHECKS.map((name) => {
     const { looked, found } = checks[name];
     const failures = [...found].map(([message, places]) => `${message} [${[...places].join(', ')}]`);
-    const warnings = name === 'names' ? [...least.values()].map(({ text }) => `${MESSAGES.tiny}: ${text}`) : [];
+    const warnings = name === 'names' ? [...least.values()].map(({ text }) => `${MESSAGES.tiny}: ${text}`)
+      : name === 'stops' ? [...warned].map(([message, places]) => `${message} [${[...places].join(', ')}]`) : [];
     const passed = warnings.length ? 'warn' : 'pass';
     return { name, status: failures.length ? 'fail' : passed, looked, noun: NOUNS[name], failures, warnings };
   });
-  return { checks, fail, tiny, results };
+  return { checks, fail, warn, tiny, results };
 }
 
 function takeReading(into, reading, size, width) {
   const { checks, fail } = into;
-  for (const { where, looked, cut, overlap, stops, names, tiny, motion, wider } of reading.pictures) {
+  for (const { where, looked, cut, overlap, stops, left, names, tiny, motion, wider } of reading.pictures) {
     if (NAMES_AT.includes(width)) {
       if (tiny) into.tiny(tiny.name, tiny.px, where, size, width);
       checks.names.looked += names.looked;
@@ -70,6 +78,7 @@ function takeReading(into, reading, size, width) {
     wider.forEach((name) => fail('names', `${name} at ${where}`, size, 'wider'));
     overlap.forEach((pair) => fail('overlap', `${pair} at ${where}`, size));
     stops.forEach((id) => fail('stops', `${id} at ${where}`, size));
+    left.forEach((id) => into.warn(`${id} at ${where}`, size));
   }
   reading.missing.forEach((message) => fail('stops', message, size));
   for (const { where, looked, found } of reading.hovers) {

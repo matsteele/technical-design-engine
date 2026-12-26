@@ -314,8 +314,10 @@ engine draws it, open above the part and shut on its front, the same items in th
 
   `at` is `above`, `right` or `left`.
 - While a view is open, a part in its way is left out with its lines. A view has one frame at every stop: the
-  view, its part and the lit parts, with no name over 20 px. A lit part so far away that the view's names would
-  fall under 11 px (9 on a phone) is left out of the frame.
+  view, its part and the lit parts, with no name over 20 px. Where the view's names would fall under 11 px (9 on a
+  phone), the frame gives way step by step: lit bases run past it, then each stop frames only what it lights itself,
+  and last it holds the view and its part alone. `check --full` then warns, at 768 px and wider, of each lit part left
+  out: light fewer parts far from the view.
 - With `flat`, a view is a column of rows above its part and has no marks.
 
 **Limits of a view**, each failed by `views`: 1 to 8 items; one `beside` pair; one `back`; 3 items lit at once;

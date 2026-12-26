@@ -58,7 +58,9 @@ const boxesOf = (stop, drawing, { parts, views, facts, levels } = drawing) => ({
     const view = kind === 'open' ? views.get(name) : undefined;
     const box = kind === 'open' ? view?.box : parts.has(name) && partBox(stop, name, drawing);
     if (!box || (selector.includes('[data-made]') && !view?.made)) return null;
-    return { dataset: { box: box.join(' '), part: view?.part, with: view?.with, lift: kind === 'part' ? facts.get(name).up : undefined } };
+    const slab = kind === 'part' && facts.get(name).slab;
+    return { dataset: { box: box.join(' '), part: view?.part, with: view?.with, lift: kind === 'part' ? facts.get(name).up : undefined },
+      classList: { contains: (cls) => cls === 'slab' && slab } };
   },
 });
 

@@ -189,7 +189,8 @@ gets its own explorable estimate early.
   `"keep": [parts]` keeps parts, pale, beside an opened view (`check` names the parts a stop's phrases need kept, and
   the lines' words a closer `view` may cut); on a stop that opens nothing, `keep` (an empty list too) shows only what
   the stop lights, lifts and keeps, framed round it; `"narrow": [parts and views]` is what a phone's
-  frame holds, in place of `box` too.
+  frame holds, in place of `box` too. A stop that opens a view cannot always show every lit part with readable names:
+  `check --full` warns of each one left out, and lighting fewer parts far from the view clears it.
 - **`body`** lists items in page order:
 
 | Item | Form |
