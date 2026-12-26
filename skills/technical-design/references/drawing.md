@@ -89,6 +89,15 @@ does. Open `visual-library.md` now.
 - **Data is drawn as what it is**: map layers for layers, stamps on a record, a cube for an
   array.
 
+**When nothing fits, invent.** The library and the forms are where to start, not the limit. For the one or two ideas
+the design turns on, sketch two or three ways to draw each that differ in kind, not in detail, even where a form would
+do, and show the decider the best beside the plain one. Take the one a cold reader understands with the fewest
+words. Build it from the least that carries it: marks of your own in `marks.json`, then the engine's forms put together in
+a new way, then a view or a whole `drawing.svg` drawn by hand (README). By hand you lose the engine's movement and some
+of its checks, so say so when you offer it. Every rule of this file still holds for what you invent: one meaning for
+each direction, state by its sign, nothing drawn twice. Write what worked in `page-notes.md` as a strategy for
+`visual-library.md`.
+
 The drawing's key holds the states. `"key": "marks"` at the top of `scene.json` adds every mark in use, under its own
 name: use it where the marks are few, and give a mark in `marks.json` a name a reader understands.
 
@@ -121,6 +130,9 @@ In `scene.json`, beside `parts`:
   mark at the stop of the process that uses it: one in a drawing, for the thing being worked on.
 - The README and `sample/` have the rest: returns, forks, sheets inside an item, every mark, the
   limits.
+
+Start with `layers`, `steps` and plain boxes. The README lists the words on trial (`links` among them): use one only where
+the plain drawing fails to show the idea, since a later version may change it.
 
 ## 7. Stops and motion
 
