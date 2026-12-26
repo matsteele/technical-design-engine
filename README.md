@@ -120,7 +120,8 @@ name that runs past its part in this font and would not in Helvetica. Shorten th
 
 A picture may also `lift` one part (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
 stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. What stands on a base as a
-storey stays where a line that stays ends on that base. `view` is not used at such a stop, and `check` says so. A file may carry `"group": "..."`, a heading over its sections and any
+storey stays where a line that stays ends on that base. `view` is not used at such a stop, and `check` says so. Such a stop with nothing lit, lifted or kept is empty, and
+`check` fails it. A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
 
 A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
@@ -627,7 +628,7 @@ Run one browser check at a time on a machine: each opens eight windows of headle
 up the memory and take the machine down.
 
 Checks without a browser include `ground` (a floor under the outside systems, and their lines flat on it),
-`views` (the limits above), `pictures` (two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`; at a stop that opens a view, the parts its phrases name that the view may hide; at a stop framed by `view`, the word of a lit line, or of a line with one end in `view`, that runs over the frame; a word wholly outside the frame is named only for a lit line), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
+`views` (the limits above), `pictures` (it fails a stop whose `keep` leaves nothing to show; it warns of two neighbouring stops with one picture, and a part that an opener or a point's bold lead sentence names and the stop does not light, open or list in `view` or `keep`; at a stop that opens a view, the parts its phrases name that the view may hide; at a stop framed by `view`, the word of a lit line, or of a line with one end in `view`, that runs over the frame; a word wholly outside the frame is named only for a lit line), `shut` (where a group holds two stops or more, its first opens no view; a group of one stop may open at it), `lift` (above), `parts` (every name a text gives is there; it warns where no point is about a part
 of the main row), `words` (the em-dash, the banned words and `ban`, read across each whole string, so a link or a part
 phrase hides none; code is left alone; sources too), and the warnings `points` (a point of more than two sentences) and
 `acronyms` (a word with two capitals in a row that is in neither `glossary.json` nor `names`).

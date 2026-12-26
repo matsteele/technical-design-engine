@@ -196,7 +196,7 @@ gets its own explorable estimate early.
   `about` also take an item of an opened view, `view.item`. `lit` and `view` take a line's name, `from>to`;
   `"keep": [parts]` keeps parts, pale, beside an opened view (`check` names the parts a stop's phrases need kept, and
   the lines' words a closer `view` may cut); on a stop that opens nothing, `keep` (an empty list too) shows only what
-  the stop lights, lifts and keeps, framed round it, and `view` is not used; `"narrow": [parts and views]` is what a phone's
+  the stop lights, lifts and keeps, framed round it, and `view` is not used (`check` fails a stop left empty); `"narrow": [parts and views]` is what a phone's
   frame holds, in place of `box` too.
 - **`body`** lists items in page order:
 

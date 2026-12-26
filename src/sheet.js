@@ -43,8 +43,11 @@ ${cells.join('\n')}
 `;
 
 // The page's own framing rule, read from the file the page embeds.
-const page = new Function(`${cropSource()}\nreturn { stopFrame, closedKeep };`)();
+const page = new Function(`${cropSource()}\nreturn { stopFrame, closedKeep, keptParts };`)();
 const { stopFrame } = page;
+
+/** Whether a stop has `keep`, opens nothing and so leaves no part of the drawing on the picture. */
+export const leftEmpty = (stop, { parts }) => page.closedKeep(stop) && ![...page.keptParts(stop)].some((id) => parts.has(id));
 
 /** The parts a stop lists in `view`: none where it opens nothing and has `keep`, as the page leaves `view` unused. */
 export const viewed = (stop) => (stop.view === 'all' || page.closedKeep(stop) ? [] : stop.view);

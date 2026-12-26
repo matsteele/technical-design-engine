@@ -90,3 +90,14 @@ test('view is unused at a closed stop with keep: named, and not counted as shown
   assert.match(stdout, /'overview' names job-sheet, neither lit nor open/);
   assert.match(run(['sheet', folder]).stdout, /warning, not shown: job-sheet/);
 });
+
+test('check fails a stop whose keep leaves nothing to show', () => {
+  const said = (picture) => {
+    const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => { sections[0].picture = picture; });
+    run(['build', folder]);
+    return run(['check', folder]).stdout;
+  };
+  assert.match(said({ keep: [] }), /fail +pictures[\s\S]*'overview': nothing is lit, lifted or kept/);
+  assert.doesNotMatch(said({ keep: ['desk'] }), /nothing is lit/);
+  assert.doesNotMatch(said({ lit: ['desk>job-sheet'], keep: [] }), /nothing is lit/);
+});

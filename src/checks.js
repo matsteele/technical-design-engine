@@ -16,7 +16,7 @@ import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
-import { frameOf, viewed } from './sheet.js';
+import { frameOf, leftEmpty, viewed } from './sheet.js';
 import { patternFailures, strictly } from './strict.js';
 import { elements, parse } from './svg.js';
 import { renderText } from './text.js';
@@ -232,7 +232,9 @@ function checkPictures({ design, refs }) {
     if (hidden.length) found.push(`'${stop.id}' names ${hidden.join(', ')}, neither lit nor open`);
     return [...found, ...unusedView(stop), ...hiddenByView(stop, design.drawing), ...cutWords(stop, framing, lines)];
   });
-  return result(refs.stops.length, 'stops', [], warnings);
+  const empty = refs.stops.filter((stop) => leftEmpty(stop, design.drawing))
+    .map((stop) => `'${stop.id}': nothing is lit, lifted or kept, so the picture is empty: light or keep a part, or take \`keep\` out`);
+  return result(refs.stops.length, 'stops', empty, warnings);
 }
 
 function checkLinks({ design, refs }) {
