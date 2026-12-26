@@ -7,7 +7,7 @@ import { loadViews } from './viewmodel.js';
 
 export const PLACES = ['base', 'built', 'own', 'behind', 'entry', 'bench', 'front'];
 const KEYS = {
-  scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout'],
+  scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout', 'key'],
   part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'motion', 'shape', 'file',
     'figures', 'front_of'],
   flow: ['from', 'to', 'verb', 'tie', 'both', 'quiet'],
@@ -22,6 +22,9 @@ export function loadScene(source, warnings = [], library = BUILT_IN) {
   const marks = { ...library }; // lists of marks are added to it
   checkKeys(source, KEYS.scene, 'the scene');
   const scene = structuredClone(source);
+  if (scene.key !== undefined && scene.key !== 'marks') {
+    die(`'key' is ${JSON.stringify(scene.key)}; the one value it takes is "marks", which names the marks in use. Write that, or take it out`);
+  }
   const parts = scene.parts ?? [];
   const processes = scene.processes ?? [];
   const flows = scene.flows ?? [];

@@ -206,9 +206,9 @@ A process:
 | `state` | As for a part; where absent, that of the least built part it uses |
 | `opens` | As for a part |
 
-**The key.** One line under the drawing says what is used in it: the states, where a part or item is not built or not
-finished, and every mark, its picture beside its name. A mark's name is read by the reader, so name a mark of your own
-for what it means.
+**The key.** One line under the drawing says the states, where a part or item is not built or not finished. `"key":
+"marks"` at the top of `scene.json` adds every mark in use, its picture beside its name; `key` takes no other value.
+The names are then read by the reader, and by the text checks, so name a mark of your own for what it means.
 
 **Places.** Each direction means one thing. Along the row is the order of the flow. The base below is what the
 row stands on. Outside systems are behind it, people in front of it, and up is a process or an opened part.

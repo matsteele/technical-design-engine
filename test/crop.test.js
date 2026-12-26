@@ -108,7 +108,7 @@ const KEY = `(() => {
 })()`;
 
 test('the key shows whole or not at all, at every stop', { skip }, () => withChrome(async (newPage) => {
-  const folder = writeShop(join(temporary(), 'shop'), (scene) => scene.views.push(structuredClone(BILL)));
+  const folder = writeShop(join(temporary(), 'shop'), (scene) => { scene.key = 'marks'; scene.views.push(structuredClone(BILL)); });
   edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   assert.equal(run(['build', folder]).status, 0);
   const page = await newPage({ width: 1440, height: 900, reducedMotion: true });

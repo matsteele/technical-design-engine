@@ -905,13 +905,13 @@ export function renderScene(scene, options = {}, warnings = []) {
   });
 }
 
-/** What the key names: the states of the parts and opened items drawn, and the marks in use. */
+/** What the key names: the states of the parts and opened items drawn and, with "key": "marks", the marks in use. */
 export function keyed(scene, shown, shapes, flat) {
   const drawnViews = scene.views.filter((view) => (view.form === 'gates' ? view.of.split('>').every((id) => shapes.has(id)) : shapes.has(view.of)));
   const sheets = drawnViews.flatMap((view) => view.items.flatMap((item) => [item, ...(item.inside ?? [])]));
   const drawnParts = scene.parts.filter((part) => shown.some((node) => node.id === part.id)); // these name their mark
   const used = [...drawnParts, ...sheets, ...drawnViews.flatMap((view) => view.links ?? [])].flatMap((each) => [each.mark, each.lit_mark]).filter(Boolean).flatMap((name) => name.split('+'));
-  const marks = flat ? [] : [...new Set(used)]
+  const marks = flat || scene.key !== 'marks' ? [] : [...new Set(used)]
     .map((name) => [name, scene.marks[name]]);
   return { states: new Set([...shown, ...sheets].map((each) => each.state)), marks };
 }
@@ -924,7 +924,7 @@ const KEY_ROW = 20;
 const KEY_WIDE = 900; // a narrower drawing still has a key this wide
 
 /**
- * The marks in use, after the states on the key's line: each one's picture, then its name. Past `right` they go on
+ * With "key": "marks" the marks in use stand after the states on the key's line: each one's picture, then its name. Past `right` they go on
  * a next line from `left`, so that many marks do not widen the drawing. Returns {svg, end, low}.
  */
 function markKey(marks, from, top, { left, right }) {

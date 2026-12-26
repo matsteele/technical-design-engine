@@ -8,6 +8,7 @@ Build again: `page.html` and `made/sheet.html` differ, and so does a drawing tha
 
 To move up:
 
+- The key under the drawing no longer names the marks. To keep them, write `"key": "marks"` at the top of `scene.json`.
 - A design with `"look": "layers"` stops the build: that look was removed. Write `"perspective"` or take the key out (a
   design with a `lift` needs `perspective`).
 - A `theme.css` written for `layers`: the perspective reads its `--path` and `--subject-*` too, and `--rest-*` for the
@@ -86,8 +87,8 @@ New:
   fails a name that such a font makes wider than its part.
 - With `"opens": "scroll"`, a page opened at a stop or point and a narrow window open in Scroll too. An address may name the reading: `#scan/stop`, `#scroll/stop/point`.
 - In Scroll the address follows the reader, so a copied one shares the stop being read.
-- The key under the drawing names every mark in use beside its picture, and counts the states of an opened view's
-  items. `words` and the other text checks read those names.
+- The key under the drawing holds the states, those of an opened view's items among them. With `"key": "marks"` in
+  `scene.json` it names every mark in use too, and `words` and the other text checks read those names.
 - `"look": "perspective"` draws the scene as a building seen from one place: the perspective. It has its own layout,
   with names on the fronts, its own softer tints, closed views drawn in their own form, and a check, `contrast`. The
   names of the levels are drawn only with `"levels": true` in `design.json`.
@@ -136,6 +137,8 @@ New:
 - On a phone the page no longer scrolls sideways: a path or address too long for a line breaks.
 - A point and its first state phrase in one state draw one sign, the bullet. A sign stays on the line its phrase starts
   on where the phrase runs over two.
+- `"key": "marks"` in `scene.json` adds the marks in use to the key under the drawing, which by default holds only the
+  states.
 
 ## 0.5.0
 

@@ -89,8 +89,8 @@ does. Open `visual-library.md` now.
 - **Data is drawn as what it is**: map layers for layers, stamps on a record, a cube for an
   array.
 
-The drawing's key names every mark in use, under its own name: give a mark in `marks.json` a name a reader
-understands.
+The drawing's key holds the states. `"key": "marks"` at the top of `scene.json` adds every mark in use, under its own
+name: use it where the marks are few, and give a mark in `marks.json` a name a reader understands.
 
 ## 6. Opened views
 

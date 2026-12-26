@@ -40,7 +40,8 @@ test('draw writes every mark on a tilted face, a project\'s own among them', () 
 test('a part carries its mark on its front, and only a drawing with a mark has the style', () => {
   const scene = { parts: [{ id: 'a', place: 'own', mark: 'tick' }] };
   const svg = renderScene(loadScene(scene));
-  assert.equal(count(svg), 2, 'on the part, and in the key');
+  assert.equal(count(svg), 1, 'on the part');
+  assert.equal(count(renderScene(loadScene({ ...scene, key: 'marks' }))), 2, 'on the part, and in the key');
   assert.match(svg, /g\.art/);
   assert.doesNotMatch(renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }] })), /g\.art/);
   assert.equal(count(renderScene(loadScene(scene), { flat: true })), 0);
@@ -126,19 +127,19 @@ test('round is a wall, two rings and a lid, the same at every strength of the tu
 
 const keyNames = (svg) => [...svg.matchAll(/<g class="key">.*?<text[^>]*>([^<]*)<\/text><\/g>/g)].map((found) => found[1]);
 
-test('the key names each mark in use once, on the line that names the states', () => {
+test('with "key": "marks" the key names each mark in use once, on the line that names the states', () => {
   const parts = [{ id: 'a', place: 'own', mark: 'tick', state: 'not-started' }, { id: 'b', place: 'own', mark: 'spokes' },
     { id: 'c', place: 'own', mark: 'tick' }];
-  const svg = renderScene(loadScene({ parts }, [], allMarks({ spokes: SPOKES })));
+  const svg = renderScene(loadScene({ key: 'marks', parts }, [], allMarks({ spokes: SPOKES })));
   assert.deepEqual(keyNames(svg), ['tick', 'spokes']);
   const lines = [...svg.matchAll(/<text class="band"[^>]*y="(-?\d+)"/g)].map((found) => found[1]);
   assert.equal(new Set(lines).size, 1, 'one line');
-  assert.deepEqual(keyNames(renderScene(loadScene({ parts }, [], allMarks({ spokes: SPOKES })), { flat: true })), []);
+  assert.deepEqual(keyNames(renderScene(loadScene({ key: 'marks', parts }, [], allMarks({ spokes: SPOKES })), { flat: true })), []);
 });
 
 test('the key takes the marks and states of opened views, and a drawing with neither has no key', () => {
   const views = [{ id: 'v', of: 'a', form: 'layers', items: [{ id: 'one', mark: 'list', state: 'in-progress' }] }];
-  const svg = renderScene(loadScene({ parts: [{ id: 'a', place: 'own' }], views }));
+  const svg = renderScene(loadScene({ key: 'marks', parts: [{ id: 'a', place: 'own' }], views }));
   assert.deepEqual(keyNames(svg), ['list']);
   assert.match(svg, />Solid: exists\.<[\s\S]*>In progress\.</);
   assert.match(svg, /<g class="sign" role="img" aria-label="in progress"><circle class="mark"[^>]*\/><path class="half"/);
@@ -146,6 +147,36 @@ test('the key takes the marks and states of opened views, and a drawing with nei
 });
 
 test('the key names each mark of a list on its own', () => {
-  const svg = renderScene(loadScene({ parts: [{ id: 'a', place: 'own', mark: ['list', 'tick'] }, { id: 'b', place: 'own', mark: 'tick' }] }));
+  const svg = renderScene(loadScene({ key: 'marks', parts: [{ id: 'a', place: 'own', mark: ['list', 'tick'] }, { id: 'b', place: 'own', mark: 'tick' }] }));
   assert.deepEqual(keyNames(svg), ['list', 'tick']);
+});
+
+test('by default the key holds only the states, the marks take no room, on any look', () => {
+  const parts = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, place: 'own', mark: Object.keys(BUILT_IN)[i], state: i ? undefined : 'not-started' }));
+  const width = (svg) => Number(svg.match(/viewBox="\S+ \S+ (\d+)/)[1]);
+  for (const options of [{}, { flat: true }, { look: 'perspective' }]) {
+    const plain = renderScene(loadScene({ parts }), options);
+    assert.deepEqual(keyNames(plain), []);
+    assert.match(plain, />Dashed: not started\.</);
+    const marked = renderScene(loadScene({ key: 'marks', parts }), options);
+    assert.ok(width(plain) <= width(marked), `${JSON.stringify(options)}: ${width(plain)} over ${width(marked)}`);
+    const without = renderScene(loadScene({ parts: parts.map(({ state, ...part }) => part) }), options);
+    assert.ok(!without.includes('class="key'), 'no states and no marks in the key: no key line');
+  }
+});
+
+test('any other value of key stops the load and names the one allowed', () => {
+  for (const key of ['states', true, ['marks']]) {
+    assert.throws(() => loadScene({ key, parts: [{ id: 'a', place: 'own' }] }), /'key' .*"marks"/);
+  }
+});
+
+test('the text checks read a mark\'s name only where the key shows it', () => {
+  const folder = sampleDesign();
+  edit(folder, 'design.json', (config) => ({ ...config, ban: ['tick'] }));
+  edit(folder, 'scene.json', (scene) => { scene.parts[0].mark = 'tick'; });
+  const checked = () => { run(['build', folder]); return run(['check', folder]); };
+  assert.equal(checked().status, 0, checked().stdout);
+  edit(folder, 'scene.json', (scene) => ({ ...scene, key: 'marks' }));
+  assert.match(checked().stdout, /fail +words[\s\S]*tick/);
 });
