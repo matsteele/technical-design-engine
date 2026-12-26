@@ -388,7 +388,7 @@ warning that says how far. A part no depth within 240 units clears fails `check`
 and what stands on a base are left out of this.
 
 The name of a cloud or a cylinder stays inside its outline: it moves on the face, takes a smaller size or, where it has
-a space, two lines.
+a space, two lines. Where no place inside is found, `build` warns with the part's name: shorten it.
 
 A process may stand a leg on a part of any shape: it ends on the top or the rim, on a cylinder's cap and on a
 cloud's upper edge.

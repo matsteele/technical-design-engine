@@ -40,7 +40,7 @@ Build again: every page has the new frame. Nothing to change in a design.
   gates it opens, and a part in `view` or `keep` counts as shown.
 - `views`: a view too wide says by how many units, and how much of its longest name to cut.
 - Perspective: the name of a cloud or a cylinder stays inside its outline. It moves on the face, takes a smaller size
-  or breaks into two lines.
+  or breaks into two lines. A name that still runs out is warned of: shorten it.
 - Perspective: a long base can open a view. Its width counts the stretch of the base that comes apart, not the whole
   slab, and the frame goes round that.
 - Perspective: an unlit sheet whose face can be seen, the top one of a stack or one with 30 units or more over it,
