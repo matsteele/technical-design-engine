@@ -349,6 +349,9 @@ back along the line, and `check` fails where nothing is clear. On a long line th
 
 A person, way in or outside system that a stop lights takes the subject's colour on every face and figure.
 
+In a stack, a sheet that is not lit shows its mark, pale, where its face can be seen: the top one, or one with room
+over it.
+
 A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
 under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build
 stops and names the word and the item.
