@@ -2,9 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadScene } from '../src/load.js';
 import { allMarks } from '../src/marks.js';
 import { renderScene } from '../src/scene.js';
+import { writeShop } from './shop.js';
+import { run, temporary } from './support.js';
 
 const source = readFileSync(new URL('../page/crop.js', import.meta.url), 'utf8');
 const crop = new Function(`${source}\nreturn { clearAround, stopFrame };`)();
@@ -73,4 +76,17 @@ test('the drawing says which base a storey stands on', () => {
   }, [], allMarks({})), { look: 'perspective' }, []);
   assert.match(svg, /<g id="part-ledger"[^>]* data-storey="computer"/);
   assert.doesNotMatch(svg, /<g id="part-computer"[^>]* data-storey/);
+});
+
+test('view is unused at a closed stop with keep: named, and not counted as shown', () => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    sections[0].picture = { lit: ['desk'], view: ['desk', 'job-sheet', 'workshop'], keep: ['workshop'] };
+    sections[0].body = [{ text: 'The job sheet is kept.', about: ['job-sheet'] }];
+    sections[0].opener = 'The ((job sheet|job-sheet)).';
+  });
+  run(['build', folder]);
+  const { stdout } = run(['check', folder]);
+  assert.match(stdout, /'overview': `view` is not used at a stop that opens nothing and has `keep`/);
+  assert.match(stdout, /'overview' names job-sheet, neither lit nor open/);
+  assert.match(run(['sheet', folder]).stdout, /warning, not shown: job-sheet/);
 });

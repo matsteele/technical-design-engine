@@ -16,7 +16,7 @@ import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
-import { frameOf } from './sheet.js';
+import { frameOf, viewed } from './sheet.js';
 import { patternFailures, strictly } from './strict.js';
 import { elements, parse } from './svg.js';
 import { renderText } from './text.js';
@@ -160,12 +160,16 @@ function subjectsOf({ files, requirements }) {
 
 /** What a stop shows: what it lights, lists in `view` or `keep`, and the parts of the views it opens. */
 const shownAt = (stop, drawing) => new Set([
-  ...stop.lit, ...(stop.view === 'all' ? [] : stop.view), ...(stop.keep ?? []),
+  ...stop.lit, ...viewed(stop), ...(stop.keep ?? []),
   ...stop.open.map((view) => drawing.views.get(view)?.part),
 ]);
 
 const quoted = (ids) => ids.map((id) => `'${id}'`).join(', ');
 const lineEnds = (id) => (id.includes('>') ? id.split('>') : [id.replace(/\.file$/, '')]);
+
+/** `view` frames nothing where `keep` already says what is left. */
+const unusedView = (stop) => (stop.view !== 'all' && stop.view.length && !viewed(stop).length
+  ? [`'${stop.id}': \`view\` is not used at a stop that opens nothing and has \`keep\`: list in \`keep\` what must stay`] : []);
 
 /** At a stop that opens a made view, the parts its phrases name and the view would hide, in one line. */
 function hiddenByView(stop, drawing) {
@@ -198,7 +202,7 @@ function wordedLines(svg) {
 
 /** At a stop framed by `view`, the words of lit lines, and of lines with one end in it, that run over the frame. */
 function cutWords(stop, drawing, lines) {
-  if (stop.view === 'all' || !stop.view.length || stop.box || stop.open.some((id) => drawing.views.get(id)?.made)) return [];
+  if (!viewed(stop).length || stop.box || stop.open.some((id) => drawing.views.get(id)?.made)) return [];
   const view = new Set(stop.view);
   const [x, y, w, h] = frameOf(stop, drawing).frame;
   return lines.flatMap(({ from, to, word, box: [left, top, right, bottom] }) => {
@@ -226,7 +230,7 @@ function checkPictures({ design, refs }) {
     const hidden = stop.names.filter((part) => subjects.get(stop.id)?.has(part) && !shown.has(part)
       && !stop.open.includes(itemOf(design.drawing, part)?.view));
     if (hidden.length) found.push(`'${stop.id}' names ${hidden.join(', ')}, neither lit nor open`);
-    return [...found, ...hiddenByView(stop, design.drawing), ...cutWords(stop, framing, lines)];
+    return [...found, ...unusedView(stop), ...hiddenByView(stop, design.drawing), ...cutWords(stop, framing, lines)];
   });
   return result(refs.stops.length, 'stops', [], warnings);
 }

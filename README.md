@@ -120,7 +120,7 @@ name that runs past its part in this font and would not in Helvetica. Shorten th
 
 A picture may also `lift` one part (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
 stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. What stands on a base as a
-storey stays where a line that stays ends on that base. A file may carry `"group": "..."`, a heading over its sections and any
+storey stays where a line that stays ends on that base. `view` is not used at such a stop, and `check` says so. A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
 
 A file may also carry `"trail": ["Get it", "Check it", "Send it"]`, shown above each of its sections' titles with the
