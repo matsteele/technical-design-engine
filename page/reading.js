@@ -208,10 +208,10 @@
     /* Only a part with a point looks clickable, and it has a name to show on hover. The keyboard reaches it too,
        where its picture does not open larger as a whole and the stop has not left it out. */
     function mark() {
-      for (const group of $$(PARTS, stage).concat($$("figure.still :is(g[data-part], g[data-item])"))) {
+      for (const group of $$(PARTS, stage)) {
         const goes = !group.matches("[data-open]") && Boolean(nearest(idOf(group), sections[0]));
         group.classList.toggle("goes", goes);
-        const keyed = goes && !group.closest(".zoom, .away");
+        const keyed = goes && !group.closest(".zoom, .away"); // a narrow stage opens larger as a whole
         for (const [name, value] of [["tabindex", "0"], ["role", "link"]]) {
           if (keyed) group.setAttribute(name, value);
           else group.removeAttribute(name);
@@ -232,10 +232,8 @@
     function lead(target) {
       const group = target.closest?.(PARTS);
       if (!group?.classList.contains("goes")) return;
-      const figure = group.closest("figure.still");
-      if ((figure || group.closest("#stage"))?.classList.contains("zoom")) return; // a small picture opens larger instead
-      const here = figure ? figure.closest("section") : document.getElementById(stage.dataset.stop);
-      const point = nearest(idOf(group), here);
+      if (stage.classList.contains("zoom")) return;            // a small picture opens larger instead
+      const point = nearest(idOf(group), document.getElementById(stage.dataset.stop));
       if (point) show(point);
     }
     document.addEventListener("click", event => lead(event.target));
@@ -243,7 +241,6 @@
     mark();
     // The stage gets its drawing, then comes to rest at each stop; a picture turns out to be one that opens larger.
     new MutationObserver(mark).observe(stage, {childList: true, attributes: true, attributeFilter: ["data-rest", "class"]});
-    for (const figure of $$("figure.still")) new MutationObserver(mark).observe(figure, {attributeFilter: ["class"]});
     $$("#filter button").forEach(b => b.addEventListener("click", mark));
   }
 

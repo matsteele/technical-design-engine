@@ -23,15 +23,15 @@ async function open(newPage, svg, width, height) {
   return page;
 }
 
-test('a still never passes its column, the screen or 80% of the window', { skip }, () => withChrome(async (newPage) => {
+test('a still never passes its column or the screen, and is small under a title', { skip }, () => withChrome(async (newPage) => {
   for (const [width, height] of [[1440, 900], [1024, 768], [390, 844], [1440, 400]]) {
     const page = await open(newPage, wideDrawing(), width, height);
     const stills = JSON.parse(await page.evaluate(MEASURE));
-    assert.equal(stills.length, 2);
-    for (const still of stills) {
+    assert.equal(stills.length, 3);                        // the whole drawing, then one for each section
+    for (const [n, still] of stills.entries()) {
       assert.ok(still.width <= still.box + 0.5 && still.left >= 0 && still.right <= width, `width at ${width}`);
       assert.ok(still.box <= Math.min(1200, width - 32) + 0.5);
-      assert.ok(still.height <= height * 0.8 + 0.5, `height at ${width}x${height}`);
+      assert.ok(still.height <= (n ? Math.min(220, height) : height * 0.45) + 0.5, `height at ${width}x${height}`);
       assert.ok(still.page <= width);
     }
     await page.close();
@@ -61,11 +61,11 @@ test('a still with names too small opens larger in the drawer on tap or Enter', 
   }
 }));
 
-test('a still whose names read does not offer the drawer', { skip }, () => withChrome(async (newPage) => {
+test('a still whose names read opens larger too', { skip }, () => withChrome(async (newPage) => {
   const wide = await open(newPage, wideDrawing(), 1440, 900);
   const [still] = JSON.parse(await wide.evaluate(MEASURE));
-  assert.deepEqual([still.zoom, still.tabindex], [false, null]);
+  assert.deepEqual([still.zoom, still.tabindex], [true, '0']);
   await wide.evaluate(`document.querySelector('.still').click()`);
-  assert.equal(await wide.evaluate(`document.getElementById('drawer').open`), false);
+  assert.equal(await wide.evaluate(`document.getElementById('drawer').open`), true);
   assert.deepEqual(wide.errors, []);
 }));
