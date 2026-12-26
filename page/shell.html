@@ -253,6 +253,8 @@ function light(svg, stop) {
     const lit = stop.lit || [], line = g.dataset.item;
     g.classList.toggle("lit", lit.includes(g.dataset.token) || lit.includes(line) || line.split(">").every(id => lit.includes(id)));
   });
+  $$("text[data-from]", svg).forEach(words =>                  // what a process takes in fades with it
+    words.classList.toggle("rests", !(stop.lit || []).includes(words.dataset.from)));
   rest(svg, stop);
 }
 /* The surroundings fade by what the stop shows (the rule is restOf in src/opened.js). Only the perspective styles it. */

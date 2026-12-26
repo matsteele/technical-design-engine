@@ -137,6 +137,7 @@ In `scene.json`, beside `parts`:
 
 Start with `layers`, `steps` and plain boxes. The README lists the words on trial (`links` among them): use one only where
 the plain drawing fails to show the idea, since a later version may change it.
+The page fades what a process takes in with the rest of its surroundings, and keeps it while the process is lit.
 
 ## 7. Stops and motion
 

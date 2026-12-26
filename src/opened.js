@@ -112,3 +112,16 @@ export function restStyle(P) {
     `@media (prefers-reduced-motion:no-preference){#stage ${P}>*{transition:opacity ${REST_MS}ms}}`,
   ].join('\n');
 }
+
+/**
+ * The same for words that stand by themselves in the drawing, as what a process takes in: the page marks the ones
+ * that rest. It is the page's style, apart from the drawing's own.
+ */
+export function restWords() {
+  const at = (kind) => `svg.drawing.perspective[data-rest=${kind}]>text.rests`;
+  return [
+    ...Object.entries(REST).map(([kind, opacity]) => `${at(kind)}{opacity:${kind === 'open' ? opacity * REST_NAME : opacity}}`),
+    `${at('path')}{fill:${PATH_NAME}}`,
+    `@media (prefers-color-scheme:dark){${at('path')}{fill:var(--ink,#e6e8ea)}}`,
+  ].join('\n');
+}
