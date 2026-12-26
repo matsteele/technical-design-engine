@@ -11,6 +11,7 @@ Build again: every page has the new frame. Nothing to change in a design.
   line over each title; the stops not being read faded.
 - Points, marks, questions and linked phrases look like one another in every design: dots and dashes, a ringed `?`, a
   berry ring for subject matter, the state sign after a phrase, a diamond before a requirement.
+- A glossary term in a question is explained where it is first read: in what it affects, before the background.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - On a phone the key and the stops' dots each have their own room under the drawing, and every control takes a tap of
   44 px.

@@ -337,8 +337,8 @@ function questionItem(context, question) {
   const attributes = itemAttributes(context, question, question.mark ? ['input', question.mark] : ['input']);
   const title = sourced(inline(context, question.question), question.source);
   const inside = [];
-  const background = question.context ? inline(context, question.context) : '';     // read in this order
   if (question.affects) inside.push(`<p><b>Affects</b> ${inline(context, question.affects)}</p>`);
+  const background = question.context ? inline(context, question.context) : '';     // read in the order shown
   if (background) inside.push(`<p>${background}</p>`);
   const options = question.options.map((option) => {
     const label = inline(context, option.label);
