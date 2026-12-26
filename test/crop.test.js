@@ -156,3 +156,12 @@ test('the keyboard reaches a part that leads to the text, and Enter follows it',
   await page.press('Enter', 'Enter', 13, '\\r');
   assert.equal(await page.evaluate("document.querySelector('li.reached').textContent.includes('card service')"), true);
 }));
+
+test('a stop with `keep` frames the words of the process it lights', { skip }, async () => {
+  const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
+    sections[0].picture = { lit: ['fix'], keep: ['workshop', 'till'] };
+  });
+  edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  assert.equal(run(['build', folder]).status, 0);
+  assert.deepEqual(await cuts(folder), []);
+});

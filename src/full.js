@@ -11,7 +11,8 @@ const LOADED_WAIT = 200;
 
 /** What each browser check says when it fails. The tests look for the same words. */
 export const MESSAGES = {
-  cut: 'name cut by the frame (widen it with picture.box, or add the part to view)',
+  cut: 'name cut by the frame (widen it with picture.box, or add the part to view, or to keep where the stop has '
+    + '`keep` and opens nothing, which ignores view)',
   overlap: 'name on name',
   sideways: 'the page scrolls sideways',
   stops: 'not shown at its stop',

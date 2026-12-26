@@ -15,6 +15,8 @@ Build again: every page has the new frame. Nothing to change in a design.
   would be. Steps inside a point are written so.
 - A list under a paragraph inside a point stands one level further in than the paragraph.
 - The names of a trail stand under the title, before the first text, and no longer above the number line.
+- A stop that shows only what it lights, lifts and keeps frames the words that stay too, so that the words of a
+  lit process are not cut.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - Where an opened view's frame cannot hold every lit part and keep the view's names readable, it gives way step by
   step: lit bases run past it, then the parts that only other stops light go, and last all lit parts. `check --full`

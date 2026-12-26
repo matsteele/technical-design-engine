@@ -143,6 +143,19 @@ function keepOnly(svg, stop) {
   empty.filter(Boolean).forEach(e => e.classList.add("away"));
 }
 
+/* The boxes of the words that stay beside them: what a kept process takes in, and the words of the lines that stay.
+   The drawing gives a word's middle only, and is not on show when it is framed, so its width is reckoned generously. */
+function keptWords(drawing, stop) {
+  const kept = keptParts(stop), letter = 7, high = 16;          // units for a letter of a line's word, and its height
+  return [...(drawing.querySelectorAll?.("[data-from] text, text[data-from]") ?? [])].filter(text => {
+    const line = text.closest("[data-from]"), to = (line.dataset.to || "").split(" ").filter(Boolean);
+    return kept.has(line.dataset.from) && (!to.length || to.some(id => kept.has(id)));
+  }).map(text => {
+    const wide = text.textContent.length * letter;
+    return [Number(text.getAttribute("x")) - wide / 2, Number(text.getAttribute("y")) - high / 2, wide, high];
+  });
+}
+
 /* The parts to leave out: each one that is not lit and that the view crosses or whose name the frame would
    cut, and a lit one the narrow frame cuts. A base keeps its slab and loses only its name. A process's plate
    over an opened part is in its way however short the view: the plate and the view are not shown together. */
@@ -332,7 +345,7 @@ function restFrame(drawing, stop, stops, home, room, narrow) {
   if (made) return made;
   if (closedKeep(stop)) {      // round what is left, however small
     const left = [...keptParts(stop)].map(id => drawing.querySelector(`g[id="part-${id}"]`)?.dataset.box.split(/[\s,]+/).map(Number)).filter(Boolean);
-    if (left.length) return {frame: frameRound(left, 30), alone: false};
+    if (left.length) return {frame: frameRound(left.concat(keptWords(drawing, stop)), 30), alone: false};
   }
   const view = !stop.view || stop.view === "all" ? [] : stop.view;
   const box = selector => drawing.querySelector(selector)?.dataset.box.split(/[\s,]+/).map(Number);
