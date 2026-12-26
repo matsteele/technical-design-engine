@@ -50,7 +50,7 @@ function markOf(node, sheet) {
   const { x0, x1, y0, y1, z0, z1 } = node;
   const rise = (z1 - z0) * 0.14;
   if (node.shape === 'slab') {
-    const left = Math.max(x0, x1 - SLAB_MARK) + 6;
+    const left = Math.max(Math.max(x0, x1 - SLAB_MARK) + 6, Math.min(nameOf(node).to + 14, x1 - 16));
     return frontFace({ x0: left, x1: x1 - 6, y: y0, z0: z0 + rise, z1: z1 - rise }, sheet.at);
   }
   const back = node.view && { y0: y0 + (y1 - y0) * 0.66, y1: y1 - 4 };
@@ -227,7 +227,7 @@ function drawRoute(route, sheet) {
     return runOn(path, end, nodes.get(id), at) ?? outlineOf(nodes.get(id), sheet);
   });
   const id = `${route.from} ${route.to}`;
-  for (const [a, b] of segments(path)) model.strokes.push({ id, from: route.from, to: route.to, order: model.order, points: [a, b] });
+  for (const [a, b] of segments(path)) model.strokes.push({ id, from: route.from, to: route.to, order: model.order, points: [a, b], quiet: Boolean(route.quiet) });
   model.order += 1;
   return { path, outlines };
 }

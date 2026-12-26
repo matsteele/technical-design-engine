@@ -329,7 +329,9 @@ may be a list, `"hands_on": {"name": "...", "mark": "..."}` lays a tablet on the
 `"uses": [{"id": "...", "name": "..."}]` names the shared line. A flow may carry `"tie": true` (a thin dotted line),
 `"both": true` (two arrow heads) or `"quiet": true` (drawn only where a stop lights both ends). For an arrangement a
 decider has approved, `"layout": {"level": {"at": {"part-id": [x, y]}, "why": "..."}}` gives the middle of each
-part's foot, x along the row and y back: every part of one level or none of it.
+part's foot, x along the row and y back: every part of one level or none of it. Nothing is pushed about there. A covered
+name moves on its own face or takes a smaller size, and the first base reaches further left; a name or a line's word
+still covered fails `check`.
 
 A `to` list, `mark` in `hands_on`, `name` in `uses`, a flow's `tie`, `both` and `quiet`, and `front_of` are drawn only
 under the perspective, in a scene that has an `entry` or `bench` part or a `layout.level`. Anywhere else the build

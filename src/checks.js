@@ -36,7 +36,7 @@ function checkParts({ design, refs }) {
   const looked = refs.parts.length + views.length
     + refs.stops.reduce((n, stop) => n + stop.lit.length + (stop.view === 'all' ? 0 : stop.view.length), 0);
   const about = refs.parts.filter((ref) => ref.via === 'about').map((ref) => ref.part);
-  return result(looked, 'names', [...missingParts(design, refs), ...empty], unnamedParts(design.drawing, about));
+  return result(looked, 'names', [...missingParts(design, refs), ...empty, ...design.blocked], unnamedParts(design.drawing, about));
 }
 
 /** What states.json holds of each state in use and the page shows on hover. A title that `live` fetches is not here. */

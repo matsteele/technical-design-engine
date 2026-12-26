@@ -19,7 +19,7 @@ import { readDrawing } from './svg.js';
  *   errors: {schema, svg}, warnings, sources} */
 export function loadDesign(folder) {
   const design = {
-    folder, config: loadConfig(folder), files: [], theme: '', views: [], viewFaults: [],
+    folder, config: loadConfig(folder), files: [], theme: '', views: [], viewFaults: [], blocked: [],
     states: new Map(), requirements: null, glossary: null, live: null, frames: new Map(), font: [],
     errors: { schema: [], svg: [] }, warnings: [], sources: 1,
   };
@@ -66,6 +66,7 @@ export function drawScene(design, name, options) {
   const scene = loadScene(parseJson(read(design, name), name), design.warnings, readMarks(design));
   design.views = scene.views;
   design.viewFaults = [];
+  design.blocked = [];
   const asked = askedOfViews(design.files);
   const lifts = liftedParts(design.files);
   const { look } = design.config;
@@ -74,7 +75,7 @@ export function drawScene(design, name, options) {
   const places = houseDecimals(design.folder);
   const print = (svg) => (places ? printCoordinates(svg, places) : svg);
   design.settled = look === TURNING && !given.flat ? () => print(renderScene(scene, { ...given, strength: 0 }, [])) : null;
-  return print(renderScene(scene, { ...given, faults: design.viewFaults }, design.warnings));
+  return print(renderScene(scene, { ...given, faults: design.viewFaults, blocked: design.blocked }, design.warnings));
 }
 
 /** For `draw`: the sections of the text files that read, so that the drawing holds the lit sets they ask for. */
