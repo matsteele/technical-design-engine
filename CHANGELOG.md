@@ -14,6 +14,7 @@ Build again: every page has the new frame. Nothing to change in a design.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - On a phone the key and the stops' dots each have their own room under the drawing, and every control takes a tap of
   44 px.
+- Where the tabs do not fit beside the page's title, the title gives way to them.
 - A row with more tabs than fit fades the edge that has more behind it, and always holds the current tab whole.
 - The words of what a process takes in fade with their surroundings at a framed or opened stop, on the page and in `sheet`.
 - Without scripts the groups in the bar wrap, and the bar goes with the page, so that no name is cut.

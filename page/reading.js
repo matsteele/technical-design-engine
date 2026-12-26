@@ -54,6 +54,19 @@
     bar.addEventListener("scroll", fades, {passive: true});
     const resized = new ResizeObserver(showCurrent);            // the window, and a font that arrives
     [bar, ...buttons].forEach(e => resized.observe(e));
+    /* The title gives way where the tabs do not fit beside it. The room beside it is counted in either state, so the
+       two do not take turns. The spare px are for the current tab, which is bold and so wider than it was. */
+    const title = $(".title", reading), SPARE = 10;
+    const crowd = () => {
+      if (!title) return;
+      const tabs = buttons.reduce((sum, b) => sum + b.offsetWidth, 0) + (buttons.length - 1) * parseFloat(getComputedStyle(bar).columnGap);
+      const beside = bar.clientWidth - (title.classList.contains("crowded") ? title.offsetWidth : 0);
+      title.classList.toggle("crowded", tabs + SPARE > beside);
+    };
+    // The bar's own size does not change with the title, so watching it cannot start a loop
+    new ResizeObserver(crowd).observe(reading);
+    document.fonts.ready.then(crowd);
+    crowd();
     let marked = null;
     updates.push(here => {
       const at = named.findIndex(g => g.sections.includes(here));

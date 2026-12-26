@@ -118,3 +118,29 @@ test('a row of tabs fades only the edges that have more behind them, and holds t
     await gives(page, seen, [true, false]);
     assert.equal(await page.evaluate('document.documentElement.scrollWidth'), 390);
   }));
+
+test('the title gives way where the tabs do not fit beside it, and only there', { skip }, () => withChrome(async (newPage) => {
+  const facts = `(() => { const bar = document.querySelector('#groups'), title = document.querySelector('nav .title');
+    return { tabs: bar.children.length, title: title.checkVisibility({ visibilityProperty: true }),
+      whole: bar.scrollWidth <= bar.clientWidth, fades: bar.classList.contains('more-after') }; })()`;
+  const open = async (count, name, width) => {
+    const folder = shop((i) => name(Math.min(i, count - 1)));
+    const page = await newPage({ width, height: 900, reducedMotion: true });
+    await page.goto(join(folder, 'page.html'));
+    await rested(page);
+    return page;
+  };
+  const long = (i) => `Areas of work ${i + 1}`;
+  const few = await open(3, long, 1440);
+  assert.deepEqual(await few.evaluate(facts), { tabs: 3, title: true, whole: true, fades: false });
+  await few.close();
+  const many = await open(9, long, 1440);
+  const over = await many.evaluate(`(() => { const bar = document.querySelector('#groups'),
+    title = document.querySelector('nav .title'), tabs = [...bar.children].reduce((sum, b) => sum + b.offsetWidth + 2, -2);
+    return tabs - (bar.clientWidth - title.offsetWidth); })()`);
+  assert.ok(over > 0, `these tabs would fit beside the title (${over} px): they test nothing`);
+  assert.deepEqual(await many.evaluate(facts), { tabs: 9, title: false, whole: true, fades: false });
+  await many.close();
+  const tooMany = await open(9, (i) => `A much longer area of the work ${i + 1}`, 1440);
+  assert.deepEqual(await tooMany.evaluate(facts), { tabs: 9, title: false, whole: false, fades: true });
+}));

@@ -10,6 +10,8 @@ body.scroll #stage{top:var(--bar,96px);height:calc(100vh - var(--bar,96px))}
 #groups.more-before{mask-image:linear-gradient(90deg,transparent,#000 28px)}
 #groups.more-after{mask-image:linear-gradient(270deg,transparent,#000 28px)}
 #groups.more-before.more-after{mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+/* A title the tabs leave no room for is out of the row and unseen, and keeps its width to be measured */
+nav .title.crowded{position:absolute;visibility:hidden;white-space:nowrap}
 #groups a{text-decoration:none}
 #groups button,#groups a{flex:none;white-space:nowrap;font-size:14.5px;padding:4px 13px;color:var(--ink)}
 #groups button:hover,#groups button[aria-current=true]{color:var(--accent)}
