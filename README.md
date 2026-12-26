@@ -131,7 +131,8 @@ when all exist, a half filled disc when any exists or is in progress, an empty r
 `started`, `not started`) are read out by a screen reader. A state phrase has the same three signs before it (exists,
 in progress, not started), and so does the drawing's key. A step keeps its number, and the mark
 stands after it. With `live`, the mark follows the tracker and leaves canceled issues out; where all are canceled, the
-plain bullet returns.
+plain bullet returns. Where the point's first phrase is in the state the bullet shows, the bullet stands for both: that
+phrase draws no sign, and a screen reader hears the state once, from the phrase.
 
 A step is a string, or a point with its own body (`text`, `sub`, `more` and the rest). Where a sequence goes on
 across stops, a point says its number with `"step": 4`, and the steps after it in that list count on:

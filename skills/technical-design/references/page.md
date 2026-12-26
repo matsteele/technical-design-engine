@@ -91,7 +91,7 @@ design adds, and the rules it keeps, each with its reason.
   `glossary.json`, or asked for, never supplied from memory.
 - **State is carried by the phrase that describes a part**, linked to its issue: exists, in
   progress or not started. No status sentence and no status section. A point's bullet sums its phrases' states. One set
-  of signs in text and drawing: check, half disc, empty ring.
+  of signs in text and drawing: check, half disc, empty ring. A bullet and the point's first phrase in one state are drawn as the bullet alone.
 
 **Words**
 

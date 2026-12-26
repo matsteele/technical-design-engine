@@ -49,6 +49,7 @@ async function readStates() {
     else if (Object.hasOwn(words, state)) showState(a, state, when, typeof title === "string" && title ? title : undefined);
   }
   sumStates();
+  pairSigns();
   readingStates = false;
 }
 readStates();

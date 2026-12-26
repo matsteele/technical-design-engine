@@ -513,6 +513,17 @@ $$("#text [data-part]:not(svg *), #text [data-about]").forEach(e => {
 /* Status phrases: the saved state shows and is read out */
 const words = {exists: "exists", "in-progress": "in progress", "not-started": "not started"};
 $$("a.state").forEach(a => a.setAttribute("aria-label", `${a.textContent} (${words[a.dataset.state]})`));
+/* A point's mark that says what its first phrase says is not drawn twice: the phrase drops its sign, and the mark,
+   still the bullet, is not read out, since the phrase says its state. page/live.js asks again. */
+const SUMS = {exists: "done", "in-progress": "started", "not-started": "not started"};
+const pairSigns = () => $$("#text [data-sum]").forEach(mark => {
+  const li = mark.parentElement, [first] = $$("a.state", li).filter(a => a.closest("li") === li);
+  if (!first) return;
+  const same = !mark.hidden && !first.dataset.canceled && SUMS[first.dataset.state] === mark.getAttribute("data-sum");
+  first.classList.toggle("paired", same);
+  same ? mark.setAttribute("aria-hidden", "true") : mark.removeAttribute("aria-hidden");
+});
+pairSigns();
 
 /* The reading the design opens in, where the address asks for no other */
 if (!fromHash() && opensIn === "scroll") setMode("scroll", null);

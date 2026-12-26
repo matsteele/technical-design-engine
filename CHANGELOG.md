@@ -134,6 +134,8 @@ New:
 - `"trail"` on a text file and `"at"` on its sections: a few names above each title, the current one marked.
 - Under 768 px a stop with both `picture.box` and `picture.narrow` takes `narrow`. The box holds on wider windows.
 - On a phone the page no longer scrolls sideways: a path or address too long for a line breaks.
+- A point and its first state phrase in one state draw one sign, the bullet. A sign stays on the line its phrase starts
+  on where the phrase runs over two.
 
 ## 0.5.0
 
