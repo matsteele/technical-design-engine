@@ -15,7 +15,7 @@ function upward(folder) {
 /**
  * Each house.md that serves the design, {file, root, name, source}, nearest first: the one beside it, then one of
  * each `.designs` further up, as far as the repository's root, and always that of the `.designs` that holds the
- * design. Outside a repository only the last and the one beside the design are read.
+ * design. Outside a repository only the last is read, so that a loose folder brings no commands of its own.
  * `root` is where that file's guards run.
  */
 function housesOf(folder) {
@@ -23,13 +23,14 @@ function housesOf(folder) {
   const repository = above.find((at) => existsSync(join(at, '.git')));
   const holder = above.find((at) => basename(at) === '.designs');
   const inside = repository ? above.slice(0, above.indexOf(repository) + 1) : [];
-  const searched = [folder, ...inside.map((at) => (basename(at) === '.designs' ? at : join(at, '.designs')))];
+  const searched = repository
+    ? [folder, ...inside.map((at) => (basename(at) === '.designs' ? at : join(at, '.designs')))] : [];
   if (holder) searched.push(holder);                        // already there, unless the design has a .git of its own
   const top = [repository, holder && dirname(holder)].filter(Boolean).sort((a, b) => a.length - b.length)[0];
   return [...new Set(searched)].map((at) => join(at, 'house.md')).filter((file) => existsSync(file)).map((file) => {
     const designs = upward(dirname(file)).find((at) => basename(at) === '.designs');
     const root = designs ? dirname(designs) : repository ?? folder;
-    return { file, root, name: relative(top ?? root, file), source: readFileSync(file, 'utf8').replaceAll('\r\n', '\n') };
+    return { file, root, name: relative(top, file), source: readFileSync(file, 'utf8').replaceAll('\r\n', '\n') };
   });
 }
 

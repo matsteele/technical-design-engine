@@ -26,6 +26,7 @@ Build again: every page has the new frame. Nothing to change in a design.
 - `house.md` is looked for beside the design, then in each `.designs/` up to the repository's root. Each block comes
   from the nearest file that has it, and the guards of all of them add up: `check` and the certificate name each file
   that gave one. A `house.md` beside a design, or in a `.designs/` above it, that was passed over is now read.
+- Outside a repository a `house.md` beside a design is not read, only that of the `.designs/` that holds it.
 - `check` without a browser names the word of a lit line, or of one with an end in `view`, that a framed stop may cut.
 - `check` without a browser names, one line a stop, the parts an opened view may hide from the stop's phrases.
 - `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and

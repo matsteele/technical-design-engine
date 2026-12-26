@@ -233,6 +233,11 @@ test('outside a repository only the .designs that holds the design is looked in'
   const { root, folder } = repository();
   mkdirSync(join(root, '.designs', 'export', 'more'), { recursive: true });
   assert.equal(houseGuards(join(folder, 'more')).house, null);
+  write(folder, 'house.md', block([guard('sent', '')]));      // a design someone sends brings no commands
+  assert.deepEqual(houseGuards(folder), { guards: null, house: null });
+  const loose = temporary();
+  write(loose, 'house.md', block([guard('sent', '')]));
+  assert.equal(houseGuards(loose).guards, null);
 });
 
 test('{text} is all a reader can see or hover, one line each, with no coordinate, style or script', () => {
