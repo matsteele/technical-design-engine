@@ -126,6 +126,9 @@ A question may carry `source`, shown on hover and focus of its words as a point'
 page with scripts off. The suggested option may say who or what suggested it: `{"label": "Keep 7 days",
 "suggested": true, "source": "the planning note"}` reads "(suggested by the planning note)".
 
+Beside the text the key is part of the page, under the drawing at its left, so it is read at every size; the drawing
+has that much more room. A still, the sheet and a drawing on its own keep the key inside the drawing.
+
 **The words.** A point has a small dot, a second level is smaller with a dash each, and a line that starts with its own
 number has none. In the dot's place a question has a ringed `?` and subject matter a berry ring. A question stands in
 line under its title, what it affects first. A linked phrase keeps the text's colour, with its small state sign after it;

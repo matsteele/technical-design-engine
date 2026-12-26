@@ -98,16 +98,18 @@ test('a hand drawing that names a word\'s ends as data-ends is read as before', 
   assert.notDeepEqual(await cuts(framed('data-ends="export-job files" ')), []);
 });
 
-/* Each part of the key, and whether it shows whole: in the frame, and neither cut nor faded out */
+/* The page's key: its entries, those that do not show whole inside the stage, the smallest words, and what of a key
+   the drawing on the stage still holds */
 const KEY = `(() => {
-  const svg = document.querySelector('#stage svg'), frame = svg.getBoundingClientRect();
-  return [...svg.querySelectorAll('g.key, g.key-sign, g.key-sign + text')].map((e) => {
-    const box = e.getBoundingClientRect(), shown = !e.closest('.away') && !e.matches('.cropped, .away') && !e.querySelector('.cropped');
-    return shown ? (box.left >= frame.left - 1 && box.right <= frame.right + 1 ? 'whole' : 'cut') : 'gone';
-  });
+  const stage = document.querySelector('#stage'), frame = stage.getBoundingClientRect();
+  const entries = [...stage.querySelectorAll('.legend > span')];
+  return [entries.length, entries.filter((e) => { const b = e.getBoundingClientRect();
+    return !b.width || b.left < frame.left - 1 || b.right > frame.right + 1; }).length,
+    Math.min(...entries.map((e) => parseFloat(getComputedStyle(e).fontSize))),
+    stage.querySelector(':scope > svg').querySelectorAll('g.key, g.key-sign').length];
 })()`;
 
-test('the key shows whole or not at all, at every stop', { skip }, () => withChrome(async (newPage) => {
+test('the key is part of the page: whole and readable at every stop', { skip }, () => withChrome(async (newPage) => {
   const folder = writeShop(join(temporary(), 'shop'), (scene) => { scene.key = 'marks'; scene.views.push(structuredClone(BILL)); });
   edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   assert.equal(run(['build', folder]).status, 0);
@@ -116,9 +118,9 @@ test('the key shows whole or not at all, at every stop', { skip }, () => withChr
   for (const { id } of STOPS) {
     await page.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' });
       new Promise((done) => setTimeout(done, 200))`);
-    const key = await page.evaluate(KEY);
-    assert.ok(key.length > 3, 'there is a key');
-    assert.ok(new Set(key).size === 1 && !key.includes('cut'), `${id}: ${key}`);
+    const [entries, cut, size, left] = await page.evaluate(KEY);
+    assert.ok(entries > 3, 'there is a key');
+    assert.deepEqual([cut, size, left], [0, 12, 0], id);
   }
 }));
 

@@ -248,3 +248,6 @@ says new on old. A stop lifts a part, or opens it, or shows the process over it.
 
 **Check each stop in a second.** Look at the picture small and say what it is about. If the
 answer is not the stop's title, light fewer things, or give the idea another form.
+
+In Scroll the page shows the key itself, under the drawing at its left, at one size. Stills and the sheet keep the key
+in the drawing.

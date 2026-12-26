@@ -11,6 +11,7 @@ Build again: every page has the new frame. Nothing to change in a design.
   line over each title; the stops not being read faded.
 - Points, marks, questions and linked phrases look like one another in every design: dots and dashes, a ringed `?`, a
   berry ring for subject matter, the state sign after a phrase, a diamond before a requirement.
+- Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s.
 
 ## 0.6.0

@@ -216,7 +216,7 @@
     document.fonts.ready.then(() => {
       stills.forEach(([svg, stop]) => fit(svg.parentElement, stop));
       if (!current || !stage.firstChild) return;
-      cropNames($("svg", stage), current, viewBox(current, $("svg", stage)), home);
+      cropNames($("svg", stage), current, viewBox(current, $("svg", stage)), wholeFor($("svg", stage)));
     });
   }
 

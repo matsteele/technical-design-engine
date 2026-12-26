@@ -270,7 +270,7 @@ function move(svg, stop, jump = false) {
   const end = opening ? endOf(state.kind) : 0;
   putNumbers(state, tracks(end, state.kind));
   const to = viewBox(stop, svg);
-  cropNames(svg, stop, to, home);
+  cropNames(svg, stop, to, wholeFor(svg));
   setTurning(state, turningAt(svg, stop));
   state.target = end;
   const from = svg.getAttribute("viewBox").split(/[\s,]+/).map(Number);
