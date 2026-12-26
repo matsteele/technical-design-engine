@@ -68,6 +68,46 @@ test('on a narrow window the names scroll sideways in the bar and the page does 
     assert.equal(await page.evaluate(`(e => e.scrollWidth > e.clientWidth)(document.querySelector('#groups'))`), true);
   }));
 
+/** The shop in seven groups with long names, with a path too long for a phone's line in a point and in a table. */
+function sevenGroups() {
+  const path = 'src/workshop/reminders/collection_slots_for_the_week.js';
+  const folder = shop({ grouped: false, change: (scene, sections) => {
+    sections[0].body.push({ text: `Read \`${path}\` first, then https://tracker.example/${'bookings-'.repeat(8)}list.` },
+      { table: { head: ['File', 'Holds'], rows: [[`\`${path}\``, path]] } });
+  } });
+  const { sections } = JSON.parse(read(folder, 'text.json'));
+  const files = Array.from({ length: 7 }, (_, i) => `text${i}.json`);
+  files.forEach((file, i) => write(folder, file, JSON.stringify({ group: `Group ${i + 1} of the workshop year`,
+    sections: sections.slice(i, i === 6 ? undefined : i + 1) })));
+  edit(folder, 'design.json', (old) => ({ ...old, text: files }));
+  const built = run(['build', folder]);
+  assert.equal(built.status, 0, built.stderr);
+  return folder;
+}
+
+const inSight = `(() => { const bar = document.querySelector('#groups').getBoundingClientRect();
+  const name = document.querySelector('#groups [aria-current=true]').getBoundingClientRect();
+  return [name.left >= bar.left - 1, name.right <= bar.right + 1]; })()`;
+
+test('at 360 and 390 the page never scrolls sideways, and the bar brings the current group into sight', { skip },
+  () => withChrome(async (newPage) => {
+    const folder = sevenGroups();
+    for (const width of [360, 390]) {
+      for (const hash of ['', '#scroll/overview']) {
+        const page = await opened(newPage, folder, { width, height: 844, hash });
+        assert.equal(await page.evaluate('document.documentElement.scrollWidth'), width, `${width} ${hash}`);
+        await page.evaluate(`document.querySelectorAll('#groups button')[6].click()`);
+        await gives(page, current, ['Group 7 of the workshop year']);
+        await gives(page, inSight, [true, true]);
+        await page.evaluate(`document.querySelectorAll('#groups button')[0].click()`);
+        await gives(page, inSight, [true, true]);
+        await page.close();
+      }
+      const last = await opened(newPage, folder, { width, height: 844, hash: '#scroll/money' });
+      await gives(last, inSight, [true, true]);
+    }
+  }));
+
 const dots = `[...document.querySelectorAll('#dots button')].filter((e) => !e.hidden).map((e) => e.dataset.ref)`;
 const at = `document.querySelector('#stage').dataset.stop`;
 /** Press a key and see the stop it leads to. */

@@ -53,6 +53,8 @@ dialog::backdrop{background:rgba(0,0,0,.25)}
 table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
 td,th{border-bottom:1px solid var(--rule);padding:4px 8px;text-align:left;vertical-align:top}
 h3{font-size:17px;margin:18px 0 4px} code{font-size:.92em} ol li{margin:5px 0}
+/* A path or an address with no space in it breaks rather than push the page sideways; a phone's table cells too */
+body{overflow-wrap:break-word} code{overflow-wrap:anywhere} @media (max-width:767px){td,th{overflow-wrap:anywhere}}
 body.scroll main{display:flex;justify-content:space-between;align-items:flex-start}
 body.scroll header,body.scroll nav{max-width:none;margin:0;padding-left:2%}
 body.scroll #text{width:37%;max-width:none;margin:0;padding:0 0 60vh 2%}
