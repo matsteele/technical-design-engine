@@ -7,6 +7,9 @@ body.scroll #stage{top:var(--bar,96px);height:calc(100vh - var(--bar,96px))}
 /* The groups as tabs, the current one tinted. A row of many scrolls sideways inside the bar. */
 #groups{grid-area:tabs;min-width:0;overflow-x:auto;scrollbar-width:none}
 #groups::-webkit-scrollbar{display:none}
+#groups.more-before{mask-image:linear-gradient(90deg,transparent,#000 28px)}
+#groups.more-after{mask-image:linear-gradient(270deg,transparent,#000 28px)}
+#groups.more-before.more-after{mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 #groups a{text-decoration:none}
 #groups button,#groups a{flex:none;white-space:nowrap;font-size:14.5px;padding:4px 13px;color:var(--ink)}
 #groups button:hover,#groups button[aria-current=true]{color:var(--accent)}

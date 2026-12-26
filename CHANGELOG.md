@@ -14,6 +14,7 @@ Build again: every page has the new frame. Nothing to change in a design.
 - Beside the text the key is the page's own, at the drawing's lower left, and is no longer scaled with the drawing.
 - On a phone the key and the stops' dots each have their own room under the drawing, and every control takes a tap of
   44 px.
+- A row with more tabs than fit fades the edge that has more behind it, and always holds the current tab whole.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s.
 - Documents: a base may extend a base; where a part that people start and processes run on stands; every property of a
   complete `theme.css`; one browser check at a time on a machine.

@@ -34,16 +34,36 @@
     bar.append(...buttons);
     reading.prepend(bar);
     document.body.classList.add("grouped");
+    /* A row with more tabs than fit fades the edge that has more behind it, and keeps the current tab clear of it */
+    const FADE = 28;                                            // px, as wide as the fade in the style
+    const fades = () => {
+      bar.classList.toggle("more-before", bar.scrollLeft > 1);
+      bar.classList.toggle("more-after", bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1);
+    };
+    const showCurrent = () => {
+      const tab = $("[aria-current=true]", bar);
+      if (tab) {
+        const [name, room] = [tab.getBoundingClientRect(), bar.getBoundingClientRect()];
+        const clear = Math.max(0, Math.min(FADE, (room.width - name.width) / 2)); // less where the name nearly fills it
+        const past = name.right - (room.right - clear), short = room.left + clear - name.left;
+        if (short > 0) bar.scrollLeft -= short;
+        else if (past > 0) bar.scrollLeft += past;
+      }
+      fades();
+    };
+    bar.addEventListener("scroll", fades, {passive: true});
+    const resized = new ResizeObserver(showCurrent);            // the window, and a font that arrives
+    [bar, ...buttons].forEach(e => resized.observe(e));
     let marked = null;
     updates.push(here => {
       const at = named.findIndex(g => g.sections.includes(here));
       buttons.forEach((b, i) => b.setAttribute("aria-current", i === at));
       if (at === marked || at < 0) return;
-      marked = at;                                              // the bar scrolls sideways to the current name
-      const [name, room] = [buttons[at].getBoundingClientRect(), bar.getBoundingClientRect()];
-      const lead = Math.max(0, Math.min(8, room.width - name.width)); // less where the name nearly fills the bar
-      if (name.left < room.left || name.right > room.right) bar.scrollLeft += name.left - room.left - lead;
+      marked = at;
+      showCurrent();
     });
+    /* Scan and Scroll give the bar other room without the reader moving */
+    $$("#modes button").forEach(b => b.addEventListener("click", showCurrent));
     $$("#filter button").forEach(b => b.addEventListener("click", () => {
       buttons.forEach((button, i) => button.disabled = named[i].sections.every(s => s.hidden));
       update();

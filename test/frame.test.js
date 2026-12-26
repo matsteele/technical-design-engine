@@ -91,3 +91,27 @@ test('on a phone the key and the dots each have their own room, and every contro
       return small.map((b) => b.textContent).join() || 'ok';
     })()`), 'ok');
   }));
+
+test('a row of tabs fades only the edges that have more behind them, and holds the current tab whole', { skip },
+  () => withChrome(async (newPage) => {
+    const folder = shop((i) => NAMES[Math.min(i, 10)]);
+    const page = await newPage({ width: 390, height: 844, reducedMotion: true });
+    await page.goto(join(folder, 'page.html'), '#money');
+    await rested(page);
+    const bar = `document.querySelector('#groups')`;
+    const seen = `[${bar}.classList.contains('more-before'), ${bar}.classList.contains('more-after')]`;
+    const whole = `(() => { const room = ${bar}.getBoundingClientRect(),
+      tab = document.querySelector('#groups [aria-current=true]').getBoundingClientRect();
+      return tab.left >= room.left - 1 && tab.right <= room.right + 1; })()`;
+    await page.evaluate(`[...document.querySelectorAll('#text section')][0].scrollIntoView({behavior: 'instant'})`);
+    await gives(page, seen, [false, true]);
+    for (const mode of ['scroll', 'scan']) {
+      await page.evaluate(`[...document.querySelectorAll('#groups button')][5].click(),
+        document.querySelector('[data-mode=${mode}]').click()`);
+      await gives(page, seen, [true, true]);
+      await gives(page, whole, true);
+    }
+    await page.evaluate(`${bar}.scrollLeft = ${bar}.scrollWidth`);
+    await gives(page, seen, [true, false]);
+    assert.equal(await page.evaluate('document.documentElement.scrollWidth'), 390);
+  }));
