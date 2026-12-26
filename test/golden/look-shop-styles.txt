@@ -45,10 +45,11 @@ strong{font-weight:600}
 ul.points ul{list-style:none;margin:9px 0 0;padding:0}
 ul.points ul li,ul.points li>p{position:relative;margin:0 0 5px;padding-left:17px;font-size:.88em;line-height:1.5;
   color:color-mix(in srgb,var(--ink) 86%,var(--paper))}
-ul.points li>p{margin-top:9px}
+ul.points li>p{margin-top:9px} ul.points ul.under{margin:0 0 0 17px}
 ul.points ul li::before,ul.points li>p::before{content:"";position:absolute;left:2px;top:.72em;width:7px;height:1.5px;background:var(--quiet);opacity:.55}
 ul.points ul li ul{margin-top:5px} ul.points ul li li,ul.points ul li p{font-size:1em}
 ul.points li>.num::before,ul.points li.num::before{display:none}
+ul.points .num>.no{position:absolute;right:calc(100% - 13px);color:var(--accent)}
 /* What a point is about, in the place of its dot: a ringed question mark, a berry ring for subject matter */
 .glyph{display:inline-block;box-sizing:border-box;width:19px;height:19px;margin-right:6px;border:1.5px solid var(--ink);
   border-radius:50%;text-align:center;font:700 13px/16px Helvetica,Arial,sans-serif;color:var(--ink)}
@@ -131,6 +132,8 @@ body.scroll #stage{top:var(--bar,96px);height:calc(100vh - var(--bar,96px))}
 #groups.more-before{mask-image:linear-gradient(90deg,transparent,#000 28px)}
 #groups.more-after{mask-image:linear-gradient(270deg,transparent,#000 28px)}
 #groups.more-before.more-after{mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+/* A title the tabs leave no room for is out of the row and unseen, and keeps its width to be measured */
+nav .title.crowded{position:absolute;visibility:hidden;white-space:nowrap}
 #groups a{text-decoration:none}
 #groups button,#groups a{flex:none;white-space:nowrap;font-size:14.5px;padding:4px 13px;color:var(--ink)}
 #groups button:hover,#groups button[aria-current=true]{color:var(--accent)}
@@ -198,6 +201,8 @@ body.scroll #dots{display:flex}
 </style>
 <style>
 #modes,#filter{display:none!important}
+/* The rings are written by the script: without it a question and a subject-matter point keep the dot */
+ul.points>li[data-mark]::before{display:block}
 /* No script fades a row that scrolls, so the groups wrap, and the bar goes with the page */
 nav{position:static} #groups{flex-wrap:wrap;overflow:visible}
 #drawing[hidden]{display:block!important;padding:0 20px 40px}
