@@ -27,6 +27,11 @@ The overview stays at the level of the whole system: requirements, limits, conte
 sub-part, a named check or a step is told only in its own section. On `full`, each section sits
 at the stop of the part it is about.
 
+**These headings are what the text must cover, not the tabs of the page.** On `full`, group the stops into a few tabs, about
+five, each a stretch of the system's story with several stops: how a repair is booked, what the shop keeps, who may change
+what. Name them with `group`; the heading stays as the small line over a title (`eyebrow`). A tab with one stop joins the
+tab it belongs to. Split a long stop only where the picture can show its things one at a time.
+
 ## 2. Tracing requirements
 
 - **Ids.** `R1` functional, `N1` non-functional, `D1` constraints. Keep ids the project
