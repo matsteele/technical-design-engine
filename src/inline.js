@@ -63,7 +63,7 @@ export function firstSentence(tokens) {
 
 const wordsAsOne = (terms) => new RegExp(`(?<![\\p{L}\\p{N}_])(${terms.map(literal).join('|')})(?![\\p{L}\\p{N}_])`, 'gu');
 const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const tipped = (tip, inner, extra = '') => `<span class="term" tabindex="0" data-ref="${escapeHtml(tip)}"${extra}>${inner}</span>`;
+const tipped = (tip, inner, extra = '', kind = 'term') => `<span class="${kind}" tabindex="0" data-ref="${escapeHtml(tip)}"${extra}>${inner}</span>`;
 
 /** Escaped text, with the first use of each glossary term in this section or drawer expanded. */
 function glossed(text, { glossary, seen }) {
@@ -90,7 +90,7 @@ function requirement(token, context) {
   for (const part of parts) refs.parts.push({ part, where, section, via: 'requirement' });
   const tip = known.map((entry) => `${entry.id}: ${entry.text}`).join('\n');
   const about = parts.length ? ` data-about="${escapeHtml(parts.join(' '))}"` : '';
-  return tipped(tip, label(token.text, context), about);
+  return tipped(tip, label(token.text, context), about, 'term rq');
 }
 
 /**

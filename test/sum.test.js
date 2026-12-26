@@ -33,7 +33,7 @@ test('a phrase, a point and a lede with a state share one set of signs', () => {
     else edit(folder, 'text.json', (text) => { text.sections[0].body.push({ text: '[[A|DEMO-1]].' }); });
     assert.equal(run(['build', folder]).status, 0);
     const page = read(folder, 'page.html');
-    assert.match(page, /\.sum\[data-sum=done\]::before,a\.state\[data-state=exists\]::before\{/);
+    assert.match(page, /\.sum\[data-sum=done\]::before,a\.state\[data-state=exists\]::after\{/);
     assert.ok(!page.includes('\\25CF'));
   }
 });
@@ -55,14 +55,14 @@ test('the live add-on keeps the mark up to date and leaves canceled out', { skip
       await page.evaluate(`window.answer = ${JSON.stringify(answer)}; document.dispatchEvent(new Event('visibilitychange'))`);
       await page.evaluate('new Promise((done) => setTimeout(done, 100))');
       return page.evaluate(`(() => { const m = document.querySelector('[id="overview/p-sum"] .sum');
-        const bullet = getComputedStyle(m.parentElement).listStyleType;
+        const bullet = getComputedStyle(m.parentElement, '::before').display; // the dot, gone where the mark is
         return m.hidden ? [null, bullet] : [m.getAttribute('aria-label'), bullet, m.title, m.textContent]; })()`);
     };
     assert.deepEqual(await after({}), shown('not started'));
     assert.deepEqual(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'exists' }), shown('done'));
     assert.deepEqual(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'canceled' }), shown('done'));
     assert.deepEqual(await after({ 'DEMO-1': 'exists', 'DEMO-2': 'not-started' }), shown('started'));
-    assert.deepEqual(await after({ 'DEMO-1': 'canceled', 'DEMO-2': 'canceled' }), [null, 'disc']);
+    assert.deepEqual(await after({ 'DEMO-1': 'canceled', 'DEMO-2': 'canceled' }), [null, 'block']);
     assert.deepEqual(await after({}), shown('not started'));
   });
 });
@@ -89,7 +89,7 @@ function withPoints(body, more = () => {}) {
 /** Of each point by id: whether its mark is read out, and which of its phrases draw a sign. */
 const SIGNS = `Object.fromEntries([...document.querySelectorAll('#text li[id]')].filter((li) => li.querySelector(':scope > .sum')).map((li) => [li.id.split('/')[1],
   [li.querySelector(':scope > .sum').getAttribute('aria-hidden') !== 'true',
-    [...li.querySelectorAll('a.state')].map((a) => getComputedStyle(a, '::before').display !== 'none')]]))`;
+    [...li.querySelectorAll('a.state')].map((a) => getComputedStyle(a, '::after').display !== 'none')]]))`;
 
 test('a point and its first phrase in one state are marked once, and the state is read once', { skip }, () => {
   const folder = withPoints([
@@ -124,7 +124,7 @@ test('the live add-on pairs the marks again as the states change', { skip }, () 
   });
 });
 
-/** The quads of every `::before` of a state phrase, in page order. */
+/** The quads of every `::after` of a state phrase, in page order. */
 async function signQuads(page) {
   const { root } = await page.call('DOM.getDocument', { depth: -1 });
   const found = [];
@@ -137,7 +137,7 @@ async function signQuads(page) {
   return Promise.all(found.map(async ({ nodeId }) => (await page.call('DOM.getContentQuads', { nodeId })).quads[0]));
 }
 
-test('at 390 a sign stands on the line its phrase starts on, just before its first word', { skip }, () => {
+test('at 390 a sign stands on the line its phrase ends on, just after its last word', { skip }, () => {
   // Phrases that start at every place along a line, several of them running over its end.
   const body = Array.from({ length: 24 }, (_, i) => ({ text: `Then ${'we go '.repeat(i % 12)}${'on '.repeat(i >> 3)}to `
     + '[[collect every booking of the coming week|DEMO-3]] and [[the rest|DEMO-1]] of it.' }));
@@ -145,17 +145,17 @@ test('at 390 a sign stands on the line its phrase starts on, just before its fir
   return withChrome(async (newPage) => {
     const page = await newPage({ width: 390, height: 844 });
     await page.goto(`${folder}/page.html`);
-    const starts = await page.evaluate(`[...document.querySelectorAll('#text a.state')].map((a) => {
-      const [first, ...rest] = a.getClientRects();
-      return { top: first.top, bottom: first.bottom, left: first.left, width: first.width, lines: rest.length + 1 };
+    const ends = await page.evaluate(`[...document.querySelectorAll('#text a.state')].map((a) => {
+      const rects = [...a.getClientRects()], last = rects.at(-1);
+      return { top: last.top, bottom: last.bottom, right: last.right, width: last.width, lines: rects.length };
     })`);
     const signs = await signQuads(page);
-    assert.equal(signs.length, starts.length);
-    assert.ok(starts.some((at) => at.lines > 1), 'some phrases wrap');
-    starts.forEach((at, i) => {
+    assert.equal(signs.length, ends.length);
+    assert.ok(ends.some((at) => at.lines > 1), 'some phrases wrap');
+    ends.forEach((at, i) => {
       const [x, y] = [(signs[i][0] + signs[i][4]) / 2, (signs[i][1] + signs[i][5]) / 2];
       assert.ok(y > at.top + 3 && y < at.bottom - 3, `sign ${i} at ${y}, its line ${at.top} to ${at.bottom}`);
-      assert.ok(x > at.left && x < at.left + 15, `sign ${i} at ${x}, its phrase at ${at.left}`);
+      assert.ok(x < at.right && x > at.right - 16, `sign ${i} at ${x}, its phrase ending at ${at.right}`);
       assert.ok(at.width > 30, `sign ${i} stands alone at a line end`);
     });
   });

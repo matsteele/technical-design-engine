@@ -9,6 +9,8 @@ Build again: every page has the new frame. Nothing to change in a design.
 - The page round the drawing is one frame for every design: the drawing left and the text right with the divider and the
   stops' dots between them; a bar with the groups as tabs, the filters, the title and a Scroll or Scan switch; a number
   line over each title; the stops not being read faded.
+- Points, marks, questions and linked phrases look like one another in every design: dots and dashes, a ringed `?`, a
+  berry ring for subject matter, the state sign after a phrase, a diamond before a requirement.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s.
 
 ## 0.6.0

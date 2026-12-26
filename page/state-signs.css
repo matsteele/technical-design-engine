@@ -1,22 +1,23 @@
-/* One set of state signs, before a phrase and as a point's bullet: a check for what exists, a half disc for what is in
+/* One set of state signs, after a phrase and as a point's bullet: a check for what exists, a half disc for what is in
    progress, an empty ring for what is not started. The drawing draws the same three. */
 :root{--done:#3a7d55}
 @media (prefers-color-scheme:dark){:root{--done:#7cbf96}}
-.sum,a.state::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;
+.sum,a.state::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;
   print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.sum{position:relative}
-.sum[data-sum="not started"],a.state[data-state=not-started]::before{border:1.5px solid var(--quiet)}
-.sum[data-sum=started],a.state[data-state=in-progress]::before{border:1.5px solid var(--quiet);
+.sum{position:relative;margin-right:6px}
+.sum[data-sum="not started"],a.state[data-state=not-started]::after{border:1.5px solid var(--quiet)}
+.sum[data-sum=started],a.state[data-state=in-progress]::after{border:1.5px solid var(--quiet);
   background:linear-gradient(90deg,var(--quiet) 50%,transparent 50%) border-box}
-.sum[data-sum=done]::before,a.state[data-state=exists]::before{width:4px;height:8px;border:solid var(--done);
+.sum[data-sum=done]::before,a.state[data-state=exists]::after{width:4px;height:8px;border:solid var(--done);
   border-width:0 1.5px 1.5px 0;border-radius:0;transform:rotate(45deg)}
 .sum[data-sum=done]::before{content:"";position:absolute;left:3px;top:0}
-/* The sign stands in the phrase's own padding, so that a line never breaks between the two. It is placed from
-   where the phrase starts, not from the phrase's box, which spans two lines where the phrase runs over one. */
-a.state{padding-left:17px}
-a.state::before{position:absolute;margin:.3em 0 0 -17px}
-a.state[data-state=exists]::before{margin:.32em 0 0 -14px}
+/* A linked phrase keeps the text's colour. Its sign stands after it, in the phrase's own padding, so that a line
+   never breaks between the two, and it is placed from where the phrase ends. */
+a.state{padding-right:15px;color:inherit;text-decoration:underline 1px color-mix(in srgb,var(--quiet) 55%,transparent);
+  text-underline-offset:3px}
+a.state::after{position:absolute;margin:.38em 0 0 4px}
+a.state[data-state=exists]::after{margin:.34em 0 0 6px}
 /* A point's mark and its first phrase in the same state are one sign, the mark */
-a.state.paired{padding-left:0} a.state.paired::before{display:none}
-ul.points>li:has(>.sum:not([hidden])){position:relative;list-style-type:none}
-ul.points>li>.sum{position:absolute;left:-15px;top:.45em;margin:0}
+a.state.paired{padding-right:0} a.state.paired::after{display:none}
+ul.points>li>.sum{position:absolute;left:6px;top:.5em;margin:0}
+ul.points>li:has(>.sum:not([hidden]))::before,ul.points>li:has(>.sum:not([hidden]))>.glyph.sme::after{display:none}

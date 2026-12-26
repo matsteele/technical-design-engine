@@ -183,11 +183,14 @@ function renderTable(context, { head, rows, caption }) {
   return `<table>\n${top}${row(head, 'th')}\n${rows.map((cells) => row(cells, 'td')).join('\n')}\n</table>`;
 }
 
+/** A line that starts with its own number is marked, so that it takes no dash. */
+const numbered = (text) => (/^\d+[.)]\s/.test(text) ? ' class="num"' : '');
+
 function renderBlock(context, block) {
-  if (typeof block === 'string') return `<p>${inline(context, block)}</p>`;
+  if (typeof block === 'string') return `<p${numbered(block)}>${inline(context, block)}</p>`;
   if (block.table) return renderTable(context, block.table);
   if (block.frame) return renderFrame(context, block);
-  return `<ul>${block.list.map((entry) => `<li>${inline(context, entry)}</li>`).join('')}</ul>`;
+  return `<ul>${block.list.map((entry) => `<li${numbered(entry)}>${inline(context, entry)}</li>`).join('')}</ul>`;
 }
 
 /** The empty holder the page fills when the drawer opens. */
@@ -290,7 +293,7 @@ function renderSubs(context, subs) {
   const items = subs.map((sub) => {
     const point = typeof sub === 'string' ? { text: sub } : sub;
     const attributes = itemAttributes(context, point);
-    return atPoint(context, point.id, () => `<li${attributes}>${inline(context, point.text)}${renderSubs(context, point.sub)}</li>`);
+    return atPoint(context, point.id, () => `<li${attributes}${numbered(point.text)}>${inline(context, point.text)}${renderSubs(context, point.sub)}</li>`);
   });
   return `\n<ul>${items.join('\n')}</ul>`;
 }
@@ -306,8 +309,9 @@ function questionItem(context, question) {
   const attributes = itemAttributes(context, question, question.mark ? ['input', question.mark] : ['input']);
   const title = sourced(inline(context, question.question), question.source);
   const inside = [];
-  if (question.context) inside.push(`<p>${inline(context, question.context)}</p>`);
-  if (question.affects) inside.push(`<p>Affects: ${inline(context, question.affects)}</p>`);
+  const background = question.context ? inline(context, question.context) : '';     // read in this order
+  if (question.affects) inside.push(`<p><b>Affects</b> ${inline(context, question.affects)}</p>`);
+  if (background) inside.push(`<p>${background}</p>`);
   const options = question.options.map((option) => {
     const label = inline(context, option.label);
     const leads = option.leads_to ? ` ${inline(context, option.leads_to)}` : '';

@@ -21,7 +21,7 @@ test('the sample is valid and every item type renders', () => {
 
 test('the question labels print as written', () => {
   const { sections } = render(sample());
-  for (const label of ['Affects: ', 'Read: ', 'Until decided: ', 'Settled by: ']) assert.ok(sections.includes(label), label);
+  for (const label of ['<b>Affects</b> ', 'Read: ', 'Until decided: ', 'Settled by: ']) assert.ok(sections.includes(label), label);
 });
 
 test('the first sentence is the bold lead', () => {

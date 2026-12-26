@@ -126,6 +126,11 @@ A question may carry `source`, shown on hover and focus of its words as a point'
 page with scripts off. The suggested option may say who or what suggested it: `{"label": "Keep 7 days",
 "suggested": true, "source": "the planning note"}` reads "(suggested by the planning note)".
 
+**The words.** A point has a small dot, a second level is smaller with a dash each, and a line that starts with its own
+number has none. In the dot's place a question has a ringed `?` and subject matter a berry ring. A question stands in
+line under its title, what it affects first. A linked phrase keeps the text's colour, with its small state sign after it;
+a requirement's phrase has a diamond before it.
+
 A point whose phrases have states (`[[...]]`, not those in its drawers) has their sum as its bullet: a thin green check
 when all exist, a half filled disc when any exists or is in progress, an empty ring when none does. The words (`done`,
 `started`, `not started`) are read out by a screen reader. A state phrase has the same three signs before it (exists,
