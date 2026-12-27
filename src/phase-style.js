@@ -44,7 +44,7 @@ export function phaseStyle(count) {
     // Not --slab-top: a line that is lit or later gives its own to what it holds, and the word is not on its faces.
     `${at} text.small[data-ground=slab]{stroke:${v('--phase-dim-slab-top')}}`,
     `${at} text.small[data-ground=paper]{stroke:var(--paper,#fff)}`,
-    `${at}:has(.floor.away) text.small{stroke:var(--paper,#fff)}`,      // a stop with `keep` that takes the floor out
+    `${at}:has(.floor.away) text.small:not([data-ground=slab]){stroke:var(--paper,#fff)}`,      // a stop with `keep` that takes the floor out
     `${at} [data-place=behind] .name text,${at} text.band{fill:${v('--phase-dim-quiet')}}`,
     `${at} [data-when=past]{${set(faces('rest', (face) => `--phase-full-rest-${face}`))}}`,
     ...phases.map((n) => {
