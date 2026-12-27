@@ -15,8 +15,9 @@ const TABS = ['Booking and collection', 'Reminders and follow-ups', 'Repairs in 
 /** The turning shop, built, with a tab for every one of ten long names. */
 function shop() {
   const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
-    sections.push({ ...sections[0], id: 'last' });
-    sections.forEach((section, i) => { section.eyebrow = TABS[i]; });
+    sections.push({ ...sections[0], id: 'last' }, { ...sections[0], id: 'after' });
+    // Eyebrows make tabs only where one stretch holds two stops: the last two share a name
+    sections.forEach((section, i) => { section.eyebrow = TABS[Math.min(i, TABS.length - 1)]; });
   });
   edit(folder, 'design.json', (config) => ({ ...config, look: 'perspective' }));
   const built = run(['build', folder]);
