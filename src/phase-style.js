@@ -41,7 +41,8 @@ export function phaseStyle(count) {
     // The ground and what is there stand back a step.
     `${at}{${set(DIMMED.map((name) => [`--${name}`, `--phase-dim-${name}`]))}}`,
     `${at} text.small{stroke:var(--floor,${light['--phase-dim-floor']})}`,
-    `${at} text.small[data-ground=slab]{stroke:var(--slab-top,${light['--phase-dim-slab-top']})}`,
+    // Not --slab-top: a line that is lit or later gives its own to what it holds, and the word is not on its faces.
+    `${at} text.small[data-ground=slab]{stroke:var(--phase-dim-slab-top,${light['--phase-dim-slab-top']})}`,
     `${at} text.small[data-ground=paper]{stroke:var(--paper,#fff)}`,
     `${at} [data-when=past]{${set(faces('rest', (face) => `--phase-full-rest-${face}`))}}`,
     ...phases.map((n) => {
