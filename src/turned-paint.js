@@ -271,7 +271,7 @@ function lineGroup(route, sheet, kind) {
 const BEAD_AT = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
 
 /** A line's bead, at the middle of its path where that is clear of words, names, parts, gates and tablets. */
-function beadOn(route, sheet, n) {
+export function beadOn(route, sheet, n) {
   const path = sheet.model.hosts.get(route).path;
   const long = segments(path).map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
   const at = (share) => {

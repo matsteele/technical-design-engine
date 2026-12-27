@@ -9,6 +9,9 @@ import { phaseColourFaults } from '../src/phase-check.js';
 import { colourFaults, contrast, phaseColours } from '../src/phase-colours.js';
 import { labDistance } from '../src/phase-distance.js';
 import { renderScene } from '../src/scene.js';
+import { beadOn } from '../src/turned-paint.js';
+import { betweenRoutes } from '../src/turned-routes.js';
+import { faults } from '../src/turned-words.js';
 import { edit, gives, read, run, sampleDesign } from './support.js';
 
 const sample = JSON.parse(readFileSync(new URL('../sample/scene.json', import.meta.url), 'utf8'));
@@ -337,4 +340,31 @@ test('a phase of nothing but a line that is not drawn is empty', () => {
     s.phases.push({ name: 'Third' });
     s.flows.push({ from: 'export-job', to: 'worker', phase: 3 });
   }, /phase 3, 'Third', has no part, process or line/);
+});
+
+test('a bead leaves the middle of its line where a word is there', () => {
+  const route = {};
+  const sheet = { model: { hosts: new Map([[route, { path: [[0, 0], [100, 0]] }]]), shut: [] }, taken: [] };
+  assert.match(beadOn(route, { ...sheet, words: new Map() }, 2), /<circle cx="50.0"/);
+  const moved = beadOn(route, { ...sheet, words: new Map([['word', { rect: [40, -8, 60, 8] }]]) }, 2);
+  assert.doesNotMatch(moved, /<circle cx="50.0"/);
+});
+
+test('in a design with phases a word pays more to touch a part than to lie on a slab', () => {
+  const points = [[0, 0], [20, 0], [20, 20], [0, 20]];
+  const cost = (place, grounds) => faults([5, 5, 15, 15], { model: { strokes: [], names: [], grounds, solids: [{ place, order: 5, points }] } }, 1, [], 1);
+  assert.equal(cost('built', undefined), 2);
+  assert.equal(cost('built', []), 6);
+  assert.equal(cost('base', []), 2);
+});
+
+test('a line between neighbours runs above their courses', () => {
+  const node = (id, course) => ({ id, place: 'built', z0: 0, z1: 30, course, x0: 0, x1: 10 });
+  const routes = (course) => betweenRoutes({ between: [], scene: { roles: { joins: [['a', 'b', '', 1]] } } }, [node('a', course), node('b', 0)], {});
+  assert.equal(routes(0).length, 1);
+  assert.equal(routes(24).length, 0, 'what is left above the course is too low for a straight line');
+});
+
+test('check measures a name on a part of a later phase', () => {
+  assert.ok(phaseColourFaults(':root{--ink:#777777}', 2).some((fault) => /a name on a part of a later phase is \d\.\d to 1/.test(fault)));
 });

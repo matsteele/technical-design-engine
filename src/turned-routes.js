@@ -93,7 +93,7 @@ function leaves(node, z, camera, s, limit) {
 }
 
 /** Each flow between neighbours of the row: straight, in the plane of their fronts, from one side to the next. */
-function betweenRoutes(context, shown, camera) {
+export function betweenRoutes(context, shown, camera) {
   const row = shown.filter((node) => node.place === 'built' || node.place === 'own');
   const taken = new Set();
   return context.scene.roles.joins.flatMap(([from, to, verb, heads]) => {

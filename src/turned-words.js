@@ -95,7 +95,7 @@ function byEnd(text) {
 const edgesOf = (points) => points.map((p, i) => [p, points[(i + 1) % points.length]]);
 
 /** How much a rectangle meets: lines through it, names and words under it, boxes over it or cut by it. */
-function faults(rect, { model }, order, words, edge) {
+export function faults(rect, { model }, order, words, edge) {
   const quad = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]];
   // The floor's edge is better not crossed, but a word may lie over it. A flow is a pipe, so its stroke is as wide
   // as one; the floor's edges and the open ground's are thin.
