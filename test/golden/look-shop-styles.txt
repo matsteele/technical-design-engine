@@ -127,7 +127,7 @@ body.scroll .still{display:none}
   body.scroll header,body.scroll #text{font-size:16px} h2{font-size:21px}
   .title{display:none}
 }
-@media print{body.scroll section{opacity:1}}
+@media print{body.scroll section{opacity:1} .still{width:100%!important}}
 @media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
 @keyframes appear{from{opacity:0}}
 /* Where the target of an address comes to rest, so that the browser's own jump to it and the page's agree: under
@@ -149,7 +149,7 @@ nav .title.crowded{position:absolute;visibility:hidden;white-space:nowrap}
 #groups button:hover,#groups button[aria-current=true]{color:var(--accent)}
 #groups button[aria-current=true]{background:color-mix(in srgb,var(--accent) 11%,var(--paper));font-weight:600}
 #groups button:disabled{color:var(--quiet);opacity:.5}
-body.grouped #text{padding-bottom:60vh}
+@media screen{body.grouped #text{padding-bottom:60vh}}
 .drawing g.goes{cursor:pointer} .drawing g.goes:hover{filter:drop-shadow(0 0 3px var(--lit))}
 .drawing .away,.drawing text.cropped{pointer-events:none}
 li.reached{background:var(--panel);outline:2px solid var(--lit)}
@@ -221,7 +221,7 @@ body.scroll #dots{display:flex}
 #contents a[aria-disabled]{opacity:.5}
 #contents .n{margin-right:6px;font-variant-numeric:tabular-nums}
 body.scroll #contents{display:none}
-body.has-contents:not(.scroll) #text{padding-bottom:60vh}
+@media screen{body.has-contents:not(.scroll) #text{padding-bottom:60vh}}
 @media screen and (min-width:900px){
   body.has-contents:not(.scroll) main{display:grid;grid-template-columns:minmax(0,760px) 220px;grid-template-rows:auto 1fr;
     justify-content:center;align-items:start;column-gap:32px;padding-right:12px}
