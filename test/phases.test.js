@@ -337,10 +337,19 @@ test('on a phone a tap or Enter on the key does not open the larger drawing, and
 });
 
 test('a phase of nothing but a line that is not drawn is empty', () => {
-  faulted((s) => {
+  assert.throws(() => drawn((s) => {
     s.phases.push({ name: 'Third' });
     s.flows.push({ from: 'export-job', to: 'worker', phase: 3 });
-  }, /phase 3, 'Third', has no part, process or line/);
+  }), /phase 3, 'Third', has no part, process or line/);
+});
+
+test('a line that a placed drawing draws between a person and a process fills its phase', () => {
+  const svg = drawn((s) => {
+    s.phases.push({ name: 'Third' });
+    s.parts.push({ id: 'scr', name: 'Screen', place: 'entry', front_of: 'export-job' });
+    s.flows.push({ from: 'analyst', to: 'export', phase: 3 });
+  });
+  assert.match(svg, / data-phase="3"/);
 });
 
 test('a bead leaves the middle of its line where a word is there', () => {

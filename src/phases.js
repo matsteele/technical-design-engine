@@ -50,6 +50,12 @@ function built({ state }, where) {
   if ((state ?? 'exists') !== 'exists') die(`${where} is not built and has no 'phase': give it the phase that first builds it`);
 }
 
+/** Dies for the first phase that none of `used`, the numbers of what has one, names. */
+export function everyPhaseHas(names, used) {
+  const empty = names.findIndex((name, i) => !used.includes(i + 1));
+  if (empty >= 0) die(`phase ${empty + 1}, '${names[empty]}', has no part, process or line: give it one, or take it out`);
+}
+
 /**
  * The phases of a loaded scene, checked: {names, of, own, line}. `of` maps a part's or process's id to the phases
  * that build it, `line(from, to)` is the phase of a line between two ids, 0 where it is here already. Null without
@@ -97,15 +103,7 @@ export function loadPhases(scene) {
       if (item.phase <= first(view.of)) die(`'phase' on ${where} is not later than '${view.of}', which already gives it: leave it out`);
     }
   }
-  // Only what is drawn makes a phase: not a flow between a part and what it stands on, nor a person and a process.
-  const drawn = (key) => {
-    const [from, to] = key.split('>').map((id) => parts.find((p) => p.id === id));
-    if (from?.extends?.includes(to?.id) || to?.extends?.includes(from?.id)) return false;
-    return !(from?.place === 'front' && !to) && !(to?.place === 'front' && !from);
-  };
-  const used = new Set([...[...of.values()].flat(), ...[...own].filter(([key]) => drawn(key)).map(([, phase]) => phase)]);
-  const empty = names.findIndex((name, i) => !used.has(i + 1));
-  if (empty >= 0) die(`phase ${empty + 1}, '${names[empty]}', has no part, process or line: give it one, or take it out`);
+  everyPhaseHas(names, [...[...of.values()].flat(), ...own.values()]);
   const line = (from, to) => Math.max(first(from), first(to), own.get(`${from}>${to}`) ?? 0);
   return { names, of, own, line };
 }

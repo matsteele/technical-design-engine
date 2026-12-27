@@ -13,6 +13,7 @@ import { placed } from './placed.js';
 import { paint } from './turned-paint.js';
 import { LOOK_STYLE, VIEW_STYLE } from './views.js';
 import { phaseStyle } from './phase-style.js';
+import { everyPhaseHas } from './phases.js';
 import { SHAPE_STYLE } from './shapes.js';
 
 /**
@@ -89,6 +90,11 @@ function turnedSvg(scene, found, { s, picture, views, levels }) {
   const project = (x, y, z = 0) => camera.at(x, y, z, s);
   const { states, marks } = keyed(scene, shown, picture.shapes, false);
   const phased = scene.phased;
+  // Which lines are drawn is the drawing's own rule: a line that is left out does not fill its phase.
+  if (phased) {
+    const inDrawing = [...picture.out.join('').matchAll(/ data-phase="([^"]*)"/g)].flatMap((found) => found[1].split(' ').map(Number));
+    everyPhaseHas(phased.names, inDrawing);
+  }
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
     views.length && VIEW_STYLE, art && artStyle([...picture.out, ...views].join('') + keyArt(marks)), turnedStyle(),
     shaped && SHAPE_STYLE, phased && phaseStyle(phased.names.length)].filter(Boolean).join('\n');
