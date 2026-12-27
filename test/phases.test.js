@@ -1,11 +1,13 @@
 // Phases: the words of a scene that say in which step each thing is built.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
 import { loadScene } from '../src/load.js';
+import { phaseColourFaults } from '../src/phase-check.js';
 import { colourFaults, contrast, phaseColours } from '../src/phase-colours.js';
+import { labDistance } from '../src/phase-distance.js';
 import { renderScene } from '../src/scene.js';
 import { edit, gives, read, run, sampleDesign } from './support.js';
 
@@ -150,6 +152,24 @@ test('the colours are #rrggbb from the theme, and a number reads on its colour',
     assert.ok(contrast(scheme['--phase-later-ink'], scheme['--phase-later-front']) >= 4.5);
   }
   assert.match(colourFaults(theme.replaceAll('#0a7a3a', 'green'), 3)[0], /light: theme\.css writes --phase-2 as 'green'/);
+});
+
+test('check fails a phase colour that cannot be read or is taken, naming it and both numbers', () => {
+  assert.equal(labDistance([50, 2.6772, -79.7751], [50, 0, -82.7485]).toFixed(4), '2.0425', 'a published pair of CIEDE2000');
+  for (const count of [2, 3, 4, 5]) assert.deepEqual(phaseColourFaults('', count), [], `the defaults for ${count}`);
+  const both = (css) => phaseColourFaults(`:root{${css}}@media (prefers-color-scheme:dark){:root{${css}}}`, 3);
+  const says = (css, message) => assert.ok(both(css).some((fault) => message.test(fault)), `${css}: ${both(css).join('\n')}`);
+  says('--phase-2:#777777;--phase-2-ink:#888888', /light: --phase-2-ink on --phase-2 is 1\.\d to 1; a number needs 4\.5/);
+  says('--phase-2:#c25a00;--phase-2-ink:#ffffff', /light: --phase-2 is 0\.0 from --lit \(CIEDE2000\); it needs 10/);
+  says('--phase-1:#30237f;--phase-2:#342a80', /light: --phase-1 is \d\.\d L\* from --phase-2; neighbours need 8/);
+  says('--ink:#8a8a8a', /a name on the lit front of --phase-1 is \d\.\d to 1; it needs 4\.5/);
+});
+
+test('the check of a folder says it under contrast', () => {
+  const made = folder([]);
+  writeFileSync(join(made, 'theme.css'), ':root{--phase-2:#c25a00}@media (prefers-color-scheme:dark){:root{--phase-2:#c25a00}}');
+  run(['build', made]);
+  gives(run(['check', made]), 1, /contrast[\s\S]*--phase-2 is [\d.]+ from --lit/);
 });
 
 test('in the page a phase stop sets what stands how, and the key marks the phase', { skip: !findChrome() }, async () => {

@@ -1,0 +1,53 @@
+// What the colours of a design's phases must keep, in both schemes, as they are drawn.
+import { fillsOf } from './contrast.js';
+import { colourFaults, contrast, lab, phaseColours } from './phase-colours.js';
+import { de00 } from './phase-distance.js';
+
+const READ = 4.5; // of a number on its colour, and of a name on a face
+const GREY = 8; // in L*, between one phase and the next, so that they part on a grey print
+const APART = 10; // CIEDE2000, from the colours that already mean something on the page
+// As the page draws them where theme.css says nothing.
+const SIGNS = [['--lit', '#c25a00', '#ff9d3d'], ['--sme', '#a3336f', '#e57bb3'], ['--done', '#3a7d55', '#7cbf96']];
+const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const said = (value) => value.toFixed(1);
+
+function schemeFaults(colours, signs, count) {
+  const found = [];
+  for (let n = 1; n <= count; n += 1) {
+    const name = `--phase-${n}`;
+    const own = colours[name];
+    const number = contrast(colours[`${name}-ink`], own);
+    if (number < READ) {
+      found.push(`${name}-ink on ${name} is ${said(number)} to 1; a number needs ${READ} to 1: change one of the two`);
+    }
+    if (n < count) {
+      const next = `--phase-${n + 1}`;
+      const grey = Math.abs(lab(own)[0] - lab(colours[next])[0]);
+      if (grey < GREY) found.push(`${name} is ${said(grey)} L* from ${next}; neighbours need ${GREY}: make one lighter or darker`);
+    }
+    for (const [sign, value] of signs) {
+      const far = de00(own, value);
+      if (far < APART) found.push(`${name} is ${said(far)} from ${sign} (CIEDE2000); it needs ${APART}: choose another colour for ${name}`);
+    }
+    const read = contrast(colours['--ink'], colours[`${name}-front`]); // names stand on fronts
+    if (read < READ) found.push(`a name on the lit front of ${name} is ${said(read)} to 1; it needs ${READ} to 1: choose another ${name}`);
+  }
+  const later = contrast(colours['--phase-later-ink'], colours['--phase-later-front']);
+  if (later < READ) {
+    found.push(`a name on a part of a later phase is ${said(later)} to 1; it needs ${READ} to 1: set --ink further from --floor and --rest-front`);
+  }
+  return found;
+}
+
+/** What `check` fails of the colours of a design with `count` phases, under this theme. */
+export function phaseColourFaults(theme, count) {
+  const unmixable = colourFaults(theme, count);
+  if (unmixable.length) return unmixable;
+  const drawn = phaseColours(count, theme);
+  return ['light', 'dark'].flatMap((scheme, mode) => {
+    const fills = fillsOf(theme, mode);
+    const signs = SIGNS.map(([name, ...values]) => [name, HEX.test(fills[name] ?? '') ? fills[name] : values[mode]]);
+    return schemeFaults({ ...drawn[mode], '--ink': HEX.test(fills['--ink'] ?? '') ? fills['--ink'] : ['#23272b', '#e6e7e8'][mode] }, signs, count)
+      .map((fault) => `${scheme}: ${fault}`);
+  });
+}

@@ -17,7 +17,7 @@ import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
 import { frameOf, leftEmpty, phasedAt, viewed } from './sheet.js';
-import { colourFaults } from './phase-colours.js';
+import { phaseColourFaults } from './phase-check.js';
 import { patternFailures, strictly } from './strict.js';
 import { elements, parse } from './svg.js';
 import { renderText } from './text.js';
@@ -294,8 +294,8 @@ function checkAcronyms(context) {
 // name, what it needs, whether looking at nothing fails, the check
 /** Under the turning view, what a stop lights must stand out from what it does not. */
 function checkContrast({ design }) {
-  const unmixable = design.drawing.phases ? colourFaults(design.theme, design.drawing.phases) : [];
-  return result(2, 'colour schemes', [...contrastFaults(design.theme), ...unmixable], themeGaps(design.theme));
+  const phases = design.drawing.phases ? phaseColourFaults(design.theme, design.drawing.phases) : [];
+  return result(2, 'colour schemes', [...contrastFaults(design.theme), ...phases], themeGaps(design.theme));
 }
 
 const CHECKS = [
