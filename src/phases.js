@@ -45,6 +45,11 @@ function unphased({ parts, processes, flows, views }) {
   if (found.length) die(`${found[0]} has a 'phase' and the scene has no 'phases': add the list of phases, or take 'phase' out`);
 }
 
+/** What the design builds says when: only what already exists may go without a phase. */
+function built({ state }, where) {
+  if ((state ?? 'exists') !== 'exists') die(`${where} is not built and has no 'phase': give it the phase that first builds it`);
+}
+
 /**
  * The phases of a loaded scene, checked: {names, of, own, line}. `of` maps a part's or process's id to the phases
  * that build it, `line(from, to)` is the phase of a line between two ids, 0 where it is here already. Null without
@@ -64,9 +69,7 @@ export function loadPhases(scene) {
     if (part.phase !== undefined) {
       if (NONE_PLACES.includes(part.place)) die(`${where} has a 'phase' and the design does not build it: take 'phase' out`);
       of.set(part.id, listOf(part.phase, count, where));
-    } else if (['built', 'own'].includes(part.place) && (part.state ?? 'exists') !== 'exists') {
-      die(`${where} is not built and has no 'phase': give it the phase that first builds it`);
-    }
+    } else if (!NONE_PLACES.includes(part.place)) built(part, where);
   }
   const first = (id) => of.get(id)?.[0] ?? 0;
   for (const q of processes) {
@@ -74,6 +77,7 @@ export function loadPhases(scene) {
     else {
       const latest = Math.max(0, ...(q.uses ?? []).map(first));
       if (latest) of.set(q.id, [latest]);
+      else built(q, `process '${q.id}'`);
     }
   }
   const own = new Map();

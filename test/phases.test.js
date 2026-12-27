@@ -302,3 +302,12 @@ test('a --ground-drop that is not a share from 0 to 0.5 is said, with what to wr
   }
   for (const value of ['0', '.3', '15%']) assert.deepEqual(phaseColourFaults(`:root{--ground-drop:${value}}`, 2), [], value);
 });
+
+test('a process, base or person that is not built must say its phase too', () => {
+  faulted((s) => { s.parts.find((p) => p.place === 'base').state = 'not-started'; }, /is not built and has no 'phase'/);
+  faulted((s) => { s.parts.find((p) => p.place === 'front').state = 'in-progress'; }, /is not built and has no 'phase'/);
+  faulted((s) => {
+    s.processes[0].state = 'not-started';
+    s.processes[0].uses = ['worker'];
+  }, /process 'export' is not built and has no 'phase'/);
+});
