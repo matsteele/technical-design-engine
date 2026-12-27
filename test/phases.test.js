@@ -331,3 +331,10 @@ test('on a phone a tap or Enter on the key does not open the larger drawing, and
     await gives(page, `document.querySelector('#drawer').open`, true, 'the drawing still opens');
   });
 });
+
+test('a phase of nothing but a line that is not drawn is empty', () => {
+  faulted((s) => {
+    s.phases.push({ name: 'Third' });
+    s.flows.push({ from: 'export-job', to: 'worker', phase: 3 });
+  }, /phase 3, 'Third', has no part, process or line/);
+});

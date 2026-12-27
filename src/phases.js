@@ -97,7 +97,13 @@ export function loadPhases(scene) {
       if (item.phase <= first(view.of)) die(`'phase' on ${where} is not later than '${view.of}', which already gives it: leave it out`);
     }
   }
-  const used = new Set([...[...of.values()].flat(), ...own.values()]);
+  // Only what is drawn makes a phase: not a flow between a part and what it stands on, nor a person and a process.
+  const drawn = (key) => {
+    const [from, to] = key.split('>').map((id) => parts.find((p) => p.id === id));
+    if (from?.extends?.includes(to?.id) || to?.extends?.includes(from?.id)) return false;
+    return !(from?.place === 'front' && !to) && !(to?.place === 'front' && !from);
+  };
+  const used = new Set([...[...of.values()].flat(), ...[...own].filter(([key]) => drawn(key)).map(([, phase]) => phase)]);
   const empty = names.findIndex((name, i) => !used.has(i + 1));
   if (empty >= 0) die(`phase ${empty + 1}, '${names[empty]}', has no part, process or line: give it one, or take it out`);
   const line = (from, to) => Math.max(first(from), first(to), own.get(`${from}>${to}`) ?? 0);
