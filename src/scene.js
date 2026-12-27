@@ -4,6 +4,7 @@ import {
   BACK_DEEP, BACK_HIGH, BACK_LONG, END_GAP, floorCorners, floorJobs, floorPath, floorWords, layBackRow,
 } from './floor.js';
 import { SHAPE_HIGH, SHAPE_WIDE } from './shapes.js';
+import { TILE, courseHigh, tile } from './phase-art.js';
 import { f0, f1, fixed, sum } from './fmt.js';
 import {
   artStyle, K, M, PARALLEL, TURNED, nameHigh, drawMark, escape, frontFace, parallel, pointList, project, topFace,
@@ -77,6 +78,7 @@ export function joins(scene, flat) {
 function makeNode(context, item, minWidth, shape, y0, y1) {
   const lines = shape === 'proc' || shape === 'slab' ? [item.name] : wrap(item.name); // these two write it on one line
   const flat = context.flat;
+  const phases = context.turned ? context.scene.phased?.of.get(item.id) : undefined;
   const node = {
     id: item.id, name: item.name, lines, shape,
     place: item.place ?? 'process', state: item.state ?? 'exists', focus: item.id === context.scene.focus,
@@ -91,6 +93,10 @@ function makeNode(context, item, minWidth, shape, y0, y1) {
     x0: 0, x1: Math.max(minWidth, (context.turned && (SHAPE_WIDE[item.shape] ?? 96 + 22 * ((item.figures ?? 1) - 1))) || 0, Math.max(...lines.map((line) => width(line))) + 22),
     y0: flat ? 0 : y0, y1: flat ? 0 : y1,
   };
+  if (phases) {
+    Object.assign(node, { phases, course: courseHigh(phases, shape) });
+    if (shape === 'proc') node.x1 = Math.max(node.x1, width(item.name) + 22 + 2 * (TILE * phases.length + 10)); // the name stays clear of the tiles
+  }
   context.nodes.set(item.id, node);
   return node;
 }
@@ -143,8 +149,8 @@ function laySlabs(context, byPlace, row) {
   for (const s of [...slabs].sort((a, b) => (a.x0 - a.x1) - (b.x0 - b.x1))) {
     const levels = placed.filter((o) => s.x0 < o.x1 && o.x0 < s.x1).map((o) => o.level + 1);
     s.level = levels.length ? Math.max(...levels) : 0;
-    s.z0 = s.level * SLAB;
-    s.z1 = (s.level + 1) * SLAB;
+    s.z0 = Math.max(0, ...levels.length ? placed.filter((o) => s.x0 < o.x1 && o.x0 < s.x1).map((o) => o.z1) : []);
+    s.z1 = s.z0 + SLAB + (s.course ?? 0);
     s.under = [...placed];
     placed.push(s);
   }
@@ -159,7 +165,7 @@ function raiseRow(context, row, slabs) {
     const under = slabs.filter((s) => s.x0 <= middle && middle <= s.x1 && p.place === 'built').map((s) => s.z1);
     node.z0 = under.length ? Math.max(...under) : (p.place === 'own' && !flat ? 0 : SLAB);
     const tall = context.turned ? Math.max(node.focus ? 58 : 44, nameHigh(node.lines)) : (node.focus ? 64 : 44);
-    node.z1 = node.z0 + Math.max(tall, SHAPE_HIGH[node.form] ?? 0);
+    node.z1 = node.z0 + Math.max(tall, SHAPE_HIGH[node.form] ?? 0) + (node.course ?? 0);
   }
 }
 
@@ -276,7 +282,8 @@ function clearBaseNames(slabs, links, turned) {
 /** The tilted picture: plates over the row, people and outside systems on its floor. */
 function layStanding(context, byPlace, row, slabs, warnings) {
   const rowNodes = row.map((p) => context.nodes.get(p.id));
-  const high = rowNodes.length ? Math.max(...rowNodes.map((n) => n.z1)) : SLAB;
+  // The plates stand where they would without the courses.
+  const high = rowNodes.length ? Math.max(...rowNodes.map((n) => n.z1 - (n.course ?? 0))) : SLAB;
   const standing = [...context.nodes.values()];
   const right = standing.length ? Math.max(...standing.map((n) => n.x1)) : 0;
   const people = byPlace.front.map((p) => makeNode(context, p, 96, 'person', 0, 0));
@@ -644,6 +651,12 @@ const pathData = (path) => `M${path.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' 
 const asPipe = ({ path, heads, halves, outlines }) => pipe(path, { halves: halves ?? path.map(() => PIPE / 2), heads, outlines })
   + `<path class="flow" d="${pathData(path)}"/>`;
 
+/** The light under a line at its phase's stop: its pipe's outline once more, to be stroked wide. */
+const stripOf = (drawn) => {
+  const found = /<path class="(?:way|flow)" d="([^"]*)"/.exec(drawn);
+  return found ? `<path class="strip" d="${found[1]}"/>` : '';
+};
+
 export const wordSvg = ({ rect, text, at }, ends = '') => `<text class="small"${ends}${at ? ` data-at="${at}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" `
   + `y="${f1((rect[1] + rect[3]) / 2)}">${escape(text)}</text>`;
 
@@ -653,8 +666,10 @@ export const wordSvg = ({ rect, text, at }, ends = '') => `<text class="small"${
  */
 export function lineSvg(line, tube = false, kind = 'line') {
   const classes = tube && line.unbuilt ? `${kind} unbuilt` : kind;
-  return `<g class="${classes}" data-from="${escape(line.from)}" data-to="${escape([line.to].flat().join(' '))}">`
-    + `${tube ? asPipe(line) : headsAndPath(line)}${line.word ? wordSvg(line.word) : ''}</g>`;
+  const phase = line.phase ? ` data-phase="${line.phase}"` : '';
+  const drawn = tube ? asPipe(line) : headsAndPath(line);
+  return `<g class="${classes}" data-from="${escape(line.from)}" data-to="${escape([line.to].flat().join(' '))}"${phase}>`
+    + `${line.phase ? stripOf(drawn) : ''}${drawn}${line.word ? wordSvg(line.word) : ''}</g>`;
 }
 
 /** Small boxes along a slanted stretch, so that a routed word keeps off it. */
@@ -756,10 +771,11 @@ export function partGroup(node, drawn, look) {
   const main = look ? 'main' : 'focus'; // under the look the focus is a heavier line, not its own tone
   const classes = [node.shape, node.state, node.focus ? main : ''].filter(Boolean).join(' ');
   const storey = node.storey ? ` data-storey="${escape(node.storey)}"` : '';
+  const phase = node.phases ? ` data-phase="${node.phases.join(' ')}"` : '';
   const uses = node.level !== undefined && node.uses ? ` data-uses="${escape(node.uses.join(' '))}"` : '';
   const lifts = node.lift ? ` data-lift="${node.lift.up}" data-on="${escape(node.lift.on)}"` : '';
   return `<g id="part-${escape(node.id)}" class="${classes}" data-place="${node.place}"${uses}${lifts} `
-    + `data-state="${node.state}"${storey}${drawn.top ? ` data-top="${pointList(drawn.top)}"` : ''} data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
+    + `data-state="${node.state}"${storey}${phase}${drawn.top ? ` data-top="${pointList(drawn.top)}"` : ''} data-box="${f0(x0)} ${f0(y0)} ${f0(x1 - x0)} ${f0(y1 - y0)}">`
     + `<title>${escape(node.name)}</title>${drawn.svg}</g>`;
 }
 
@@ -944,6 +960,26 @@ function markKey(marks, from, top, { left, right }) {
   return { svg, end, low: y };
 }
 
+const CHIP = 18;
+
+/** The key's line of phases: a numbered tile and name for each, and what no number means. Returns {svg, end, low}. */
+function phaseKey(names, left, top, right) {
+  let [x, y, end] = [left, top, left];
+  const put = (long, make) => {
+    if (x > left && x + long > right) [x, y] = [left, y + KEY_ROW + 4];
+    const entry = make();
+    end = Math.max(end, x + long);
+    x += long + 22;
+    return entry;
+  };
+  const svg = names.map((name, i) => put(CHIP + 8 + width(name, 13, false), () => (
+    `<g class="key phase-key k${i + 1}" data-n="${i + 1}" role="img" aria-label="Phase ${i + 1}: ${escape(name)}">`
+    + `${tile(i + 1, [x + CHIP / 2, y], CHIP, 'chip-key')}<text class="band" x="${f0(x + CHIP + 8)}" y="${f0(y)}">${escape(name)}</text></g>`)));
+  const none = 'No number: here already.';
+  svg.push(put(width(none, 13, false), () => `<g class="key phase-none"><text class="band" x="${f0(x)}" y="${f0(y)}">${none}</text></g>`));
+  return { svg, end, low: y };
+}
+
 // What a part, an opened view and the turning view write for work in progress: a ring, made a half disc here.
 const STARTED = /<circle class="mark" (cx="([^"]+)" cy="([^"]+)" r="4\.5")\/>/g;
 const halfDisc = (cx, cy) => `<path class="half" d="M${cx},${f1(cy - 4.5)} a4.5,4.5 0 0 0 0,9 z" style="fill:var(--ink,#23272b);stroke:none"/>`;
@@ -968,7 +1004,7 @@ function stateKey(words, from, y) {
   return { svg, end: x - 16 };
 }
 
-export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look, placed: given }) {
+export function frame({ flat, step, shown, states, marks, shapes, every, below, out, style, composed, look, placed: given, phases }) {
   let [x0, y0, x1, y1] = bounds(every);
   let bands = [];
   if (flat && step !== 'boxes') { // the same places as labelled bands
@@ -985,7 +1021,12 @@ export function frame({ flat, step, shown, states, marks, shapes, every, below, 
     x1 = Math.max(x1, said.end, marks.length ? pictured.end : x0);
     y1 = pictured.low + 8;
   }
+  if (phases) {
+    const listed = phaseKey(phases, x0, y1 + 18, Math.max(x1, x0 + KEY_WIDE));
+    bands.push(...listed.svg);
+    [x1, y1] = [Math.max(x1, listed.end), listed.low + 10];
+  }
   const [x, y, w, h] = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look}` : ''}"${composed ? ' data-composition="lid"' : ''}${given ? ' data-placed=""' : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="drawing${look ? ` ${look}` : ''}"${composed ? ' data-composition="lid"' : ''}${given ? ' data-placed=""' : ''}${phases ? ` data-phases="${phases.length}"` : ''} viewBox="${f0(x)} ${f0(y)} ${f0(w)} ${f0(h)}" `
     + `width="${f0(w)}" height="${f0(h)}">\n<style>${style}</style>\n${signed([...below, ...bands, ...out].join('\n'))}\n</svg>\n`;
 }

@@ -1,6 +1,7 @@
 // Where a name is covered and nothing may be pushed, the name moves on its own face, then takes a smaller size.
 import { hull, meets, segments } from './lines.js';
 import { cloudFace, footOf } from './shapes.js';
+import { bodyOf } from './phase-art.js';
 import { paint } from './turned-paint.js';
 import { PITCH, nameCorners, nameOf, sizeOf } from './turned-world.js';
 
@@ -92,9 +93,10 @@ function score(found, keys, id) {
 
 /** The stretch of height a name may stand in: its own front, or the foot of a casing under its window. */
 function faceOf(node) {
-  if (node.form === 'casing') return [node.z0, node.z0 + 40];
-  if (node.form === 'cloud') return [node.z0, node.z0 + 0.85 * (node.z1 - node.z0)];
-  return [node.z0, node.z1];
+  const { z0, z1 } = bodyOf(node);
+  if (node.form === 'casing') return [z0, z0 + 40];
+  if (node.form === 'cloud') return [z0, z0 + 0.85 * (z1 - z0)];
+  return [z0, z1];
 }
 
 /** Places on the part's face, the usual size first and then smaller ones. */

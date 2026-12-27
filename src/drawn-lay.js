@@ -1,5 +1,6 @@
 // Steps laid on one lifted board: a small pile of sheets for each, left to right, an arrow from each to the next,
 // and a fork where a step stands `beside` the one before it. Shut, the board and the piles lie flat on the part.
+import { tile } from './phase-art.js';
 import { outline, overshoot } from './drawn-stack.js';
 import { f1 } from './fmt.js';
 import { drawMark, escape, pointList, topFace } from './kit.js';
@@ -90,7 +91,7 @@ function label(pile, height, shown, context, cls) {
   const classes = [anchor, cls].filter(Boolean).join(' ');
   return {
     svg: `<g class="label" opacity="${shown}"><line class="leader" x1="${f1(from[0])}" y1="${f1(from[1])}" x2="${f1(to[0])}" y2="${f1(to[1])}"/>`
-      + `<circle class="dot" cx="${f1(from[0])}" cy="${f1(from[1])}" r="1.5"/>`
+      + `${pile.item.phase ? tile(pile.item.phase, from) : `<circle class="dot" cx="${f1(from[0])}" cy="${f1(from[1])}" r="1.5"/>`}`
       + `<text${classes && ` class="${classes}"`} x="${f1(text[0])}" y="${f1(text[1])}">${escape(pile.item.name)}</text></g>`,
     text, anchor,
   };

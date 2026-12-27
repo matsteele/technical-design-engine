@@ -12,6 +12,7 @@ import { settle } from './turned-clear.js';
 import { placed } from './placed.js';
 import { paint } from './turned-paint.js';
 import { LOOK_STYLE, VIEW_STYLE } from './views.js';
+import { phaseStyle } from './phase-style.js';
 import { SHAPE_STYLE } from './shapes.js';
 
 /**
@@ -87,15 +88,16 @@ function turnedSvg(scene, found, { s, picture, views, levels }) {
   const lid = shown.some((node) => node.place === 'process');
   const project = (x, y, z = 0) => camera.at(x, y, z, s);
   const { states, marks } = keyed(scene, shown, picture.shapes, false);
+  const phased = scene.phased;
   const style = [STYLE, floor && FLOOR_STYLE, lid && PLATE_STYLE, shown.some((node) => node.view) && LOOK_STYLE,
     views.length && VIEW_STYLE, art && artStyle([...picture.out, ...views].join('') + keyArt(marks)), turnedStyle(),
-    shaped && SHAPE_STYLE].filter(Boolean).join('\n');
+    shaped && SHAPE_STYLE, phased && phaseStyle(phased.names.length)].filter(Boolean).join('\n');
   // The names of the levels only where the design asks for them.
   const named = levels ? levelNames(shown, picture.every, { project }) : [];
   const composed = shown.some((node) => ['process', 'front'].includes(node.place));
   return frame({
     flat: false, step: 'processes', shown, states, marks, shapes: picture.shapes, every: picture.every, below: [],
     out: [...named, ...picture.out, ...views], style, composed: composed && !placed(scene), look: 'perspective',
-    placed: placed(scene),
+    placed: placed(scene), phases: phased?.names,
   });
 }

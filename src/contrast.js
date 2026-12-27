@@ -26,7 +26,7 @@ function themeOf(theme, mode) {
 const PAGE_FILLS = { '--paper': ['#fff', '#17191c'], '--ink': ['#23272b', '#e6e7e8'] };
 
 /** The fills of one colour scheme: the look's, and over them what theme.css sets for it. */
-function fillsOf(theme, mode) {
+export function fillsOf(theme, mode) {
   const look = Object.entries({ ...TURNED_FILLS, ...PAGE_FILLS }).map(([name, values]) => [name, values[mode]]);
   return { ...Object.fromEntries(look), ...themeOf(theme, mode) };
 }

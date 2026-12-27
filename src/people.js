@@ -180,8 +180,8 @@ export function layPeople(context, people, rowNodes) {
   ends(people, links, shift);
   const count = lanes(links, context.push?.reach);
   const far = NEAR - WORD - LANE * count - LEAD - high / M - (context.push?.front ?? 0);
-  for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, Math.max(high, SHAPE_HIGH[node.form] ?? 0)];
-  for (const link of links) link.path = pathOf(link, far, M, high);
+  for (const node of people) [node.y0, node.y1, node.z0, node.z1] = [far - DEEP, far, 0, Math.max(high, SHAPE_HIGH[node.form] ?? 0) + (node.course ?? 0)];
+  for (const link of links) link.path = pathOf(link, far, M, high + (link.person.course ?? 0));
   return links;
 }
 

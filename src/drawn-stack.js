@@ -1,5 +1,6 @@
 // A stack of the turning view as SVG, shut and open. Both pictures hold the same elements in the same order, each
 // group with its `data-key`, so that a move from one to the other changes numbers only.
+import { tile } from './phase-art.js';
 import { f1 } from './fmt.js';
 import { drawMark, escape, pointList, topFace } from './kit.js';
 import { linksSvg } from './links.js';
@@ -83,7 +84,8 @@ function label(slab, state, { project, columns, any, signs }) {
   const classes = [left ? 'left' : '', cls].filter(Boolean).join(' ');
   const to = left ? x + LEAD_SHORT : x - LEAD_SHORT;
   const svg = `<g class="label" opacity="${shown(state)}"><line class="leader" x1="${f1(ax)}" y1="${f1(ay)}" `
-    + `x2="${f1(to)}" y2="${f1(ay)}"/><circle class="dot" cx="${f1(ax)}" cy="${f1(ay)}" r="1.5"/>${circle}`
+    + `x2="${f1(to)}" y2="${f1(ay)}"/>${slab.item.phase ? tile(slab.item.phase, [ax, ay])
+      : `<circle class="dot" cx="${f1(ax)}" cy="${f1(ay)}" r="1.5"/>`}${circle}`
     + `<text${classes && ` class="${classes}"`} x="${f1(textX)}" y="${f1(ay)}">${escape(slab.item.name)}</text></g>`;
   return { svg, rect: [from, ay - size * 0.6, from + wide, ay + size * 0.6] };
 }

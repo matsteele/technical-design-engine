@@ -147,7 +147,7 @@ export function layBackRow(back, jobs, rowNodes, places, arrivals = []) {
   const front = Math.round(Math.max(hidden + SEEN, places.over ?? 0) + LANE * lanes + LEAD + (places.push ?? 0));
   for (const node of back) {
     [node.y0, node.y1] = [front, front + node.y1 - node.y0];
-    [node.z0, node.z1] = [0, places.high?.(node) ?? BACK_HIGH];
+    [node.z0, node.z1] = [0, (places.high?.(node) ?? BACK_HIGH) + (node.course ?? 0)];
   }
   const above = arrivals.filter((a) => a.at);
   const high = Math.max(...back.map((node) => node.z1));

@@ -79,3 +79,46 @@ test('a phase stop lights nothing else, and stays inside the phases', () => {
   edit(none, 'text.json', (text) => { text.sections[0].picture = { phase: 1 }; });
   assert.match(run(['build', none]).stderr, /section 'overview'.*no phases/);
 });
+
+test('two stops of different phases are two pictures, and neither is empty', () => {
+  const made = folder([{ phase: 1, keep: [] }, { phase: 2, keep: [] }]);
+  assert.equal(run(['build', made]).status, 0);
+  const result = run(['check', made]);
+  assert.doesNotMatch(result.stdout, /same picture|is empty/);
+});
+
+
+const drawn = (change, strength = 1) => renderScene(loadScene(phased(change)), { look: 'perspective', strength }, []);
+const group = (svg, id) => new RegExp(`<g id="part-${id}"[^>]*>`).exec(svg)[0];
+const box = (svg, id) => /data-box="([^"]*)"/.exec(group(svg, id))[1].split(' ').map(Number);
+
+test('a part with a phase stands on a numbered course for each, and is taller by them', () => {
+  const svg = drawn();
+  assert.match(svg, /<svg[^>]* data-phases="2"/);
+  assert.match(group(svg, 'export-job'), /data-phase="1 2"/);
+  assert.match(group(svg, 'analyst'), /data-phase="2"/);
+  assert.doesNotMatch(group(svg, 'files'), /data-phase/);
+  const part = svg.slice(svg.indexOf('<g id="part-export-job"'), svg.indexOf('<g id="part-analyst"'));
+  for (const n of [1, 2]) assert.match(part, new RegExp(`<g class="course p${n}" data-phase="${n}">(<polygon[^>]*/>)+<path class="digit"`));
+  const bare = renderScene(loadScene(structuredClone(sample)), { look: 'perspective', strength: 1 }, []);
+  assert.ok(box(svg, 'export-job')[3] > box(bare, 'export-job')[3] + 15, 'two courses of 12');
+});
+
+test('a process has a tile, a later line a bead, a later item of a view a tile for its dot', () => {
+  const svg = drawn((s) => { s.flows[0].phase = 2; s.views[0].items[0].phase = 2; });
+  assert.match(svg, /<g id="part-export"[^>]*data-phase="1"/);
+  assert.match(svg, /<g class="chip bead p2" data-phase="2"><circle/);
+  assert.match(svg, /<g class="chip tile p2" data-phase="2">/);
+  assert.match(svg, /<g class="line[^"]*" data-from="export-job" data-to="files" data-phase="2">/);
+});
+
+test('both drawings hold the same elements, so that one can move to the other', () => {
+  const shape = (svg) => svg.match(/<[a-z]+/g).join('');
+  assert.equal(shape(drawn(undefined, 0)), shape(drawn(undefined, 1)));
+});
+
+test('the key names each phase, and what no number means', () => {
+  const svg = drawn();
+  assert.match(svg, /class="key phase-key k1" data-n="1" role="img" aria-label="Phase 1: Export to a file"/);
+  assert.match(svg, /No number: here already\./);
+});

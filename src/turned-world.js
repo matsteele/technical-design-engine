@@ -4,6 +4,7 @@ import { NEAR } from './people.js';
 import { placed } from './placed.js';
 import { TURNED, camera } from './kit.js';
 import { width } from './lines.js';
+import { bodyOf } from './phase-art.js';
 
 export const PITCH = 19; // between two lines of a name
 const EDGE = 24; // the floor ends this far past what stands on it, on every side
@@ -17,7 +18,8 @@ const startedRoom = (node) => (node.state === 'in-progress' ? 14 : 0);
  * A part's name on its front: {x, y, z} is where it is anchored, `align` how, and `from`, `to`, `low`, `high` the
  * stretch of the front it covers, the open circle of a part in progress included.
  */
-export function nameOf(node) {
+export function nameOf(part) {
+  const node = bodyOf(part);
   const fit = node.fit ?? {}; // where a covered name was moved to on its own face: see fitNames
   const size = fit.size ?? sizeOf(node);
   const wide = Math.max(...node.lines.map((line) => width(line, size)));

@@ -144,12 +144,12 @@ export function layPlaced(context, make, tall) {
   for (const b of ground) {
     const node = nodes.get(b.id);
     [node.y0, node.y1] = DEEP.base.map((v) => v + (given(b)?.[1] ?? 0));
-    [node.z0, node.z1] = [0, SLAB];
+    [node.z0, node.z1] = [0, SLAB + (node.course ?? 0)];
   }
   for (const b of bases.filter(under)) { // a storey, set in a little from the base it stands on
     const [node, below] = [nodes.get(b.id), nodes.get(under(b).id)];
     [node.x0, node.x1, node.y0, node.y1] = [below.x0, below.x1, below.y0 + 12, below.y1 - 12];
-    [node.z0, node.z1] = [below.z1, below.z1 + SLAB];
+    [node.z0, node.z1] = [below.z1, below.z1 + SLAB + (node.course ?? 0)];
     node.storey = under(b).id; // a line to the base it stands on ends against it
   }
   for (const p of of('row')) {
@@ -157,7 +157,7 @@ export function layPlaced(context, make, tall) {
     const beneath = bases.map((b) => nodes.get(b.id))
       .filter((b) => (p.extends ?? []).includes(b.id) || (users(b).some((u) => u.id === p.id)));
     node.z0 = p.place === 'built' && beneath.length ? Math.max(...beneath.map((b) => b.z1)) : 0;
-    node.z1 = node.z0 + tall(node);
+    node.z1 = node.z0 + tall(node) + (node.course ?? 0);
   }
 
   const near = (p, ids) => {
@@ -172,7 +172,7 @@ export function layPlaced(context, make, tall) {
     // A plinth holds its name, or the name spills over what stands on it.
     const under = level === 'behind' ? 0 : 15;
     const high = Math.max(HIGH[level], ...items.map((p) => (context.turned ? nameHigh(nodes.get(p.id).lines) - under : 0)));
-    for (const p of items) [nodes.get(p.id).z0, nodes.get(p.id).z1] = [0, high];
+    for (const p of items) [nodes.get(p.id).z0, nodes.get(p.id).z1] = [0, high + (nodes.get(p.id).course ?? 0)];
   }
 
   // A name no place on its front clears: the first base, with nothing on its left, reaches further that way.
@@ -194,11 +194,12 @@ export function layPlaced(context, make, tall) {
     along += node.x1 - node.x0 + 90;
     return x;
   });
-  const high = Math.max(SLAB, ...row.map((n) => n.z1)) + DECK_UP;
+  // The floor of the processes stands where it would without the courses.
+  const high = Math.max(SLAB, ...row.map((n) => n.z1 - (n.course ?? 0))) + DECK_UP;
   const stood = deck.map((p) => nodes.get(p.id));
   for (const node of stood) {
     const benched = bench.some((p) => p.id === node.id);
-    [node.z0, node.z1] = [high, high + (benched ? tall(node) : HIGH.deck)];
+    [node.z0, node.z1] = [high, high + (benched ? tall(node) + (node.course ?? 0) : HIGH.deck)];
     if (!benched) {
       node.nameX = middle(node);
       const item = scene.processes.find((q) => q.id === node.id);
@@ -281,7 +282,8 @@ function stepped({ near, far, nearX, farX }, boxes, bases) {
 function across(a, b) {
   const [left, right] = middle(a) < middle(b) ? [a, b] : [b, a];
   const y = Math.max(left.y0, right.y0) + Math.min(left.y1 - left.y0, right.y1 - right.y0) / 2;
-  const z = Math.max(left.z0, right.z0) + (left.z0 === 0 ? 0 : left.lift || right.lift ? 6 : 14);
+  const z = Math.max(left.z0 + (left.course ?? 0), right.z0 + (right.course ?? 0))
+    + (left.z0 === 0 ? 0 : left.lift || right.lift ? 6 : 14);
   const points = [[left.x1, y, z], [right.x0, y, z]];
   return left === a ? points : points.reverse();
 }

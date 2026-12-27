@@ -1,5 +1,5 @@
 // One view of the turning view: the layout through the camera at one strength, as SVG and as what lies over what.
-import { f1, fixed } from './fmt.js';
+import { f1, fixed, sum } from './fmt.js';
 import { drawMark, escape, frontFace, pointList, topFace } from './kit.js';
 import { bounds, corners, hull, segments } from './lines.js';
 import { PIPE } from './pipe.js';
@@ -9,6 +9,7 @@ import { ORDER, SHOWN, lineSvg, partGroup, wordSvg } from './scene.js';
 import { figureOf, legsIn } from './turned-routes.js';
 import { PITCH, boxesOf, floorOutline, nameCorners, nameOf, sizesOf } from './turned-world.js';
 import { drawShape, drawVersions, footOf, topOf } from './shapes.js';
+import { BEAD, bead, bodyOf, discOver, drawCourses, pool } from './phase-art.js';
 import { shutGates } from './gates.js';
 
 const LOOK_WIDE = 100; // the window of a closed look on a slab or a plate
@@ -120,6 +121,7 @@ function penOf(node, sheet, out, points) {
     poly,
     open: (name, more = '') => out.push(`<g class="${name}"${more}>`),
     close: () => out.push('</g>'),
+    raw: (svg) => out.push(svg),
     box(box) {
       const faces = facesOf(box, at);
       for (const [name, corner] of faces) out.push(polygon(name, corner));
@@ -163,16 +165,23 @@ function drawPart(node, whole) {
   const out = [];
   const points = [];
   const pen = penOf(node, sheet, out, points);
+  // The body stands on the part's courses; legs stop at the foot of the lowest.
+  const body3 = bodyOf(node);
   const boxes = boxesOf(node);
-  // A shape draws its own box; the legs of a raised one are drawn as ever.
-  for (const box of node.form ? boxes.slice(0, -1) : boxes) pen.box(box);
-  if (node.form) drawShape(pen, node, sheet.marks);
-  else if (node.shape === 'person') pen.figure((node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1);
+  for (const box of boxes.slice(0, -1)) pen.box(box);
+  if (node.shape !== 'proc') drawCourses(node, pen, sheet);
+  // A shape draws its own box.
+  if (node.form) drawShape(pen, body3, sheet.marks);
+  else {
+    pen.box({ ...boxes.at(-1), z0: body3.z0 });
+    if (node.shape === 'person') pen.figure((node.x0 + node.x1) / 2, (node.y0 + node.y1) / 2, node.z1);
+  }
   // Hidden until a stop asks, so it covers nothing; the frame still has room for it.
   if (node.file) drawVersions(penOf({ ...node, turn: undefined }, { ...sheet, model: { ...model, solids: [] } }, out, points), node);
   const spec = nameOf(node);
-  out.push(lookOf(node, spec, sheet));
-  if (node.mark && !node.form) pen.mark(markOf(node, sheet), node.mark);
+  out.push(lookOf(body3, spec, sheet));
+  if (node.mark && !node.form) pen.mark(markOf(body3, sheet), node.mark);
+  if (node.shape === 'proc') drawCourses(node, pen, sheet);
   out.push(painted(node, spec, sheet));
   const quad = nameCorners(spec).map((p) => at(...p));
   model.names.push({ id: node.id, place: node.place, order: model.order, points: quad });
@@ -248,11 +257,34 @@ function lineGroup(route, sheet, kind) {
     sheet.model.shut.push({ flow: route, outline: hull(drawn.points) }); // no word may lie on them
     return drawn.svg;
   }).join('');
-  const group = bareLine(route, sheet, kind);
+  const phased = sheet.phased;
+  const phase = phased?.line(route.from, route.to);
+  let group = bareLine(route, sheet, kind);
+  if (phase && phased.own.get(name)) group = group.replace(/<\/g>$/, `${beadOn(route, sheet, phased.own.get(name))}</g>`);
   if (!gates) return group;
   const word = group.indexOf('<text');
   const at = word < 0 ? group.lastIndexOf('</g>') : word;
-  return group.slice(0, at) + gates + group.slice(at);
+  const shut = phase ? gates.replace('<g class="gates"', `<g class="gates" data-phase="${phase}"`) : gates;
+  return group.slice(0, at) + shut + group.slice(at);
+}
+
+const BEAD_AT = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
+
+/** A line's bead, at the middle of its path where that is clear of words, names, parts, gates and tablets. */
+function beadOn(route, sheet, n) {
+  const path = sheet.model.hosts.get(route).path;
+  const long = segments(path).map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const at = (share) => {
+    let left = share * sum(long);
+    const i = long.findIndex((length) => (left -= length) <= 0);
+    const k = i < 0 ? long.length - 1 : i;
+    const t = long[k] ? (long[k] + Math.min(0, left)) / long[k] : 0;
+    return path[k].map((value, j) => value + t * (path[k + 1][j] - value));
+  };
+  const word = [...sheet.words?.values() ?? []].map(({ rect }) => corners(rect));
+  const taken = [...word, ...sheet.taken, ...sheet.model.shut.map((shut) => shut.outline)];
+  const clear = BEAD_AT.map(at).find((point) => taken.every((outline) => !discOver(point, BEAD + 1, outline)));
+  return bead(n, clear ?? at(0.5));
 }
 
 function bareLine(route, sheet, kind) {
@@ -263,17 +295,18 @@ function bareLine(route, sheet, kind) {
   const word = sheet.words?.get(route);
   sheet.every.push(...path);
   if (word) sheet.every.push(...corners(word.rect));
+  const phase = sheet.phased?.line(route.from, route.to);
   const halves = route.way(sheet.s).map(([x, y]) => (PIPE / 2) * sheet.camera.scale(x, y, sheet.s));
   const ends = [route.from, route.to].map((id) => sheet.nodes.get(id));
   const unbuilt = ends.some((node) => node.state === 'not-started');
   if (route.tie || route.quiet) {
-    const group = lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word },
+    const group = lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word, phase },
       !route.tie, route.quiet ? `${kind} quiet` : `${kind} tied`);
     return route.tie ? group.replace(/<polygon class="head"[^>]*>/g, '') : group;
   }
   // A store's drawer that reaches the next part stands for the line to it, where the line has no word.
   const docked = [[route.from, route.to], [route.to, route.from]].some(([a, b]) => sheet.nodes.get(a)?.docks === b);
-  return lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word }, true,
+  return lineSvg({ path, halves, outlines, unbuilt, heads: route.heads, from: route.from, to: [route.to], word, phase }, true,
     docked && !word ? `${kind} docked` : kind);
 }
 
@@ -298,7 +331,9 @@ function tokenSvg({ from, to, id, mark, at: [x, y, z] }, sheet) {
   const art = mark && sheet.marks[mark]
     ? drawMark(topFace({ x0: box.x0 + 4, x1: box.x1 - 4, y0: box.y0 + 3, y1: box.y1 - 3, z: box.z1 }, sheet.at), sheet.marks[mark]) : '';
   const own = id ? ` data-token="${escape(id)}"` : '';
-  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}"${own}>${faces}${art}</g>`;
+  const phase = sheet.phased?.line(from, to);
+  const when = phase ? ` data-phase="${phase}"` : '';
+  return `<g class="token" data-item="${escape(from)}&gt;${escape(to)}"${own}${when}>${faces}${art}</g>`;
 }
 
 function floorSvg(floor, sheet) {
@@ -376,9 +411,20 @@ export function paint(scene, s, words = null) {
     s, camera, words, ground, every: [], at: (x, y, z = 0) => camera.at(x, y, z, s),
     model: { order: 0, solids: [], shut: [], names: [], strokes: [], hosts: new Map() },
     flows: new Map(), views: context.scene.views.filter((view) => view.form === 'gates'),
+    phased: context.scene.phased,
   };
+  // What a bead keeps off, besides words: every part's outline and name, and the tablets.
+  if (sheet.phased?.own.size) {
+    const boxed = (node) => hull(boxesOf(node).flatMap((box) => facesOf(box, sheet.at).flatMap(([, corner]) => corner)));
+    sheet.taken = [
+      ...shown.map(boxed),
+      ...(context.tokens ?? []).map(({ at: [x, y, z] }) => boxed({ x0: x - 17, x1: x + 17, y0: y - 12, y1: y + 12, z0: z, z1: z + 6 })),
+    ];
+  }
   const drawing = { shapes: new Map(), labels: new Map() };
   const parts = { behind: [], bases: [], row: [], entry: [], plates: [], people: [] };
+  // Pools lie under the parts and the lines at their height: on the floor, on the bases, on the floor of processes.
+  const pools = { floor: [], raised: [], deck: [] };
   const layer = {
     behind: 'behind', base: 'bases', built: 'row', own: 'row', entry: 'entry', bench: 'plates', process: 'plates', front: 'people',
   };
@@ -391,6 +437,8 @@ export function paint(scene, s, words = null) {
     const list = parts[layer[node.place]];
     const raised = node.lift ? { ...node, lift: { ...node.lift, up: drawn.rise } } : node;
     list.push(partGroup(raised, drawn, true));
+    const height = (layer[node.place] === 'plates' && 'deck') || (node.z0 > 0 ? 'raised' : 'floor');
+    pools[height].push(pool(node, sizedSheet(node, sheet)));
     if (opens.has(node.id)) list.push(`<g id="open-${escape(node.id)}" style="display:none"></g>`);
   };
   const on = (places) => shown.filter((node) => places.includes(node.place));
@@ -420,7 +468,8 @@ export function paint(scene, s, words = null) {
     const [a, b] = [0, 1].map((x) => sheet.at(leg.part.x0 + x, leg.part.y0, leg.part.z1));
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; // a face's edge along the row, as drawn here
-    return legSvg({ ...leg, foot, head, far, half, along, rect: word?.rect, at: word?.at }, true);
+    const phase = sheet.phased?.line(leg.plate.id, leg.part.id);
+    return legSvg({ ...leg, foot, head, far, half, along, rect: word?.rect, at: word?.at, phase }, true);
   });
   on(['entry']).forEach(group);
   on(['front']).forEach(group);
@@ -435,12 +484,14 @@ export function paint(scene, s, words = null) {
     const word = sheet.words?.get(plate);
     if (!word) return [];
     sheet.every.push(...corners(word.rect));
-    return [wordSvg(word, ` data-from="${escape(plate.id)}"`)];
+    const phase = sheet.phased?.line(plate.id, plate.id);
+    return [wordSvg(word, ` data-from="${escape(plate.id)}"${phase ? ` data-phase="${phase}"` : ''}`)];
   });
   const out = [
-    ...under, ...open, ...parts.behind, ...lying, ...parts.bases, ...climbing, ...parts.row, ...legs,
-    ...parts.entry, ...parts.people, ...deck, ...carried, ...tokens, ...parts.plates, ...over, ...notes,
-  ];
+    ...under, ...open, ...pools.floor, ...parts.behind, ...lying, ...parts.bases, ...pools.raised, ...climbing,
+    ...parts.row, ...legs, ...parts.entry, ...parts.people, ...deck, ...pools.deck, ...carried, ...tokens,
+    ...parts.plates, ...over, ...notes,
+  ].filter(Boolean);
   return { out, every: sheet.every, model: sheet.model, flows: sheet.flows, ...drawing };
 }
 

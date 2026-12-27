@@ -101,7 +101,7 @@ function betweenRoutes(context, shown, camera) {
     const pair = Math.min(a, b);
     if (a < 0 || b < 0 || Math.abs(a - b) !== 1 || taken.has(pair)) return [];
     const [left, right] = [row[pair], row[pair + 1]];
-    const low = Math.max(left.z0, right.z0);
+    const low = Math.max(left.z0 + (left.course ?? 0), right.z0 + (right.course ?? 0));
     const high = Math.min(left.z1, right.z1);
     if (high - low < OVERLAP) return [];
     taken.add(pair);
