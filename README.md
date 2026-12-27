@@ -19,7 +19,7 @@ Only `design.json`, the text and the drawing are needed. Any unknown key is an e
 
 **`design.json`**: what to read.
 
-    {"engine": "0.6.0", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
+    {"engine": "0.6.1", "format": 1, "title": "Report export", "lede": "A report arrives as a file.",
      "text": ["text.json"], "drawing": "scene.json", "opens": "scroll"}
 
 `opens` is `"scan"` (the default) or `"scroll"`: the reading the page first loads in, on a narrow window too, and at the

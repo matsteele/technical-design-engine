@@ -115,7 +115,7 @@ or copies of this skill or of a register.
 
 ## The engine
 
-The technical design engine (version 0.6.0, Node 22, nothing to install) builds the page:
+The technical design engine (version 0.6.1, Node 22, nothing to install) builds the page:
 
     node "${CLAUDE_PLUGIN_ROOT}/technical-design-engine.js" <command> <design folder>
 
