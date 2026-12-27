@@ -30,7 +30,9 @@ function housesOf(folder) {
   return [...new Set(searched)].map((at) => join(at, 'house.md')).filter((file) => existsSync(file)).map((file) => {
     const designs = upward(dirname(file)).find((at) => basename(at) === '.designs');
     const root = designs ? dirname(designs) : repository ?? folder;
-    return { file, root, name: relative(top, file), source: readFileSync(file, 'utf8').replaceAll('\r\n', '\n') };
+    // A design that is a repository of its own was brought here whole: what is in it brings no commands.
+    const brought = repository === folder && !relative(folder, file).startsWith('..');
+    return { file, root, brought, name: relative(top ?? folder, file), source: readFileSync(file, 'utf8').replaceAll('\r\n', '\n') };
   });
 }
 
@@ -78,13 +80,16 @@ function guardsOf(house) {
 /**
  * {guards, house}: the guards of every house.md that serves the design, the farthest file's first, so that a nearer
  * file adds and takes none away. `house` names the files that gave one, else the nearest read; both are null where
- * there is none.
+ * there is none. `passed` is the line that says which files are not read for guards, else null.
  */
 export function houseGuards(folder) {
-  const houses = housesOf(folder);
+  const all = housesOf(folder);
+  const houses = all.filter((house) => !house.brought);
+  const own = all.filter((house) => house.brought).map((house) => relative(folder, house.file)).join(', ');
+  const passed = own ? `not read for guards: the design's own ${own}, as its folder is a repository of its own` : null;
   const guards = houses.toReversed().flatMap(guardsOf);
   const house = [...new Set(guards.map((guard) => guard.house))].join(', ') || (houses[0]?.name ?? null);
-  return { guards: guards.length ? guards : null, house };
+  return { guards: guards.length ? guards : null, house, ...(passed && { passed }) };
 }
 
 /** The places coordinates are printed with, from the nearest house.md that says, or undefined: as drawn. */

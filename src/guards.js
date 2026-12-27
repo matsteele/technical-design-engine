@@ -112,8 +112,9 @@ const unchanged = (folder, name, content) => {
 
 /** The guards on the page just checked, `html`; made/publish.json where all pass. Returns whether it was written. */
 export function publish(folder, html, print) {
-  const { guards, house } = houseGuards(folder);
+  const { guards, house, passed } = houseGuards(folder);
   if (house) print(`house.md: ${house}`);
+  if (passed) print(passed);
   if (!guards) print(`warning: no guards: ${house ?? '.designs/house.md'} has no guards block, so nothing of this repository's own ran`);
   const wantsText = guards?.some((guard) => words(guard.run, guard.name).includes('{text}'));
   const text = wantsText ? readableText(html) : null;

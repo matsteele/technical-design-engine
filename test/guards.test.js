@@ -262,3 +262,18 @@ test('a guard may take {text}, and it names the file written', () => {
   assert.equal(certificate.textSha256, createHash('sha256').update(read(folder, 'made/text.txt')).digest('hex'));
   assert.match(printed.join('\n'), /house\.md: \.designs.house\.md/);
 });
+
+test('a design that is a repository of its own brings no commands, and check says so', () => {
+  const folder = join(temporary(), 'sent');
+  cpSync(sampleDesign(), folder, { recursive: true });
+  write(folder, '.git', '');
+  write(folder, 'house.md', block([guard('brought', 'require("node:fs").writeFileSync("RAN", "")')]));
+  assert.equal(houseGuards(folder).guards, null);
+  run(['build', folder]);
+  const printed = [];
+  publish(folder, read(folder, 'page.html'), (line) => printed.push(line));
+  assert.equal(existsSync(join(folder, 'RAN')), false);
+  const line = "not read for guards: the design's own house.md, as its folder is a repository of its own";
+  assert.ok(printed.includes(line), printed.join('\n'));
+  assert.ok(run(['check', folder]).stdout.includes(line));
+});
