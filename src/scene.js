@@ -832,7 +832,7 @@ function refuseUndrawn(scene, turned) {
 }
 
 /** The words a scene uses that only the perspective draws. */
-function unseenWords({ parts, views, layout = {} }) {
+function unseenWords({ parts, views, layout = {}, phased }) {
   const items = views.flatMap((view) => view.items);
   return [
     ...['shape', 'figures', 'file'].filter((key) => parts.some((p) => p[key])).map((key) => `'${key}' on a part`),
@@ -844,6 +844,7 @@ function unseenWords({ parts, views, layout = {} }) {
       ["'lit_mark' on an item", items.some((item) => item.lit_mark !== undefined)],
       ["'gap' in layout", Object.values(layout).some((entry) => entry.gap !== undefined)],
       ["'layout.level'", layout.level],
+      ["'phases'", phased],
     ].filter(([, used]) => used).map(([word]) => word),
   ];
 }

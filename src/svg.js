@@ -164,7 +164,7 @@ export function readDrawing(source) {
   }
   if (!parts.size) fail('it has no part- group');
   const turned = classes.includes(TURNING);
-  return { svg: serialize(completeViews(root, parts, views)), look: turned, turned, levels, parts, ends, files, flows, places, facts, views: viewFacts(views), texts, count };
+  return { phases: Number(root.attrs.get('data-phases') ?? 0), svg: serialize(completeViews(root, parts, views)), look: turned, turned, levels, parts, ends, files, flows, places, facts, views: viewFacts(views), texts, count };
 }
 
 /** A part's state; a plate's legs; a liftable part's rise and base. */
@@ -174,6 +174,7 @@ const partFacts = ({ attrs }) => ({
   up: Number(attrs.get('data-lift') ?? 0),
   on: attrs.get('data-on'),
   slab: (attrs.get('class') ?? '').split(' ').includes('slab'),
+  ...(attrs.has('data-phase') && { phases: attrs.get('data-phase').split(' ').map(Number) }),
 });
 
 /** A view without data-part or data-box takes them from its own name. */

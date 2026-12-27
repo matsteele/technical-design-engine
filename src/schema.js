@@ -12,7 +12,7 @@ export const SHAPES = {
   section: {
     id: 'id!', title: 'string!', at: 'plain', eyebrow: 'string', opener: 'string', picture: 'picture', body: 'body!', x: 'object',
   },
-  picture: { view: 'view', lit: 'names', open: 'names', lift: 'names', keep: 'names', narrow: 'names', box: 'box' },
+  picture: { view: 'view', lit: 'names', open: 'names', lift: 'names', keep: 'names', narrow: 'names', box: 'box', phase: 'number' },
   text: {
     text: 'string!', id: 'id', lead: 'string', about: 'names', mark: 'mark', source: 'plain', sub: 'subs',
     detail: 'blocks', more: 'more', x: 'object',
@@ -139,7 +139,11 @@ const CHECKS = {
   number: must((v) => Number.isInteger(v) && v > 0, 'a whole number from 1'),
   steps: list((step, at, noun) => (isString(step) ? inline(step, at) : object(step, 'stepPoint', `a point in ${noun}`, at))),
   subs: list((sub, at, noun) => (isString(sub) ? inline(sub, at) : object(sub, 'subPoint', `a sub-point in ${noun}`, at))),
-  picture: (value, at) => object(value, 'picture', 'a picture', at),
+  picture: (value, at) => {
+    object(value, 'picture', 'a picture', at);
+    const beside = isObject(value) && value.phase !== undefined && ['lit', 'open', 'lift'].filter((key) => value[key] !== undefined);
+    if (beside?.length) at.errors.push(`${at.where}: a picture with 'phase' lights the parts of its phase: take '${beside[0]}' out`);
+  },
   tableBody: (value, at) => object(value, 'tableBody', 'a table', at),
   more: list((entry, at) => object(entry, 'more', 'a more entry', at)),
   options: list((entry, at) => object(entry, 'option', 'an option', at)),

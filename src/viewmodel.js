@@ -14,7 +14,7 @@ const LINK_KINDS = {
   line: ['from', 'to', 'at', 'fan', 'gather', 'tie', 'head', 'name'],
 };
 const SHEET_KEYS = ['id', 'name', 'state', 'mark'];
-const ITEM_KEYS = [...SHEET_KEYS, 'inside', 'keeps', 'beside', 'lit_mark'];
+const ITEM_KEYS = [...SHEET_KEYS, 'inside', 'keeps', 'beside', 'lit_mark', 'phase'];
 const BOARD_KEYS = [...SHEET_KEYS, 'out', 'gap'];
 const ID = /^[A-Za-z0-9_-]+$/; // no dot: `view.item` is how a text names an item
 const LEAST_KEPT = 0.5;

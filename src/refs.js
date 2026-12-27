@@ -41,6 +41,10 @@ export function missingParts({ drawing, requirements }, refs) {
   }
   for (const stop of refs.stops) {
     const where = `section '${stop.id}', picture`;
+    if (stop.phase !== undefined && !(stop.phase <= drawing.phases)) {
+      missing.push(drawing.phases ? `${where}: 'phase' is ${stop.phase} and the design has ${drawing.phases}`
+        : `${where}: 'phase' ${stop.phase}, and the drawing has no phases: they need 'phases' in scene.json and "look": "perspective"`);
+    }
     for (const part of stop.view === 'all' ? [] : stop.view) {
       if (![drawing.parts, drawing.views, drawing.flows].some((known) => known?.has(part))) {
         missing.push(`${where}: '${part}' is not in the drawing`);

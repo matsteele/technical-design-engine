@@ -4,14 +4,15 @@ import { BUILT_IN, joinMarks, wrongMark } from './marks.js';
 import { SHAPES } from './shapes.js';
 import { homeWarnings, listed, resolveRoles } from './roles.js';
 import { loadViews } from './viewmodel.js';
+import { loadPhases } from './phases.js';
 
 export const PLACES = ['base', 'built', 'own', 'behind', 'entry', 'bench', 'front'];
 const KEYS = {
-  scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout', 'key'],
+  scene: ['focus', 'parts', 'flows', 'processes', 'views', 'layout', 'key', 'phases'],
   part: ['id', 'name', 'place', 'order', 'state', 'extends', 'feeds', 'verb', 'both', 'opens', 'mark', 'motion', 'shape', 'file',
-    'figures', 'front_of'],
-  flow: ['from', 'to', 'verb', 'tie', 'both', 'quiet'],
-  process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens', 'mark'],
+    'figures', 'front_of', 'phase'],
+  flow: ['from', 'to', 'verb', 'tie', 'both', 'quiet', 'phase'],
+  process: ['id', 'name', 'uses', 'in', 'by', 'hands_on', 'to', 'state', 'opens', 'mark', 'phase'],
 };
 const TOKEN = /^[A-Za-z0-9_.-]+$/;
 
@@ -59,6 +60,8 @@ export function loadScene(source, warnings = [], library = BUILT_IN) {
   checkReferences(loaded, ids);
   checkPlaces(loaded);
   loaded.views = loadViews(loaded, marks);
+  const phased = loadPhases(loaded);
+  if (phased) loaded.phased = phased;
   loaded.roles = resolveRoles(loaded, warnings);
   // Over a bench a process puts its result on the floor of processes, not in a part of the row.
   if (!parts.some((p) => p.place === 'bench')) homeWarnings(loaded, loaded.roles, warnings);
