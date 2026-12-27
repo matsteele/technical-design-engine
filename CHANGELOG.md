@@ -2,7 +2,7 @@
 
 Each version says what a design must change to move up to it.
 
-## Unreleased
+## 0.7.0
 
 Build again. Most designs need no change. Look at these:
 
