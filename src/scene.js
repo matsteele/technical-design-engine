@@ -657,7 +657,7 @@ const stripOf = (drawn) => {
   return found ? `<path class="strip" d="${found[1]}"/>` : '';
 };
 
-export const wordSvg = ({ rect, text, at }, ends = '') => `<text class="small"${ends}${at ? ` data-at="${at}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" `
+export const wordSvg = ({ rect, text, at, ground }, ends = '') => `<text class="small"${ends}${at ? ` data-at="${at}"` : ''}${ground ? ` data-ground="${ground}"` : ''} x="${f1((rect[0] + rect[2]) / 2)}" `
   + `y="${f1((rect[1] + rect[3]) / 2)}">${escape(text)}</text>`;
 
 /**

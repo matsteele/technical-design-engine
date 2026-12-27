@@ -352,6 +352,7 @@ function floorSvg(floor, sheet) {
     return [polygon('edge', [at(x, y), at(a, b), ...low])];
   });
   every.push(...points);
+  sheet.model.grounds?.push({ kind: 'floor', points });
   for (const [a, b] of segments([...points, points[0]])) sheet.model.strokes.push({ id: 'floor', order: 0, points: [a, b] });
   return [...edges, polygon('floor', points)];
 }
@@ -413,6 +414,8 @@ export function paint(scene, s, words = null) {
     flows: new Map(), views: context.scene.views.filter((view) => view.form === 'gates'),
     phased: context.scene.phased,
   };
+  // What lies under a word, for its halo: at a phase stop the floor and the slabs are no longer the colour of paper.
+  if (sheet.phased) sheet.model.grounds = [];
   // What a bead keeps off, besides words: every part's outline and name, and the tablets.
   if (sheet.phased?.own.size) {
     const boxed = (node) => hull(boxesOf(node).flatMap((box) => facesOf(box, sheet.at).flatMap(([, corner]) => corner)));
@@ -432,6 +435,10 @@ export function paint(scene, s, words = null) {
   const group = (node) => {
     const drawn = drawPart(node, sheet);
     drawing.shapes.set(node.id, drawn.shape);
+    if (node.place === 'base') {
+      const slab = boxesOf(node).flatMap((box) => facesOf(box, sheet.at));
+      sheet.model.grounds?.push(...slab.map(([, points]) => ({ kind: 'slab', points })));
+    }
     drawing.labels.set(node.id, bounds(drawn.quad));
     sheet.every.push(...drawn.shape);
     const list = parts[layer[node.place]];

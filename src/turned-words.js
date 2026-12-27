@@ -153,6 +153,16 @@ function choose(candidates, host, pictures, taken, gated) {
   return { ...best, clear: least < 2 };
 }
 
+/** What the middle of a word stands on where that is not the floor: a slab, or bare paper past the floor's edge. */
+function groundUnder([x0, y0, x1, y1], grounds) {
+  const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const holds = (points) => edgesOf(points).filter(([[ax, ay], [bx, by]]) => (
+    (ay > y) !== (by > y) && x < ax + ((y - ay) / (by - ay)) * (bx - ax))).length % 2 === 1;
+  const found = grounds.filter(({ points }) => holds(points)).at(-1);
+  if (!found) return 'paper';
+  return found.kind === 'floor' ? undefined : found.kind;
+}
+
 /**
  * A place for every word of a stage, chosen once. Returns {at(picture) → Map of host to {text, rect, at}, warnings}.
  */
@@ -180,8 +190,9 @@ export function wordsOf(stage) {
   const at = (model) => new Map([...chosen].map(([key, anchor]) => {
     const { text, path } = model.hosts.get(key);
     const { stretch, share, dx, dy } = anchor;
+    const rect = wordRect(text, placeOf(path, anchor));
     return [key, {
-      text, rect: wordRect(text, placeOf(path, anchor)),
+      text, rect, ground: model.grounds && groundUnder(rect, model.grounds),
       at: [stretch, share, Math.round(dx * 10) / 10, Math.round(dy * 10) / 10].join(' '),
     }];
   }));
