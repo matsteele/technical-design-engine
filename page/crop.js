@@ -146,11 +146,24 @@ function keepOnly(svg, stop) {
 /* The boxes of the words that stay beside them: what a kept process takes in, and the words of the lines that stay.
    The drawing gives a word's middle only, and is not on show when it is framed, so its width is reckoned generously. */
 function keptWords(drawing, stop) {
-  const kept = keptParts(stop), letter = 7, high = 16;          // units for a letter of a line's word, and its height
-  return [...(drawing.querySelectorAll?.("[data-from] text, text[data-from]") ?? [])].filter(text => {
-    const line = text.closest("[data-from]"), to = (line.dataset.to || "").split(" ").filter(Boolean);
+  const kept = keptParts(stop);
+  return lineWords(drawing, line => {
+    const to = (line.dataset.to || "").split(" ").filter(Boolean);
     return kept.has(line.dataset.from) && (!to.length || to.some(id => kept.has(id)));
-  }).map(text => {
+  });
+}
+
+/* Is a line lit: by its own name, or by both its ends? */
+function litLine(line, stop) {
+  const lit = stop.lit || [], from = line.dataset.from, ends = (line.dataset.to || "").split(" ").filter(Boolean);
+  return ends.some(end => lit.includes(`${from}>${end}`)) || [from, ...ends].every(id => lit.includes(id));
+}
+
+/* The boxes of the words of the lines that `wanted` takes */
+function lineWords(drawing, wanted) {
+  const letter = 7, high = 16;                                  // units for a letter of a line's word, and its height
+  return [...(drawing.querySelectorAll?.("[data-from] text, text[data-from]") ?? [])]
+    .filter(text => wanted(text.closest("[data-from]"))).map(text => {
     const wide = text.textContent.length * letter;
     return [Number(text.getAttribute("x")) - wide / 2, Number(text.getAttribute("y")) - high / 2, wide, high];
   });
@@ -352,7 +365,8 @@ function restFrame(drawing, stop, stops, home, room, narrow) {
   const boxes = view.map(id => box(`g[id="part-${id}"]`))
     .concat((stop.open || []).map(id => box(`g[id="open-${id}"]`))).filter(Boolean);
   if (!boxes.length || stop.view === "all" || !stop.view) return {frame: home, alone: false};
-  return {frame: frameRound(boxes, 30, home), alone: false};
+  const words = stop.own ? lineWords(drawing, line => litLine(line, stop)) : [];
+  return {frame: frameRound(boxes.concat(words), 30, home), alone: false};
 }
 
 /* A phone's own frame: round the views and parts the stop's `narrow` lists, the opened view where both bear the id */
@@ -370,12 +384,12 @@ function frameRound(boxes, margin, whole) {
 }
 
 /* Scan frames a stop as it says, but one that would show the whole drawing is framed on what it lights, opens or
-   lifts */
+   lifts: `own` marks such a frame */
 function scanStop(stop) {
   const whole = !stop.view || stop.view === "all" || !stop.view.length;
   if (!whole || stop.box || closedKeep(stop)) return stop;
   const on = [...litParts(stop), ...(stop.lift || [])];
-  return on.length || (stop.open || []).length ? {...stop, view: on} : stop;
+  return on.length || (stop.open || []).length ? {...stop, view: on, own: true} : stop;
 }
 
 /* The ids of the stops that have a picture in Scan. A stop has none where it shows what the last picture above it
@@ -400,7 +414,8 @@ function cropNames(svg, stop, frame, whole) {
   if (!svg.getBoundingClientRect().width) return;               // not on show: asked again when it is
   const seen = seenArea(svg, frame), shown = stopIds(svg, stop), closer = !holdsAll(frame, whole);
   for (const text of svg.querySelectorAll("text")) {
-    const held = ownFrame(stop) && text.closest("[data-from]"); // a phone's own frame may hold one end of a line
+    const line = text.closest("[data-from]");                   // a phone's own frame may hold one end of a line, and
+    const held = line && (ownFrame(stop) || (stop.own && !litLine(line, stop))); // Scan's own holds lit lines' words
     text.classList.toggle("cropped", closer && (held || !aboutIds(text).some(id => shown.has(id))) && crosses(svg, text, seen));
   }
   clearAround(svg, stop, seen);

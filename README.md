@@ -194,7 +194,8 @@ is about does nothing. In Scroll under 768 px, where the drawing is too small to
 
 **Scan.** The whole drawing stands once, before the first section, at most 45% of the window high. A section's picture is
 small, at the left under its title and at most 220 px high. It is framed as its stop is; where the stop's `view` is the
-whole drawing or is not given, on what the stop lights, opens or lifts. A section has no picture where it would show the
+whole drawing or is not given, on what the stop lights, opens or lifts, with the words of the lit lines; a word of
+another line that such a frame would cut is left out. A section has no picture where it would show the
 same as the last one above it, or the whole drawing with nothing lit, opened or lifted. Every picture opens larger on a
 click, a tap, Enter or Space, so its names need not be read in the small one. A linked phrase lights its part in the
 section's picture, and does nothing where there is none.

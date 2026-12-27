@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { findChrome, withChrome } from '../src/browser.js';
 import { writeShop } from './shop.js';
-import { gives, rested, run, temporary } from './support.js';
+import { drawnDesign, gives, rested, run, temporary, write } from './support.js';
 
 const skip = !findChrome() && 'no Chrome on this machine';
 
@@ -160,4 +160,40 @@ test('under 900 px it is a strip that opens over the text and closes; no width s
       assert.deepEqual(page.errors, []);
       await page.close();
     }
+  }));
+
+/** Two parts lit by a small stop. The line between them has a word over them, out of reach of their boxes; the line
+    from the bank to a part far off has one the frame's edge runs through. */
+function lines() {
+  const part = (id, x, y) => `<g id="part-${id}" data-part="${id}" data-box="${x} ${y} 100 60">`
+    + `<polygon points="${x},${y} ${x + 100},${y} ${x + 100},${y + 60} ${x},${y + 60}" fill="none" stroke="#000"/></g>`;
+  const line = (from, to, words, x, y) => `<g data-from="${from}" data-to="${to}"><path class="way" d="M0,0"/>`
+    + `<text x="${x}" y="${y}" font-size="13" text-anchor="middle">${words}</text></g>`;
+  const folder = drawnDesign('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 900">'
+    + `${part('till', 700, 400)}${part('bank', 1100, 400)}${part('shop', 100, 400)}`
+    + `${line('till', 'bank', 'takings of the day', 950, 150)}`
+    + `${line('bank', 'shop', 'a long word of a line that is not lit', 350, 430)}</svg>`);
+  write(folder, 'text.json', JSON.stringify({ sections: [
+    { id: 'first', title: 'First', picture: { lit: ['till', 'bank', 'till>bank'] }, body: [{ para: 'One.' }] },
+  ] }));
+  assert.equal(run(['build', folder]).status, 0);
+  return folder;
+}
+
+test('a picture Scan frames itself holds the words of the lit lines and leaves out those it would cut', { skip }, () => withChrome(
+  async (newPage) => {
+    const page = await newPage({ width: 1440, height: 900 });
+    await page.goto(join(lines(), 'page.html'));
+    await rested(page);
+    await page.evaluate('document.querySelector("[data-mode=scan]").click()');
+    await gives(page, `(() => {
+      const svg = document.querySelector('#first figure.still svg'), frame = svg.getBoundingClientRect();
+      return [...svg.querySelectorAll('text')].map((text) => {
+        const box = text.getBoundingClientRect();
+        if (text.classList.contains('cropped')) return 'left out';
+        return box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom
+          ? 'held' : 'cut';
+      });
+    })()`, ['held', 'left out'], 'the lit word, then the other');
+    assert.deepEqual(page.errors, []);
   }));

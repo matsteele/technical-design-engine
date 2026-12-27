@@ -283,9 +283,7 @@ function light(svg, stop) {
   $$("[data-gates]", svg).forEach(g => g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.gates)));
   $$("[data-file]", svg).forEach(g => g.style.display = (stop.lit || []).includes(g.dataset.file) ? "" : "none");
   $$("[data-from] > path.way", svg).forEach(way => {           // a pipe is lit where both its ends are
-    const {from, to} = way.parentElement.dataset;
-    const lit = stop.lit || [], ends = to.split(" ");             // lit by its own name, or both its ends
-    way.classList.toggle("on", ends.some(end => lit.includes(`${from}>${end}`)) || [from, ...ends].every(id => lit.includes(id)));
+    way.classList.toggle("on", litLine(way.parentElement, stop));
   });
   $$(".token", svg).forEach(g => {                             // a tablet: by its own id, or with its line
     const lit = stop.lit || [], line = g.dataset.item;
