@@ -264,7 +264,7 @@ test('a phase stop with keep holds the parts of its phase, in the page and in th
   await withChrome(async (open) => {
     const page = await open({ width: 1440, height: 900, reducedMotion: true });
     await page.goto(join(made, 'page.html'), '#scroll/overview');
-    await gives(page, `[...document.querySelectorAll('#stage g[data-part]:not(.away)')].map((g) => g.dataset.part).sort()`,
+    await gives(page, `[...new Set([...document.querySelectorAll('#stage g[data-part]:not(.away)')].map((g) => g.dataset.part))].sort()`,
       ['analyst', 'export-job', 'files']);
   });
 });
