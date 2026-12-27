@@ -284,3 +284,13 @@ test('a mark on a lit top or tablet takes an ink that reads there, in both schem
   }
   assert.match(drawn(), /\[data-phase-at="1"\] \[data-when=now\]:not\(\[data-place=base\]\) g\.art \*\{stroke:var\(--phase-1-mark,/);
 });
+
+test('check measures the names on what is here already, as a phase stop dims it', () => {
+  for (const css of ['--slab-front:#9a958a', '--ground-drop:.5;--slab-front:#d5d0c4']) {
+    const faults = phaseColourFaults(`:root{${css}}`, 2);
+    assert.ok(faults.some((fault) => /^light: a name on --slab-front, dimmed at a phase stop, is \d\.\d to 1/.test(fault)), faults.join('\n'));
+  }
+  for (const colours of phaseColours(2, '')) {
+    for (const face of ['floor', 'slab-front', 'context-front']) assert.ok(contrast(colours['--phase-dim-quiet'], colours[`--phase-dim-${face}`]) >= 4.5, face);
+  }
+});

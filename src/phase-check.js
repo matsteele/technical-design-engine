@@ -40,7 +40,21 @@ function schemeFaults(colours, signs, count) {
   if (later < READ) {
     found.push(`a name on a part of a later phase is ${said(later)} to 1; it needs ${READ} to 1: set --ink further from --floor and --rest-front`);
   }
-  return found;
+  return [...found, ...groundFaults(colours)];
+}
+
+// What is here already stands on faces that a phase stop dims: [the face, what it is called, what to change].
+const GROUNDS = [
+  ['--phase-dim-floor', '--floor'], ['--phase-dim-slab-top', '--slab-top'], ['--phase-dim-slab-front', '--slab-front'],
+  ['--phase-dim-context-front', '--context-front'], ['--phase-dim-rest-front', '--rest-front'],
+];
+
+function groundFaults(colours) {
+  return GROUNDS.flatMap(([face, name]) => [['--ink', 'a name'], ['--phase-dim-quiet', 'a quiet name']].flatMap(([ink, what]) => {
+    const read = contrast(colours[ink], colours[face]);
+    return read >= READ ? [] : [`${what} on ${name}, dimmed at a phase stop, is ${said(read)} to 1; it needs ${READ} to 1: `
+      + `set ${name} further from --ink, or --ground-drop lower`];
+  }));
 }
 
 /** What `check` fails of the colours of a design with `count` phases, under this theme. */

@@ -23,6 +23,7 @@ export const DIMMED = [
   'rest-top', 'rest-front', 'rest-side', 'pipe', 'pipe-shade', 'pipe-shine',
 ];
 const INK_REACH = 4.6;
+const QUIET = ['#666d74', '#9aa1a8']; // as the page has it
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const rgb = (hex) => {
@@ -100,7 +101,7 @@ function markColours(ink, faces, paper, soft) {
 /** The colour properties of a theme that the phases mix from, and that are not written as #rrggbb. */
 export function colourFaults(theme, count) {
   const own = [...Array.from({ length: count }, (_, i) => [`--phase-${i + 1}`, `--phase-${i + 1}-ink`]).flat(),
-    ...DIMMED.map((name) => `--${name}`), '--ink', '--paper', '--pool', '--pool-edge'];
+    ...DIMMED.map((name) => `--${name}`), '--ink', '--quiet', '--paper', '--side', '--pool', '--pool-edge'];
   return ['light', 'dark'].flatMap((scheme, mode) => {
     const fills = fillsOf(theme, mode);
     return own.filter((name) => fills[name] !== undefined && !HEX.test(fills[name]))
@@ -124,6 +125,11 @@ function schemeColours(count, theme, mode) {
     out[`--phase-full-${name}`] = hex(`--${name}`);
   }
   const floor = dim.floor;
+  // The quiet names, of outside systems and layers, must still read once the ground has darkened under them.
+  const faces = ['floor', 'slab-top', 'slab-front', 'context-top', 'context-front', 'rest-front'].map((name) => dim[name]);
+  const quiet = hex('--quiet', QUIET[mode]);
+  const darker = Array.from({ length: 21 }, (_, i) => mix(ink, quiet, i / 20));
+  out['--phase-dim-quiet'] = darker.find((colour) => faces.every((face) => contrast(colour, face) >= INK_REACH)) ?? ink;
   for (const face of ['top', 'front', 'side']) out[`--phase-later-${face}`] = mix(floor, dim[`rest-${face}`], 0.65);
   const laterInk = reach(ink, out['--phase-later-front']);
   out['--phase-later-ink'] = laterInk;
