@@ -77,3 +77,20 @@ for (const [name, make] of Object.entries(DESIGNS)) {
     assert.doesNotMatch(sheet, /prefers-color-scheme|data-scheme/);
   });
 }
+
+test('a comment in the query is dropped before it is read', () => {
+  assert.equal(turned('@media /* at night, or not */ (prefers-color-scheme/* , */:dark){.a{x:1}}'),
+    '@media screen{:where(:root[data-scheme=dark]) .a{x:1}}');
+});
+
+const drawnWith = (css) => drawnDesign(wideDrawing().replace('>', `><style>${css}</style>`));
+
+test('a drawing whose dark block cannot be turned stops the build, which names the file', () => {
+  for (const css of [`${DARK},(prefers-contrast:more){.a{x:1}}`, `.a{fill:#eee;${DARK}{fill:#111}}`]) {
+    const result = run(['build', drawnWith(css)]);
+    assert.equal(result.status, 1, css);
+    assert.match(result.stdout + result.stderr, /drawing\.svg: .*@media \(prefers-color-scheme:dark\)/s, css);
+  }
+  const said = run(['build', drawnWith(`/* no prefers-color-scheme here */ .a{x:1}`)]);
+  assert.equal(said.status, 0, said.stderr);
+});

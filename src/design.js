@@ -13,6 +13,7 @@ import { loadScene } from './load.js';
 import { TURNING } from './look.js';
 import { renderScene } from './scene.js';
 import { validateFile, validateGlossary, validateRequirements } from './schema.js';
+import { checkScheme } from './scheme.js';
 import { readDrawing } from './svg.js';
 
 /** {config, files, drawing, drawingSource, states, requirements, glossary, live, frames, theme,
@@ -91,7 +92,10 @@ function loadDrawing(design, attempt) {
     design.drawingSource = name.endsWith('.json') ? drawScene(design, name) : read(design, name);
   });
   if (design.drawingSource === undefined) return;
-  attempt('svg', () => { design.drawing = readDrawing(design.drawingSource); });
+  attempt('svg', () => {
+    design.drawing = readDrawing(design.drawingSource);
+    checkScheme(design.drawingSource, name);
+  });
   if (!name.endsWith('.json') && /<svg[^>]*\sclass="[^"]*\blayers\b/.test(design.drawingSource)) {
     design.errors.svg.push(`${name}: drawn with the "layers" look, which was removed and cannot be read in dark mode. `
       + 'Draw it again: run `draw`, which draws scene.json to made/drawing.svg, copy that over this file and redo '

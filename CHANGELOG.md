@@ -28,6 +28,9 @@ Build again. Most designs need no change. Look at these:
   files `check` names, and take out what should not run.
 - Outside a repository a `house.md` beside a design is not read. Put it in the `.designs/` that holds the design.
 - A design folder that is the root of its own repository is not read for guards, and `check` says so.
+- A dark block of a drawing made by hand must be a block of its own, `@media (prefers-color-scheme:dark){...}`, or
+  with `light`; `and` may add a condition. A list of queries, `not`, or a block inside a rule stops the build, which
+  names the file: write the block in that form.
 - A design with no `group` in any text file takes its tabs and numbers from the sections' `eyebrow`s, where no name
   comes back after another and one run at least holds two stops. Else there are no tabs and the numbers go straight
   through. A `group` always wins. To have no tabs whatever the eyebrows say, give the first text file one `group`.

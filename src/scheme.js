@@ -9,6 +9,7 @@ const TOKENS = /\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\
 const LEAD = /^(?:\s|\/\*[\s\S]*?\*\/|<!\[CDATA\[|<!--)*/;
 const SCHEME = /^\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)$/i;
 const DARK = '[data-scheme=dark]';
+const COMMENTS = /\/\*[\s\S]*?\*\//g;
 
 /** The rules of a style: {head, body}, with a null body for what has no braces. Joined again they are the style. */
 function rulesOf(css) {
@@ -65,8 +66,9 @@ function marked(css, mark) {
 
 /** What a @media query asks: the scheme, and whatever else has to hold with it. Null where it names no scheme. */
 function queried(prelude) {
-  if (!/^@media\b[\s\S]*prefers-color-scheme/i.test(prelude)) return null;
-  const asked = prelude.slice('@media'.length).trim().split(/\s+and\s+/i);
+  const bare = prelude.replace(COMMENTS, ' ');
+  if (!/^@media\b[\s\S]*prefers-color-scheme/i.test(bare)) return null;
+  const asked = bare.slice('@media'.length).trim().split(/\s+and\s+/i);
   const schemes = asked.map((part) => SCHEME.exec(part)?.[1].toLowerCase()).filter(Boolean);
   const rest = asked.filter((part) => !SCHEME.test(part) && !/^(only\s+)?(screen|all)$/i.test(part));
   if (schemes.length !== 1 || rest.some((part) => /prefers-color-scheme|,|^not\b|\sor\s/i.test(part))) {
@@ -106,3 +108,19 @@ export const switchable = (html) => inStyles(html, (css) => blocks(css, toMark))
 /** A page that is only ever light: the dark blocks are left out. */
 export const lightOnly = (html) => inStyles(html, (css) => blocks(css,
   ({ scheme, rest }, body) => (scheme === 'dark' ? '' : when(rest, body))));
+
+/** Stops with the file's name where the styles of `source` would still follow the computer once in the page. */
+export function checkScheme(source, name) {
+  let turned;
+  try {
+    turned = switchable(source);
+  } catch (error) {
+    if (!(error instanceof DesignError)) throw error;
+    throw new DesignError(`${name}: ${error.message}`);
+  }
+  const styles = turned.match(/<style\b[\s\S]*?<\/style\s*>/gi) ?? [];
+  if (styles.some((style) => /prefers-color-scheme/i.test(style.replace(COMMENTS, ' ')))) {
+    throw new DesignError(`${name}: 'prefers-color-scheme' stands where it cannot be turned: write dark colours as `
+      + 'a block of its own, @media (prefers-color-scheme:dark){...}, outside every rule');
+  }
+}
