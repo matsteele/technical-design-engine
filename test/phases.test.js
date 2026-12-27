@@ -294,3 +294,11 @@ test('check measures the names on what is here already, as a phase stop dims it'
     for (const face of ['floor', 'slab-front', 'context-front']) assert.ok(contrast(colours['--phase-dim-quiet'], colours[`--phase-dim-${face}`]) >= 4.5, face);
   }
 });
+
+test('a --ground-drop that is not a share from 0 to 0.5 is said, with what to write', () => {
+  for (const value of ['dark', '15', '60%']) {
+    const [first] = phaseColourFaults(`:root{--ground-drop:${value}}`, 2);
+    assert.equal(first, `light: theme.css writes --ground-drop as '${value}': write a share from 0 to 0.5, such as .15 or 15%`);
+  }
+  for (const value of ['0', '.5', '15%']) assert.deepEqual(phaseColourFaults(`:root{--ground-drop:${value}}`, 2), [], value);
+});

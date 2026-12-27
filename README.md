@@ -546,7 +546,7 @@ a new lift. `check` warns where the part and its base have the same `state`.
 Parts stand on numbered courses in the phase's colour, processes carry a numbered tile, later lines a bead, and the key
 names the phases. `theme.css` may set `--phase-1` to `--phase-5` (the phases of this design, in order), each with
 `--phase-N-ink` for its number, and `--pool`, `--pool-edge` and `--ground-drop` (how far the ground dims, such as
-`.15`). Write them as `#rrggbb`, as also the floor, slab, context, rest and pipe colours and `--ink` and `--paper`.
+`.15`, and no more than `.5`). Write them as `#rrggbb`, as also the floor, slab, context, rest and pipe colours and `--ink` and `--paper`.
 `check` (`contrast`) fails a number under 4.5 to 1 on its colour, a name under 4.5 to 1 on a lit or later face, two
 neighbouring phases within 8 L* of each other, and a phase colour within 10 (CIEDE2000) of `--lit`, `--sme` or
 `--done`. Without the perspective phases are not drawn, and the build says so.

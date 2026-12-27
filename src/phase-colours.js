@@ -23,6 +23,7 @@ export const DIMMED = [
   'rest-top', 'rest-front', 'rest-side', 'pipe', 'pipe-shade', 'pipe-shine',
 ];
 const INK_REACH = 4.6;
+const MOST_DROP = 0.5;
 const QUIET = ['#666d74', '#9aa1a8']; // as the page has it
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -87,7 +88,8 @@ const readable = (ink, face) => (contrast(ink, face) >= INK_REACH ? ink
 
 const share = (value) => {
   const found = /^\s*(\d*\.?\d+)\s*(%?)\s*$/.exec(value ?? '');
-  return found ? Math.min(1, Number(found[1]) / (found[2] ? 100 : 1)) : null;
+  const read = found ? Number(found[1]) / (found[2] ? 100 : 1) : null;
+  return read !== null && read <= MOST_DROP ? read : null;
 };
 
 /** A part's mark on a lit top, or on the pipe tone under a tablet: the ink where it reads on both, else black or white. */
@@ -104,8 +106,11 @@ export function colourFaults(theme, count) {
     ...DIMMED.map((name) => `--${name}`), '--ink', '--quiet', '--paper', '--side', '--pool', '--pool-edge'];
   return ['light', 'dark'].flatMap((scheme, mode) => {
     const fills = fillsOf(theme, mode);
-    return own.filter((name) => fills[name] !== undefined && !HEX.test(fills[name]))
-      .map((name) => `${scheme}: theme.css writes ${name} as '${fills[name]}': write it as #rrggbb, so that the phases can mix it`);
+    const drop = fills['--ground-drop'];
+    const unread = drop !== undefined && share(drop) === null
+      ? [`${scheme}: theme.css writes --ground-drop as '${drop}': write a share from 0 to ${MOST_DROP}, such as .15 or 15%`] : [];
+    return [...unread, ...own.filter((name) => fills[name] !== undefined && !HEX.test(fills[name]))
+      .map((name) => `${scheme}: theme.css writes ${name} as '${fills[name]}': write it as #rrggbb, so that the phases can mix it`)];
   });
 }
 
