@@ -254,3 +254,17 @@ test('at a phase stop a word off the floor or on a slab has that halo', () => {
   assert.match(svg, /text\.small\[data-ground=paper\]\{stroke:var\(--paper/);
   assert.match(svg, /text\.small\[data-ground=slab\]\{stroke:var\(--phase-dim-slab-top/, 'no colour that a lit line sets');
 });
+
+test('a phase stop with keep holds the parts of its phase, in the page and in the sheet', { skip: !findChrome() }, async () => {
+  const made = folder([{ phase: 2, keep: ['files'] }]);
+  run(['build', made]);
+  assert.equal(run(['sheet', made]).status, 0);
+  const sheet = read(made, 'made/sheet.html').split('<article>')[1];
+  for (const id of ['export-job', 'analyst']) assert.doesNotMatch(new RegExp(`<g id="overview-part-${id}"[^>]*>`).exec(sheet)[0], /away/);
+  await withChrome(async (open) => {
+    const page = await open({ width: 1440, height: 900, reducedMotion: true });
+    await page.goto(join(made, 'page.html'), '#scroll/overview');
+    await gives(page, `[...document.querySelectorAll('#stage g[data-part]:not(.away)')].map((g) => g.dataset.part).sort()`,
+      ['analyst', 'export-job', 'files']);
+  });
+});

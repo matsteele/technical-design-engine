@@ -66,7 +66,7 @@ const partBox = (stop, id, drawing) => (opensMade(stop, drawing) && drawing.ends
 const boxesOf = (stop, drawing, { parts, views, facts, levels } = drawing) => ({
   querySelectorAll(selector) {
     const phase = Number(/\[data-phase~="(\d)"\]/.exec(selector)?.[1]);
-    return [...facts ?? []].filter(([, found]) => found.phases?.includes(phase)).map(([name]) => ({ id: `part-${name}` }));
+    return [...facts ?? []].filter(([, found]) => found.phases?.includes(phase)).map(([name]) => ({ dataset: { part: name } }));
   },
   querySelector(selector) {
     if (selector === 'g.levels') return levels === undefined ? null : { dataset: { left: levels } };

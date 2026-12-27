@@ -67,7 +67,8 @@ function stopIds(svg, stop) {
   const view = Array.isArray(stop.view) && !closedKeep(stop) ? stop.view : [], open = stop.open || [];
   const opened = open.map(name => svg.querySelector(`g[data-open="${name}"]`)?.dataset.part);
   const shown = ownFrame(stop) ? stop.narrow : [...view, ...(stop.lit || [])];
-  return new Set([...shown, ...(stop.lift || []), ...phaseParts(svg, stop), ...open, ...opened].filter(Boolean));
+  const phased = ownFrame(stop) ? [] : phaseParts(svg, stop);      // a phone's own frame leaves parts out on purpose
+  return new Set([...shown, ...(stop.lift || []), ...phased, ...open, ...opened].filter(Boolean));
 }
 
 /* Does any corner of the letters of a name fall outside `seen`? Both are in the drawing's own units. */
@@ -112,7 +113,8 @@ function keptParts(stop, drawing) {
 
 /* A stop that names a phase has no lit part: the parts its phase builds are its own */
 function phaseParts(drawing, stop) {
-  return stop.phase ? [...drawing.querySelectorAll(`g[id^="part-"][data-phase~="${stop.phase}"]`)].map(g => g.id.slice(5)) : [];
+  if (!stop.phase) return [];                   // by data-part: a copy on the page or the sheet has ids of its own
+  return [...drawing.querySelectorAll(`g[data-part][data-phase~="${stop.phase}"]:not([data-open])`)].map(g => g.dataset.part);
 }
 
 /* How a thing built in the phases `list` stands at the stop of phase `at` */
