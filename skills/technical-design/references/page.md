@@ -30,7 +30,10 @@ at the stop of the part it is about.
 **These headings are what the text must cover, not the tabs of the page.** On `full`, group the stops into a few tabs, about
 five, each a stretch of the system's story with several stops: how a repair is booked, what the shop keeps, who may change
 what. Name them with `group`; the heading stays as the small line over a title (`eyebrow`). A tab with one stop joins the
-tab it belongs to. Split a long stop only where the picture can show its things one at a time.
+tab it belongs to. Split a long stop only where the picture can show its things one at a time: best is one opened view
+that stays while each stop lights its next item, which reads as movement and not as a new picture. A tab starts on a stop
+where its part is still shut, so a stop told inside an opened view never comes first. A tab's name is not the name of a
+part or a process.
 
 ## 2. Tracing requirements
 
@@ -50,7 +53,12 @@ A page opens light, whatever the computer is set to, and a button in the bar tur
 The browser remembers that; print is light. Nothing is set in a design: the dark block of `theme.css`, and of a drawing
 made by hand, `@media (prefers-color-scheme:dark)`, is what the button shows.
 
-A young page opens in Scan. Scroll is read on a phone too, the drawing above the text. Under it stand the key and then
+A young page opens in Scan, which reads as a document: the whole drawing once at its start, under a title a small
+picture of what that stop shows, and a contents list at the right (a strip under the bar on a narrow window). A picture
+that would repeat the one above it, or show the whole drawing with nothing marked, is left out, so do not expect one
+under every title. Every picture opens larger.
+
+Scroll is read on a phone too, the drawing above the text. Under it stand the key and then
 the dots, and every control takes a finger. Tabs that do not fit
 scroll sideways, and the edge with more behind it fades. `#scan/stop` or
 `#scroll/stop` sends a reader to one reading; any other link keeps the reading they are in. In Scroll the address holds the stop

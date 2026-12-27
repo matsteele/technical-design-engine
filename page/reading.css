@@ -19,7 +19,6 @@ nav .title.crowded{position:absolute;visibility:hidden;white-space:nowrap}
 #groups button:disabled{color:var(--quiet);opacity:.5}
 body.grouped #text{padding-bottom:60vh}
 .drawing g.goes{cursor:pointer} .drawing g.goes:hover{filter:drop-shadow(0 0 3px var(--lit))}
-figure.still.zoom .drawing g.goes{cursor:zoom-in;filter:none}
 .drawing .away,.drawing text.cropped{pointer-events:none}
 li.reached{background:var(--panel);outline:2px solid var(--lit)}
 /* The rail between the drawing and the text: the line, the divider on it, and a dot for each stop of the group, the

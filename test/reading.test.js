@@ -43,7 +43,8 @@ test('with two or more groups the bar names them, marks the current one and goes
     assert.ok(await page.evaluate(topOf('repair')) < 120);
     await page.evaluate(`document.querySelectorAll('#groups button')[2].click()`);
     await gives(page, current, ['Money']);
-    assert.equal(await page.evaluate(`document.querySelector('#text').firstElementChild.matches('.group')`), true);
+    // The whole drawing stands first, then the first group's name.
+    assert.equal(await page.evaluate(`document.querySelector('#text > figure.whole + .group') !== null`), true);
     assert.deepEqual(page.errors, []);
   }));
 

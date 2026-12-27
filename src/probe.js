@@ -156,9 +156,8 @@ export function installProbe(messages) {
     return { looked: all.length, small: small.map((text) => `"${named(text)}"`) };
   }
 
-  /** The smallest name outside the opened views that cannot be read, where the picture does not open larger. */
+  /** The smallest name outside the opened views that cannot be read. */
   function tiny(svg) {
-    if (svg.closest('figure.still.zoom')) return null;
     const frame = svg.getBoundingClientRect();
     const small = $$('text', svg)
       .filter((text) => !text.closest('g[data-made]') && text.textContent.trim() && onShow(text) && overlaps(bounds(corners(text)), frame))
@@ -227,15 +226,33 @@ export function installProbe(messages) {
   /** A frame and the next: the page has by then measured what a change of reading brought on show. */
   const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 
+  /** One still of Scan. Its names are read in the larger picture it opens: in the still they may be small. */
+  async function still(figure, stop, name, { pictures, missing }) {
+    if (!figure) {
+      missing.push(`${name} has no picture in Scan`);
+      return;
+    }
+    const found = picture(figure.querySelector('svg'), scanStop(stop));
+    figure.click();
+    await drawn();
+    const larger = document.querySelector('#drawer[open] .zoomed svg');
+    if (larger) pictures.push({ where: `${name} (Scan)`, ...found, names: viewNames(larger), tiny: tiny(larger) });
+    else missing.push(`${name} does not open larger in Scan`);
+    document.querySelector('#drawer').close();
+  }
+
   async function scan(width) {
     click('[data-mode="scan"]');
     await drawn();
     const pictures = [];
     const missing = [];
+    if (document.querySelector('#drawing svg')) {
+      await still(document.querySelector('#text > figure.whole'), {}, 'The whole drawing', { pictures, missing });
+    }
     for (const stop of stops) {
-      const svg = document.querySelector(`#${CSS.escape(stop.id)} figure.still svg`);
-      if (svg) pictures.push({ where: `'${stop.id}' (Scan)`, ...picture(svg, stop) });
-      else missing.push(`'${stop.id}' has no picture in Scan`);
+      const figure = document.querySelector(`#${CSS.escape(stop.id)} figure.still`);
+      if (inScan.has(stop.id)) await still(figure, stop, `'${stop.id}'`, { pictures, missing });
+      else if (figure) missing.push(`'${stop.id}' has a picture in Scan that shows nothing new`);
     }
     const sections = $$('#text section');
     return { pictures, missing, hovers: [{ where: 'Scan', ...hover(sections) }], sideways: sideways(width) };

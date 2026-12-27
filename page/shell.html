@@ -94,8 +94,12 @@ caption{text-align:left;color:var(--quiet)}
   white-space:pre-line;text-align:left;background:var(--ink);color:var(--paper);border-radius:4px;pointer-events:none}
 .points-at{cursor:help}
 .drawing g.lit-hover{filter:drop-shadow(0 0 3px var(--lit))}
-.still{width:min(1200px,100vw - 32px);margin:8px 0 14px 50%;transform:translateX(-50%)}
-.still svg{display:block;width:100%;height:auto;max-height:80vh;margin:0 auto} .still.zoom{cursor:zoom-in}
+/* A phrase of a section that has no picture has nothing to light */
+body:not(.scroll) section:not(:has(figure.still)) .points-at{cursor:auto}
+/* A picture of Scan: the script gives it its width, so that a small one stands under its title at the left */
+.still{margin:6px 0 10px;border-radius:4px} .still.whole{margin:20px auto 0}
+.still svg{display:block;width:100%;height:auto} .still.zoom{cursor:zoom-in}
+.still:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #stage>svg{display:block;width:100%;height:auto}
 .drawing .lit polygon{stroke:var(--lit);stroke-width:3}
 .drawing text.cropped,.drawing .away{opacity:0!important}
@@ -221,10 +225,16 @@ if (source) {
   source.removeAttribute("width"); source.removeAttribute("height");
 }
 const home = source ? source.getAttribute("viewBox").split(/[\s,]+/).map(Number) : null;
-/* The room a picture has: the stage, or for a still the width of its column */
+/* The room a picture is framed for: the stage's, or for a still a width and any height. The whole drawing at the start
+   of Scan has the text column; a section's still is framed as for the window, however small it is then shown. */
+const isWhole = svg => Boolean(svg?.closest(".still.whole"));
 function roomOf(svg, still) {
-  const holder = still ? svg?.parentElement : svg, size = holder?.getBoundingClientRect();
-  return [size?.width || Math.min(innerWidth, 1200), still ? Infinity : size?.height || innerHeight];
+  if (still) {
+    const column = isWhole(svg) && $("#text").clientWidth - 40;  // inside its padding
+    return [column > 0 ? column : Math.min(innerWidth - 32, 1200), Infinity];
+  }
+  const size = svg?.getBoundingClientRect();
+  return [size?.width || Math.min(innerWidth, 1200), size?.height || innerHeight];
 }
 /* The boxes of the drawing at the end of a stop: a stop that opens something frames the settled drawing */
 let settledSource = null;
@@ -242,7 +252,7 @@ const wholeFor = svg => svg?.closest("#stage") && bare || home;
 function viewBox(stop, svg, still = Boolean(svg?.closest(".still"))) {
   const room = roomOf(svg, still);
   const {frame, alone, levels} = stopFrame(boxesAt(stop), stop, stops, wholeFor(svg), room, narrow.matches,
-    still ? innerHeight * .8 : 0);                              // a still is never taller than 80vh
+    still ? innerHeight * (isWhole(svg) ? .45 : .8) : 0);       // where the layers' names are still read
   if (svg) floorNames(svg, frame, room, narrow.matches);
   svg?.toggleAttribute("data-alone", alone);
   svg?.toggleAttribute("data-levels", Boolean(levels));
@@ -351,18 +361,24 @@ function takeKey(svg) {
   return key;
 }
 
-/* Stills in the Scan reading: a section's stop, or with data-picture the drawing at rest */
+/* Stills in the Scan reading: the whole drawing once, then under a section's title a small one of what its stop shows,
+   where that is something new */
 const stills = [];
+const inScan = source ? scanPictures(boxesAt, stops, home) : new Set();
+const SMALL = "220px", WHOLE = "45vh";                          // the most a still is tall
+const opensMadeView = stop => (stop.open || []).some(name => $(`g[id="open-${name}"][data-made]`, source));
 function frameStill(svg, stop) {
-  const box = viewBox(stop, svg, true), made = (stop.open || []).some(name => $(`g[id="open-${name}"][data-made]`, source));
+  const figure = svg.parentElement, box = viewBox(stop, svg, true);
+  const natural = Math.min(box[2] * (opensMadeView(stop) ? mostPx() : 1), 1200); // never larger than it is drawn
   svg.setAttribute("viewBox", box.join(" "));
-  svg.style.maxWidth = Math.min(box[2] * (made ? mostPx() : 1), 1200) + "px";   // a part is never larger than it is drawn
+  const high = figure.classList.contains("whole") ? WHOLE : SMALL;
+  figure.style.width = `min(100%, ${natural}px, calc(${high} * ${box[2] / box[3]}))`;
 }
-if (source) sections.forEach((section, n) => {
-  const stop = stops.find(s => s.id === section.id);
-  if (!stop) return;
-  const figure = document.createElement("figure"), svg = copy(`still${n}`);
-  figure.className = "still";
+function addStill(prefix, stop, kind, place) {
+  const figure = document.createElement("figure"), svg = copy(prefix);
+  figure.className = kind;
+  figure.append(svg);
+  place(figure);
   frameStill(svg, stop);
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", stop.title || "Drawing");
@@ -371,18 +387,25 @@ if (source) sections.forEach((section, n) => {
   if (opensMade(source, stop)) putSettled(svg);                 // a still is the end of its stop
   stills.push([svg, stop]);
   if ((stop.open || []).length) svg.dataset.opened = "";
-  figure.append(svg);
-  $("h2", section).after(figure);
+  opensLarger(figure, true, stop);
   figure.onclick = () => enlarge(figure, stop);
   figure.onkeydown = event => {
-    if (!["Enter", " "].includes(event.key) || !figure.classList.contains("zoom")) return;
+    if (!["Enter", " "].includes(event.key)) return;
     event.preventDefault();
     enlarge(figure, stop);
   };
   new ResizeObserver(() => fit(figure, stop)).observe(figure);
-});
+}
+if (source) {
+  addStill("whole", {title: $("h1").textContent}, "still whole", figure => $("#text").prepend(figure));
+  sections.forEach((section, n) => {
+    const stop = stops.find(s => s.id === section.id);
+    if (stop && inScan.has(stop.id)) addStill(`still${n}`, scanStop(stop), "still", figure => $("h2", section).after(figure));
+  });
+}
+addEventListener("resize", () => stills.forEach(([svg, stop]) => fit(svg.parentElement, stop)));
 
-/* A still whose smallest name is too small to read opens larger in the drawer, where it scrolls */
+/* A still opens larger in the drawer, where it scrolls: large enough that its smallest name is read */
 const SMALLEST = 9;                                             // px
 function smallestName(svg) {
   const frame = svg.getBoundingClientRect();
@@ -402,10 +425,8 @@ function fit(figure, stop) {
   if (!svg.getBoundingClientRect().width) return;               // not on show
   frameStill(svg, stop);
   cropNames(svg, stop, viewBox(stop, svg, true), home);
-  const zoom = smallestName(svg) < SMALLEST;
-  opensLarger(figure, zoom, stop);
 }
-/* A picture too small to read is a button that opens it in the drawer */
+/* A picture that opens in the drawer is a button */
 function opensLarger(holder, zoom, stop) {
   holder.classList.toggle("zoom", zoom);
   const attributes = {tabindex: "0", role: "button", "aria-label": `Open larger: ${stop.title}`};
@@ -420,11 +441,16 @@ function enlarge(holding, stop) {
   const now = Math.min(box.width / w, box.height / h);          // px for one unit of the drawing
   const needed = SMALLEST * now / smallestName(shown);
   const svg = copy("zoom"), holder = document.createElement("div");
+  // The larger picture of the whole drawing has room for the layers' names, which the one in the column may not.
+  const held = isWhole(shown) ? stopFrame(source, stop, stops, home, [Infinity, Infinity], false) : null;
+  const frame = held ? held.frame : viewBox(stop, shown);
+  svg.toggleAttribute("data-levels", Boolean(held?.levels));
   light(svg, stop);
   trim(svg);
   if (opensMade(source, stop)) putSettled(svg);
-  svg.setAttribute("viewBox", viewBox(stop, shown).join(" "));
-  svg.style.width = w * Math.max(1, needed * 1.2) + "px";
+  svg.setAttribute("viewBox", frame.join(" "));
+  const least = opensMadeView(stop) && holding !== stage ? mostPx() : 1; // px for a unit, as a still was drawn
+  svg.style.width = frame[2] * Math.max(least, needed * 1.2) + "px";
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", stop.title);
   holder.className = "zoomed";
@@ -432,7 +458,7 @@ function enlarge(holding, stop) {
   $("#drawer-body").replaceChildren(holder);
   drawer.classList.add("wide");
   drawer.showModal();
-  cropNames(svg, stop, viewBox(stop, shown), home);             // it is measured, so it has to be on show
+  cropNames(svg, stop, frame, home);                            // it is measured, so it has to be on show
 }
 
 /* In a narrow Scroll the whole drawing can be too small to read, so the stage opens larger as a still does. It is

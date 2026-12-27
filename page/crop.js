@@ -369,6 +369,33 @@ function frameRound(boxes, margin, whole) {
   return [x - (wide - w) / 2, y - (tall - h) / 2, wide, tall];
 }
 
+/* Scan frames a stop as it says, but one that would show the whole drawing is framed on what it lights, opens or
+   lifts */
+function scanStop(stop) {
+  const whole = !stop.view || stop.view === "all" || !stop.view.length;
+  if (!whole || stop.box || closedKeep(stop)) return stop;
+  const on = [...litParts(stop), ...(stop.lift || [])];
+  return on.length || (stop.open || []).length ? {...stop, view: on} : stop;
+}
+
+/* The ids of the stops that have a picture in Scan. A stop has none where it shows what the last picture above it
+   shows, or the whole drawing with nothing lit, opened or lifted: that one stands at the start of the reading.
+   `drawingAt` gives the drawing as a stop ends. The frames are a desktop's, so that no window changes the answer. */
+function scanPictures(drawingAt, stops, home) {
+  const sorted = ids => [...ids || []].sort();
+  const found = new Set();
+  let last = "";
+  for (const stop of stops) {
+    const {frame} = stopFrame(drawingAt(stop), scanStop(stop), stops, home, [1200, Infinity], false);
+    const changes = [stop.lit, stop.open, stop.lift].map(sorted);
+    if (!closedKeep(stop) && changes.every(ids => !ids.length) && holdsAll(frame, home)) continue;
+    const shows = JSON.stringify([frame.map(Math.round), ...changes, closedKeep(stop), sorted(stop.keep)]);
+    if (shows !== last) found.add(stop.id);
+    last = shows;
+  }
+  return found;
+}
+
 function cropNames(svg, stop, frame, whole) {
   if (!svg.getBoundingClientRect().width) return;               // not on show: asked again when it is
   const seen = seenArea(svg, frame), shown = stopIds(svg, stop), closer = !holdsAll(frame, whole);

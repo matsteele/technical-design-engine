@@ -59,7 +59,8 @@ test('the name is hidden in the still, on the stage, in the drawer and on the sh
     await wait(200);
     const expected = [NAME, FILES, ['writes the file', '0']];
     assert.deepEqual(await page.evaluate(HIDDEN('#first .still')), expected);
-    assert.deepEqual((await page.evaluate(HIDDEN('#second .still'))).map(([, opacity]) => opacity), ['1', '1', '1']);
+    // Its view is not given, so Scan frames it on the files it lights: the other part's name is cut and hidden.
+    assert.deepEqual((await page.evaluate(HIDDEN('#second .still'))).map(([, opacity]) => opacity), ['0', '1', '1']);
     await page.evaluate(`const figure = document.querySelector('#first .still'); figure.classList.add('zoom'); figure.click()`);
     assert.deepEqual(await page.evaluate(HIDDEN('#drawer-body')), expected);
     await page.evaluate(`document.getElementById('drawer').close(); document.querySelector('[data-mode="scroll"]').click()`);
@@ -144,16 +145,16 @@ test('the keyboard reaches a part that leads to the text, and Enter follows it',
   const folder = writeShop(join(temporary(), 'shop'));
   assert.equal(run(['build', folder]).status, 0);
   const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
-  await page.goto(join(folder, 'page.html'));
+  await page.goto(join(folder, 'page.html'), '#scroll/overview');       // in Scan a picture opens larger instead
   await rested(page);
   const reached = await page.evaluate(`(() => {
-    const parts = [...document.querySelectorAll('figure.still g.goes')];
+    const parts = [...document.querySelectorAll('#stage g.goes')];
     return [parts.length, parts.filter((g) => g.tabIndex === 0 && g.getAttribute('role') === 'link').length,
       parts.every((g) => g.querySelector('title').textContent)];
   })()`);
   assert.ok(reached[0] > 0);
   assert.deepEqual(reached.slice(1), [reached[0], true]);
-  await page.evaluate(`document.querySelector('figure.still g.goes[id$=part-till]').focus()`);
+  await page.evaluate(`document.querySelector('#stage g.goes[id$=part-till]').focus()`);
   await page.press('Enter', 'Enter', 13, '\\r');
   assert.equal(await page.evaluate("document.querySelector('li.reached').textContent.includes('card service')"), true);
 }));
