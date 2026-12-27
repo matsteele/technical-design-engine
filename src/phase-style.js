@@ -42,9 +42,9 @@ export function phaseStyle(count) {
     `${at}{${set(DIMMED.map((name) => [`--${name}`, `--phase-dim-${name}`]))}}`,
     `${at} text.small{stroke:var(--floor,${light['--phase-dim-floor']})}`,
     // Not --slab-top: a line that is lit or later gives its own to what it holds, and the word is not on its faces.
-    `${at} text.small[data-ground=slab]{stroke:var(--phase-dim-slab-top,${light['--phase-dim-slab-top']})}`,
+    `${at} text.small[data-ground=slab]{stroke:${v('--phase-dim-slab-top')}}`,
     `${at} text.small[data-ground=paper]{stroke:var(--paper,#fff)}`,
-    `${at} [data-place=behind] .name text,${at} text.band{fill:var(--phase-dim-quiet,${light['--phase-dim-quiet']})}`,
+    `${at} [data-place=behind] .name text,${at} text.band{fill:${v('--phase-dim-quiet')}}`,
     `${at} [data-when=past]{${set(faces('rest', (face) => `--phase-full-rest-${face}`))}}`,
     ...phases.map((n) => {
       const lit = (face) => `--phase-${n}-${face}`;

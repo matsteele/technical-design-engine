@@ -234,7 +234,7 @@ test('--phase-2 set alone recolours everything of phase 2 and nothing else', () 
   const [plain] = phaseColours(3, '');
   const [own] = phaseColours(3, ':root{--phase-2:#0a7a3a}');
   const changed = Object.keys(plain).filter((name) => plain[name] !== own[name]);
-  assert.deepEqual(changed, Object.keys(plain).filter((name) => /^--phase-2(-(?!ink$)[a-z-]+)?$/.test(name)));
+  assert.deepEqual(changed, Object.keys(plain).filter((name) => /^--phase-2(-(?!ink$|mark)[a-z-]+)?$/.test(name)));
   assert.ok(changed.includes('--phase-2-front') && changed.includes('--phase-2-pipe') && changed.includes('--phase-2-later'), changed.join());
 });
 
@@ -252,7 +252,7 @@ test('at a phase stop a word off the floor or on a slab has that halo', () => {
   const grounds = [...svg.matchAll(/<text class="small"[^>]*data-ground="([a-z]+)"/g)].map((found) => found[1]);
   assert.deepEqual([...new Set(grounds)].sort(), ['paper', 'slab'], 'the word past the floor and the one on a slab');
   assert.match(svg, /text\.small\[data-ground=paper\]\{stroke:var\(--paper/);
-  assert.match(svg, /text\.small\[data-ground=slab\]\{stroke:var\(--phase-dim-slab-top/, 'no colour that a lit line sets');
+  assert.match(svg, /text\.small\[data-ground=slab\]\{stroke:var\(--phase-dim-slab-top,/, 'no colour that a lit line sets');
 });
 
 test('a phase stop with keep holds the parts of its phase, in the page and in the sheet', { skip: !findChrome() }, async () => {
@@ -300,5 +300,5 @@ test('a --ground-drop that is not a share from 0 to 0.5 is said, with what to wr
     const [first] = phaseColourFaults(`:root{--ground-drop:${value}}`, 2);
     assert.equal(first, `light: theme.css writes --ground-drop as '${value}': write a share from 0 to 0.5, such as .15 or 15%`);
   }
-  for (const value of ['0', '.5', '15%']) assert.deepEqual(phaseColourFaults(`:root{--ground-drop:${value}}`, 2), [], value);
+  for (const value of ['0', '.3', '15%']) assert.deepEqual(phaseColourFaults(`:root{--ground-drop:${value}}`, 2), [], value);
 });

@@ -24,7 +24,8 @@ export const DIMMED = [
 ];
 const INK_REACH = 4.6;
 const MOST_DROP = 0.5;
-const QUIET = ['#666d74', '#9aa1a8']; // as the page has it
+const QUIET = ['#666d74', '#9aa1a8']; // as the page has it, and the side of a box below
+const SIDE = ['#d5d5cf', '#1f2327'];
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const rgb = (hex) => {
@@ -152,7 +153,7 @@ function schemeColours(count, theme, mode) {
     for (const [face, [light, chroma]] of Object.entries(TONE[mode])) {
       out[`--phase-${n}-${face}`] = lch(light + (LIT[face] ?? 0), Math.min(chroma, most), hue);
     }
-    const marked = markColours(ink, [out[`--phase-${n}-top`], out[`--phase-${n}-pipe`]], hex('--paper'), hex('--side'));
+    const marked = markColours(ink, [out[`--phase-${n}-top`], out[`--phase-${n}-pipe`]], hex('--paper'), hex('--side', SIDE[mode]));
     for (const [name, value] of Object.entries(marked)) out[`--phase-${n}-${name}`] = value;
     out[`--phase-${n}-later`] = mix(own, floor, 0.45);
     out[`--phase-${n}-later-ink`] = readable(reach(ink, out[`--phase-${n}-later`]), out[`--phase-${n}-later`]);
