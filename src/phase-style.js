@@ -96,8 +96,10 @@ export function phasePageStyle(count, theme) {
     + '.legend .phases>[role=listitem]{cursor:default;border-radius:3px}\n'
     + `.legend .phases [aria-current] .name{font-weight:700;color:${INK}}\n`
     + `.legend .phases [aria-current] svg.drawing polygon{stroke-width:2.6}\n`
-    + Array.from({ length: count }, (_, i) => `.legend .phases [data-when=later] .p${i + 1} polygon{fill:var(--phase-${i + 1}-later)}`
-      + `.legend .phases [data-when=later] .p${i + 1} .digit{stroke:var(--phase-${i + 1}-later-ink)}\n`).join('')
+    + Array.from({ length: count }, (_, i) => {
+      const [tile, own] = [`.legend .phases [data-when=later] .p${i + 1}`, `--phase-${i + 1}-later`];
+      return `${tile} polygon{fill:var(${own})}${tile} .digit{stroke:var(${own}-ink)}\n`;
+    }).join('')
     + '@media (max-width:767px){.legend .phases .name{display:none}'
     + '.legend .phases [aria-current] .name,.legend .phases :focus .name{display:inline}}\n';
 }
