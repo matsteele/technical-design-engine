@@ -255,6 +255,7 @@ test('at a phase stop a word off the floor or on a slab has that halo', () => {
   const grounds = [...svg.matchAll(/<text class="small"[^>]*data-ground="([a-z]+)"/g)].map((found) => found[1]);
   assert.deepEqual([...new Set(grounds)].sort(), ['paper', 'slab'], 'the word past the floor and the one on a slab');
   assert.match(svg, /text\.small\[data-ground=paper\]\{stroke:var\(--paper/);
+  assert.match(svg, /:has\(\.floor\.away\) text\.small\{stroke:var\(--paper/, 'where `keep` takes the floor out');
   assert.match(svg, /text\.small\[data-ground=slab\]\{stroke:var\(--phase-dim-slab-top,/, 'no colour that a lit line sets');
 });
 
