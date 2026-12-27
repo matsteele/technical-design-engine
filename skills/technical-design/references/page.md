@@ -211,6 +211,7 @@ gets its own explorable estimate early.
   the stop lights, lifts and keeps, framed round it, and `view` is not used (`check` fails a stop left empty); `"narrow": [parts and views]` is what a phone's
   frame holds, in place of `box` too. A stop that opens a view cannot always show every lit part with readable names:
   `check --full` warns of each one left out, and lighting fewer parts far from the view clears it.
+  `{"phase": n}` shows one phase (`drawing.md`, section 12) and takes no `lit`, `open` or `lift`.
 - **`body`** lists items in page order:
 
 | Item | Form |

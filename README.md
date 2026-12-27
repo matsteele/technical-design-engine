@@ -119,7 +119,7 @@ name that runs past its part in this font and would not in Helvetica. Shorten th
       "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
                {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
 
-A picture may also `lift` one part (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
+A picture may also `lift` one part, or name a `phase` (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
 stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. What stands on a base as a
 storey stays where a line that stays ends on that base. `view` is not used at such a stop, and `check` says so. Such a stop with nothing lit, lifted or kept is empty, and
 `check` fails it. A file may carry `"group": "..."`, a heading over its sections and any
@@ -228,6 +228,7 @@ A part:
 | `place` | Required. `base` (a slab others stand on), `built` or `own` (the row), `behind` (outside systems), `front` (people). See Places below |
 | `name` | Words on the part; the id where absent |
 | `order` | A number: left to right among the parts of one place |
+| `phase` | The phase or phases that build it (Phases, below) |
 | `state` | `exists` (default), `in-progress` or `not-started` |
 | `extends` | A list of `base` part ids that this `built` part, or this base, stands on; no line is drawn |
 | `feeds` | An id, or a list: a line from this part to each, where nothing else joins the two |
@@ -531,6 +532,24 @@ left out; people's lines end on the footprint. The `lift` check, and `build`, re
 of anything but a `built` part with `extends`, of two parts, of a part the stop opens, or under a process the
 stop lights or opens. A hand-made `drawing.svg` holds what it was drawn with: draw it again under the perspective with
 a new lift. `check` warns where the part and its base have the same `state`.
+
+**Phases** (perspective). For a design built in steps that a reader must tell apart. `scene.json` names them in order,
+2 to 5, each name 1 to 28 characters: `"phases": [{"name": "Export to a file"}, {"name": "Send the link"}]`. Then:
+
+- Every part that is not built says the phase that first builds it, `"phase": 1`; a rising list, `[1, 2]`, where a
+  later phase adds to it. A part that exists and is not built on has none.
+- A process takes the latest first phase of what it uses, a line the later of its two ends. A flow, or an item of a
+  view, may say its own where that is later.
+- `"picture": {"phase": 2}` in the text is a stop of a phase. It takes no `lit`, `open` or `lift`: what phase 2 builds
+  is shown strong, earlier things as they are, later ones pale.
+
+Parts stand on numbered courses in the phase's colour, processes carry a numbered tile, later lines a bead, and the key
+names the phases. `theme.css` may set `--phase-1` to `--phase-5` (the phases of this design, in order), each with
+`--phase-N-ink` for its number, and `--pool`, `--pool-edge` and `--ground-drop` (how far the ground dims, such as
+`.15`). Write them as `#rrggbb`, as also the floor, slab, context, rest and pipe colours and `--ink` and `--paper`.
+`check` (`contrast`) fails a number under 4.5 to 1 on its colour, a name under 4.5 to 1 on a lit or later face, two
+neighbouring phases within 8 L* of each other, and a phase colour within 10 (CIEDE2000) of `--lit`, `--sme` or
+`--done`. Without the perspective phases are not drawn, and the build says so.
 
 **A drawing of your own.** `design.json` may name a `drawing.svg` in place of the scene. Start from
 `made/drawing.svg`, which `draw` writes. Its contract:

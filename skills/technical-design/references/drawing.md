@@ -265,3 +265,15 @@ says new on old. A stop lifts a part, or opens it, or shows the process over it.
 
 **Check each stop in a second.** Look at the picture small and say what it is about. If the
 answer is not the stop's title, light fewer things, or give the idea another form.
+
+## 12. Phases
+
+Phases are for a design built in steps a reader must tell apart. One phase needs none. `scene.json` names them
+(`phases`), and the engine draws the numbers and the colours (README, Phases; perspective only).
+
+- Give every part to be built the phase that first builds it. Use a list only where the text says what the later
+  phase adds.
+- Introduce the phases in the first tab, one stop each (`"picture": {"phase": n}`), in order. A closing tab may repeat
+  the same stops.
+- After that, light parts for what the text is about, not for their phase.
+- Never set a colour for a phase in the scene. Never use a phase colour for anything else.

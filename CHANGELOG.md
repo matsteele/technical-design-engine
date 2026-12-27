@@ -2,6 +2,14 @@
 
 Each version says what a design must change to move up to it.
 
+## Unreleased
+
+Nothing to change in a design without phases.
+
+- Perspective: phases. `scene.json` may name the steps a design is built in (`phases`, and `phase` on parts, flows and
+  view items), and a stop may show one (`"picture": {"phase": 2}`): numbered courses, tiles and beads, a second line in
+  the key, and colours that `theme.css` may set and `check` holds to being read (README, Phases).
+
 ## 0.6.1
 
 Build again. Most designs need no change. Look at these:
