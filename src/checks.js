@@ -159,8 +159,14 @@ function subjectsOf({ files, requirements }) {
     .map((section) => [section.id, new Set(headlines(section).flat().flatMap(named))]));
 }
 
+/** The two ends of each line a phase lights: a stop of the phase shows them with it. */
+const litEnds = (stop, { svg }) => (stop.phase ? [...elements(parse(svg))]
+  .filter((node) => node.attrs.has('data-to') && node.attrs.get('data-phase')?.split(' ').includes(String(stop.phase)))
+  .flatMap((node) => [node.attrs.get('data-from'), ...node.attrs.get('data-to').split(' ')]) : []);
+
 /** What a stop shows: what it lights, lists in `view` or `keep`, and the parts of the views it opens. */
 const shownAt = (stop, drawing) => new Set([
+  ...litEnds(stop, drawing),
   ...stop.lit, ...viewed(stop), ...(stop.keep ?? []), ...phasedAt(stop, drawing),
   ...stop.open.map((view) => drawing.views.get(view)?.part),
 ]);

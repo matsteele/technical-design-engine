@@ -406,3 +406,11 @@ test('with `keep`, a word on a base that stays takes the halo of the base', { sk
     await gives(page, `getComputedStyle(${word}).stroke === 'rgb(255, 255, 255)'`, false);
   });
 });
+
+test('at a phase stop the two ends of a lit line count as shown', () => {
+  const made = folder([{ phase: 2 }], (scene) => { scene.flows[0].phase = 2; });
+  edit(made, 'text.json', (text) => { text.sections[0].body.push({ text: 'The ((store|files)) takes it.' }); });
+  const built = run(['build', made]);
+  assert.equal(built.status, 0, built.stderr);
+  assert.doesNotMatch(run(['check', made]).stdout, /names [a-z, -]*files[a-z, -]*, neither lit nor open/);
+});
