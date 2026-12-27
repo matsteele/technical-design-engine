@@ -84,7 +84,7 @@ export function phaseStyle(count) {
     ...phases.flatMap((n) => [
       `${P}[data-phase-at="${n}"] .phase-key.k${n} .chip polygon{stroke-width:2.4}`,
       `${P}[data-phase-at="${n}"] .phase-key.k${n} text{font-weight:700;fill:${INK}}`,
-      ...phases.filter((later2) => later2 > n).map((m) => (
+      ...phases.filter((m2) => m2 > n).map((m) => (
         `${P}[data-phase-at="${n}"] .phase-key.k${m} .chip polygon{fill:${v(`--phase-${m}-later`)}}`
         + `${P}[data-phase-at="${n}"] .phase-key.k${m} .chip .digit{stroke:${v(`--phase-${m}-later-ink`)}}`)),
     ]),

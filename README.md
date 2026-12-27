@@ -119,8 +119,8 @@ name that runs past its part in this font and would not in Helvetica. Shorten th
       "body": [{"text": "The ((export job|export-job)) is new. See [the data](#overview).", "about": ["export-job"]},
                {"para": "[[It runs in the background|DEMO-1]] and {{keeps one file|R1}}."}]}]}
 
-A picture may also `lift` one part, or name a `phase` (below). On a stop that opens nothing, `"keep": ["worker"]` shows only what the
-stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. What stands on a base as a
+A picture may also `lift` one part, or name a `phase` (below). On a stop that opens nothing,
+`"keep": ["worker"]` shows only what the stop lights, lifts and keeps: the rest is left out and the frame goes round what is left. What stands on a base as a
 storey stays where a line that stays ends on that base. `view` is not used at such a stop, and `check` says so. Such a stop with nothing lit, lifted or kept is empty, and
 `check` fails it. A file may carry `"group": "..."`, a heading over its sections and any
 that follow, up to another heading.
