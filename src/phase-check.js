@@ -29,6 +29,10 @@ function schemeFaults(colours, signs, count) {
       const far = de00(own, value);
       if (far < APART) found.push(`${name} is ${said(far)} from ${sign} (CIEDE2000); it needs ${APART}: choose another colour for ${name}`);
     }
+    for (const [face, on] of [['top', 'a lit top'], ['pipe', 'a lit tablet']]) {
+      const shown = contrast(colours[`${name}-mark`], colours[`${name}-${face}`]);
+      if (shown < READ) found.push(`a mark on ${on} of ${name} is ${said(shown)} to 1; it needs ${READ} to 1: choose another ${name}`);
+    }
     const read = contrast(colours['--ink'], colours[`${name}-front`]); // names stand on fronts
     if (read < READ) found.push(`a name on the lit front of ${name} is ${said(read)} to 1; it needs ${READ} to 1: choose another ${name}`);
   }

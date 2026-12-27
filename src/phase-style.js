@@ -52,6 +52,13 @@ export function phaseStyle(count) {
         ['--path', lit('pipe')], ['--pipe-shine', lit('front')],
       ])};--mark:${INK}}`;
     }),
+    // A mark on a lit top takes an ink that reads there. A base carries its mark on its front, which the ink reads on.
+    ...phases.flatMap((n) => {
+      const art = `${P}[data-phase-at="${n}"] [data-when=now]:not([data-place=base]) g.art`;
+      const mark = v(`--phase-${n}-mark`);
+      return [`${art} *{stroke:${mark}} ${art} .ink{fill:${mark}} ${art} .paper{fill:${v(`--phase-${n}-mark-paper`)}}`,
+        `${art} .soft,${art} .shade,${art} .wash{fill:${v(`--phase-${n}-mark-soft`)}}`];
+    }),
     `${now}>polygon,${now}>.body>polygon,${now}>.course polygon{stroke-width:2.2}`,
     `${now} .round polygon.rim{stroke-width:4.4}`,
     `${now} .way,${now} .collar{fill:var(--path,${light['--phase-1-pipe']});stroke:${INK}}`,

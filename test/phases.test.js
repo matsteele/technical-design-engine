@@ -275,3 +275,12 @@ test('a double quote in the name of a phase builds', () => {
   assert.equal(built.status, 0, built.stderr);
   assert.match(read(made, 'made/drawing.svg'), /aria-label="Phase 1: Fill the &quot;bank&quot;"/);
 });
+
+test('a mark on a lit top or tablet takes an ink that reads there, in both schemes', () => {
+  for (const colours of phaseColours(3, '')) {
+    for (const n of [1, 2, 3]) {
+      for (const face of ['top', 'pipe']) assert.ok(contrast(colours[`--phase-${n}-mark`], colours[`--phase-${n}-${face}`]) >= 4.5, `${n} ${face}`);
+    }
+  }
+  assert.match(drawn(), /\[data-phase-at="1"\] \[data-when=now\]:not\(\[data-place=base\]\) g\.art \*\{stroke:var\(--phase-1-mark,/);
+});

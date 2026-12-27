@@ -89,6 +89,14 @@ const share = (value) => {
   return found ? Math.min(1, Number(found[1]) / (found[2] ? 100 : 1)) : null;
 };
 
+/** A part's mark on a lit top, or on the pipe tone under a tablet: the ink where it reads on both, else black or white. */
+function markColours(ink, faces, paper, soft) {
+  const least = (colour) => Math.min(...faces.map((face) => contrast(colour, face)));
+  if (least(ink) >= INK_REACH) return { mark: ink, 'mark-paper': paper, 'mark-soft': soft };
+  const mark = least('#000000') > least('#ffffff') ? '#000000' : '#ffffff';
+  return { mark, 'mark-paper': faces[0], 'mark-soft': faces[0] };
+}
+
 /** The colour properties of a theme that the phases mix from, and that are not written as #rrggbb. */
 export function colourFaults(theme, count) {
   const own = [...Array.from({ length: count }, (_, i) => [`--phase-${i + 1}`, `--phase-${i + 1}-ink`]).flat(),
@@ -133,6 +141,8 @@ function schemeColours(count, theme, mode) {
     for (const [face, [light, chroma]] of Object.entries(TONE[mode])) {
       out[`--phase-${n}-${face}`] = lch(light + (LIT[face] ?? 0), Math.min(chroma, most), hue);
     }
+    const marked = markColours(ink, [out[`--phase-${n}-top`], out[`--phase-${n}-pipe`]], hex('--paper'), hex('--side'));
+    for (const [name, value] of Object.entries(marked)) out[`--phase-${n}-${name}`] = value;
     out[`--phase-${n}-later`] = mix(own, floor, 0.45);
     out[`--phase-${n}-later-ink`] = readable(reach(ink, out[`--phase-${n}-later`]), out[`--phase-${n}-later`]);
   });
