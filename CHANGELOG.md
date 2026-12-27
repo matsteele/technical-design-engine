@@ -36,6 +36,11 @@ Also new; every page has the new frame:
 - The page round the drawing is one frame for every design: the drawing left and the text right with the divider and the
   stops' dots between them; a bar with the groups as tabs, the filters, the title and a Scroll or Scan switch; a number
   line over each title; the stops not being read faded.
+- Scan reads as a document. The whole drawing stands once, at its start. A section's picture is small, under its title,
+  and where the stop frames no less than the whole drawing it is framed on what the stop lights, opens or lifts. A
+  section whose picture would show nothing new has none. Every picture opens larger on a click, a tap, Enter or Space,
+  so a click on a part in Scan no longer goes to its point.
+- Scan has a contents list at the right of the text from three sections up, and under 900 px a strip under the bar.
 - A page opens light, whatever the computer is set to. A button beside the Scroll or Scan switch (on a phone, at the
   end of the filters' row) turns it dark, and the browser remembers. The dark block of a `theme.css` is what that button
   shows; printing and `made/sheet.html` are light. Nothing to change in a design.

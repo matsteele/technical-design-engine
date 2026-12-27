@@ -32,8 +32,10 @@ async function opened(newPage, path, [width, height], hash = '') {
 
 const follow = `document.querySelector('#text a[href="${DEEP}"]').click()`;
 const facts = `(() => {
-  const scroll = document.body.classList.contains('scroll'), bar = document.querySelector('nav').offsetHeight;
-  const covered = scroll && innerWidth < 768 ? bar + document.querySelector('#stage').offsetHeight : 0;
+  const scroll = document.body.classList.contains('scroll'), nav = document.querySelector('nav').offsetHeight;
+  const strip = !scroll && innerWidth < 900 ? document.querySelector('#contents')?.offsetHeight ?? 0 : 0;
+  const bar = nav + strip;                       // in a narrow Scan the contents' strip stands under the bar
+  const covered = scroll && innerWidth < 768 ? nav + document.querySelector('#stage').offsetHeight : 0;
   return { reading: scroll ? 'scroll' : 'scan', hash: location.hash, bar, covered,
     line: covered + (innerHeight - covered) * .4,
     top: document.getElementById('parts/deep').getBoundingClientRect().top,

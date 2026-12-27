@@ -54,10 +54,16 @@ test('the names show at a whole closed stop only, at 9 px or more', { skip }, ()
     await page.close();
     return found;
   };
-  const stills = ['#overview', '#sheet', '#today', '#two'].map((id) => `${id} .still svg`);
+  // The whole drawing at the start of Scan, then stills framed on less than the whole, opened or not.
+  const stills = ['.whole', '#overview .still', '#sheet .still', '#today .still'].map((at) => `${at} svg`);
   const wide = await look(1440, 900, 'page.html', stills);
-  assert.deepEqual(wide.map(([shown]) => shown), [true, false, false, false]);
-  assert.ok(wide[0][1] >= 9, `${wide[0][1]} px`);
+  assert.deepEqual(wide.map(([shown]) => shown), [false, false, false, false]); // the column is too narrow for them
+  const page = await newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.goto(join(folder, 'page.html'));
+  await page.evaluate('new Promise((done) => setTimeout(done, 300))');
+  await page.evaluate(`document.querySelector('.still.whole').click()`);     // the larger picture has the room
+  const [shown, size] = await page.evaluate(SHOWN('.zoomed svg'));
+  assert.ok(shown && size >= 9, `${shown}, ${size} px`);
   assert.deepEqual((await look(390, 844, 'page.html', stills)).map(([shown]) => shown), [false, false, false, false]);
   const sheet = await look(1440, 900, 'made/sheet.html', ['article:nth-child(1) .picture svg', 'article:nth-child(2) .picture svg']);
   assert.deepEqual(sheet.map(([shown]) => shown), [true, false]);

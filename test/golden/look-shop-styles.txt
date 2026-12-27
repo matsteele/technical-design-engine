@@ -82,8 +82,12 @@ caption{text-align:left;color:var(--quiet)}
   white-space:pre-line;text-align:left;background:var(--ink);color:var(--paper);border-radius:4px;pointer-events:none}
 .points-at{cursor:help}
 .drawing g.lit-hover{filter:drop-shadow(0 0 3px var(--lit))}
-.still{width:min(1200px,100vw - 32px);margin:8px 0 14px 50%;transform:translateX(-50%)}
-.still svg{display:block;width:100%;height:auto;max-height:80vh;margin:0 auto} .still.zoom{cursor:zoom-in}
+/* A phrase of a section that has no picture has nothing to light */
+body:not(.scroll) section:not(:has(figure.still)) .points-at{cursor:auto}
+/* A picture of Scan: the script gives it its width, so that a small one stands under its title at the left */
+.still{margin:6px 0 10px;border-radius:4px} .still.whole{margin:20px auto 0}
+.still svg{display:block;width:100%;height:auto} .still.zoom{cursor:zoom-in}
+.still:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #stage>svg{display:block;width:100%;height:auto}
 .drawing .lit polygon{stroke:var(--lit);stroke-width:3}
 .drawing text.cropped,.drawing .away{opacity:0!important}
@@ -144,7 +148,6 @@ body.scroll #stage{top:var(--bar,96px);height:calc(100vh - var(--bar,96px))}
 #groups button:disabled{color:var(--quiet);opacity:.5}
 body.grouped #text{padding-bottom:60vh}
 .drawing g.goes{cursor:pointer} .drawing g.goes:hover{filter:drop-shadow(0 0 3px var(--lit))}
-figure.still.zoom .drawing g.goes{cursor:zoom-in;filter:none}
 .drawing .away,.drawing text.cropped{pointer-events:none}
 li.reached{background:var(--panel);outline:2px solid var(--lit)}
 /* The rail between the drawing and the text: the line, the divider on it, and a dot for each stop of the group, the
@@ -203,6 +206,46 @@ body.scroll #dots{display:flex}
   #dots button::before{content:"";position:absolute;inset:-16.5px}
   #divider{width:44px;margin-left:-22px}
 }
+/* The contents of Scan (page/contents.js). It is a `nav` too, so the bar's own rules are set back here. */
+#contents{display:block;min-width:0;min-height:0;padding:0;gap:0;border:0;background:none;font-size:12.5px;line-height:1.4;
+  color:var(--quiet)}
+#contents ul{list-style:none;margin:0;padding:0}
+#contents ul ul{margin:2px 0 6px 8px;padding-left:6px;border-left:1px solid var(--rule)}
+#contents a{display:block;padding:3px 8px;border-radius:4px;color:var(--quiet);text-decoration:none}
+#contents a[href]:hover{color:var(--ink)}
+#contents li.here>a{background:color-mix(in srgb,var(--accent) 11%,var(--paper));color:var(--ink)}
+#contents a[aria-current]{color:var(--accent);font-weight:600}
+#contents a[aria-disabled]{opacity:.5}
+#contents .n{margin-right:6px;font-variant-numeric:tabular-nums}
+body.scroll #contents{display:none}
+body.has-contents:not(.scroll) #text{padding-bottom:60vh}
+@media screen and (min-width:900px){
+  body.has-contents:not(.scroll) main{display:grid;grid-template-columns:minmax(0,760px) 220px;grid-template-rows:auto 1fr;
+    justify-content:center;align-items:start;column-gap:32px;padding-right:12px}
+  body.has-contents:not(.scroll) header{grid-area:1/1;width:100%;min-width:0}
+  body.has-contents:not(.scroll) #text{grid-area:2/1;width:100%;min-width:0}
+  body:not(.scroll) #contents{grid-area:1/2/3/3;position:sticky;top:calc(var(--bar,64px) + 16px);margin-top:32px;z-index:1}
+  #contents .strip{display:none}
+  #contents-list{max-height:calc(100vh - var(--bar,64px) - 48px);overflow-y:auto}
+}
+@media screen and (max-width:899px){
+  body:not(.scroll) #contents{position:sticky;top:var(--bar,44px);z-index:2;background:var(--paper);border-bottom:1px solid var(--rule)}
+  #contents .strip{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px var(--gut);border:0;
+    border-radius:0;background:none;font-size:12.5px;text-align:left}
+  #contents .strip b{color:var(--ink)}
+  #contents .now{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #contents .arrow::before{content:"\25BE"} #contents.open .arrow::before{content:"\25B4"}
+  #contents-list{display:none;position:absolute;left:0;right:0;top:100%;overflow-y:auto;padding:6px var(--gut);
+    background:var(--paper);border-bottom:1px solid var(--rule);
+    max-height:min(60vh,100vh - var(--bar,60px) - var(--strip,44px) - 80px)}
+  #contents.open #contents-list{display:block}
+  body.has-contents:not(.scroll) :is(section,#text li){scroll-margin-top:calc(var(--bar,44px) + var(--strip,0px) + 8px)}
+}
+@media (max-width:767px),(pointer:coarse){
+  #contents button.strip{min-height:44px}
+  #contents a{display:flex;align-items:center;min-height:44px}
+}
+@media print{#contents{display:none!important}}
 </style>
 <style>
 #modes,#filter,#scheme{display:none!important}

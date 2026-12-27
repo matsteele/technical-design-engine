@@ -93,7 +93,7 @@ const SEEN = (selector) => `(() => {
   return {
     rise: new DOMMatrix(getComputedStyle(body).transform).f,
     ties: getComputedStyle(body.previousElementSibling).opacity,
-    away: [...svg.querySelectorAll('.away')].map((e) => named(e).trim()).sort(),
+    away: [...svg.querySelectorAll('.away')].filter((e) => !e.matches('.key, .key-sign, .key-sign + text')).map((e) => named(e).trim()).sort(),
   };
 })()`;
 
