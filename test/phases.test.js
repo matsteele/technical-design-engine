@@ -191,3 +191,66 @@ test('in the page a phase stop sets what stands how, and the key marks the phase
     assert.deepEqual(page.errors, []);
   });
 });
+
+test('in a narrow window only the phase read or focused is named, and a tile hovered outlines its parts', { skip: !findChrome() }, async () => {
+  const made = folder([{ phase: 1 }, { phase: 2 }]);
+  run(['build', made]);
+  await withChrome(async (open) => {
+    const page = await open({ width: 390, height: 844, reducedMotion: true });
+    await page.goto(join(made, 'page.html'), '#scroll/data');
+    const names = `[...document.querySelectorAll('.legend .phases [data-n] .name')].map((e) => getComputedStyle(e).display !== 'none')`;
+    await gives(page, names, [false, true]);
+    await page.evaluate(`document.querySelector('.phases [data-n="1"]').focus()`);
+    await gives(page, names, [true, true]);
+    await page.evaluate('document.activeElement.blur()');
+    const outlined = `document.querySelectorAll('#stage g.lit-hover').length`;
+    const send = (type) => page.evaluate(`void document.querySelector('.phases [data-n="1"]').dispatchEvent(new MouseEvent('${type}'))`);
+    await send('mouseenter');
+    await gives(page, outlined, 2);
+    await send('mouseleave');
+    await gives(page, outlined, 0);
+    assert.deepEqual(page.errors, []);
+  });
+});
+
+test('the colours fade on the stage only, not in a still or with reduced motion, and print keeps them', { skip: !findChrome() }, async () => {
+  const made = folder([{ phase: 1 }, { phase: 2 }]);
+  run(['build', made]);
+  const face = (under) => `getComputedStyle(document.querySelector('${under} .course.p1 polygon'))`;
+  await withChrome(async (open) => {
+    for (const [reducedMotion, seconds] of [[false, '0.8s'], [true, '0s']]) {
+      const page = await open({ width: 1440, height: 900, reducedMotion });
+      await page.goto(join(made, 'page.html'), '#scroll/data');
+      await gives(page, `${face('#stage')}.transitionDuration.split(', ')[0]`, seconds);
+      await gives(page, `${face('.still')}.transitionDuration.split(', ')[0]`, '0s');
+      await page.call('Emulation.setEmulatedMedia', { media: 'print' });
+      await gives(page, `${face('.still')}.fill`, 'rgb(48, 35, 127)');
+      await gives(page, `document.querySelectorAll('.still svg[data-phase-at="2"] g.phase-key').length > 0`, true);
+    }
+  });
+});
+
+test('--phase-2 set alone recolours everything of phase 2 and nothing else', () => {
+  const [plain] = phaseColours(3, '');
+  const [own] = phaseColours(3, ':root{--phase-2:#0a7a3a}');
+  const changed = Object.keys(plain).filter((name) => plain[name] !== own[name]);
+  assert.deepEqual(changed, Object.keys(plain).filter((name) => /^--phase-2(-(?!ink$)[a-z-]+)?$/.test(name)));
+  assert.ok(changed.includes('--phase-2-front') && changed.includes('--phase-2-pipe') && changed.includes('--phase-2-later'), changed.join());
+});
+
+test('a design without phases has nothing of them in its drawing or page', () => {
+  const made = sampleDesign();
+  edit(made, 'design.json', (config) => ({ ...config, look: 'perspective' }));
+  run(['build', made]);
+  assert.doesNotMatch(read(made, 'made/drawing.svg'), /data-phase|data-ground|phase-key|class="course/);
+  const page = read(made, 'page.html').replace(/<script[\s\S]*?<\/script>/g, '');
+  assert.doesNotMatch(page, /data-phase|--phase-|--pool|\.phases\b/);
+});
+
+test('at a phase stop a word off the floor or on a slab has that halo', () => {
+  const svg = drawn();
+  const grounds = [...svg.matchAll(/<text class="small"[^>]*data-ground="([a-z]+)"/g)].map((found) => found[1]);
+  assert.deepEqual([...new Set(grounds)].sort(), ['paper', 'slab'], 'the word past the floor and the one on a slab');
+  assert.match(svg, /text\.small\[data-ground=paper\]\{stroke:var\(--paper/);
+  assert.match(svg, /text\.small\[data-ground=slab\]\{stroke:var\(--slab-top/);
+});
