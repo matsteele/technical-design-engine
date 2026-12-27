@@ -286,7 +286,7 @@ test('a mark on a lit top or tablet takes an ink that reads there, in both schem
       for (const face of ['top', 'pipe']) assert.ok(contrast(colours[`--phase-${n}-mark`], colours[`--phase-${n}-${face}`]) >= 4.5, `${n} ${face}`);
     }
   }
-  assert.match(drawn(), /\[data-phase-at="1"\] \[data-when=now\]:not\(\[data-place=base\]\) g\.art \*\{stroke:var\(--phase-1-mark,/);
+  assert.match(drawn(), /\[data-phase-at="1"\] \[data-when=now\] g\.art\[data-on=top\] \*\{stroke:var\(--phase-1-mark,/);
 });
 
 test('check measures the names on what is here already, as a phase stop dims it', () => {
@@ -368,4 +368,17 @@ test('a line between neighbours runs above their courses', () => {
 
 test('check measures a name on a part of a later phase', () => {
   assert.ok(phaseColourFaults(':root{--ink:#777777}', 2).some((fault) => /a name on a part of a later phase is \d\.\d to 1/.test(fault)));
+});
+
+test('a mark says what it stands on, and only one on a top takes the ink of tops', () => {
+  const ons = (shape) => {
+    const svg = drawn((s) => Object.assign(s.parts[3], { shape, mark: 'list' }));
+    return [...svg.slice(svg.indexOf('<g id="part-analyst"')).split('<g id="part-')[1].matchAll(/data-on="([a-z]+)"/g)].map((found) => found[1]);
+  };
+  for (const shape of ['person', 'team', 'connector']) assert.deepEqual([...new Set(ons(shape))], ['air'], shape);
+  for (const shape of ['screen', 'cloud']) assert.deepEqual([...new Set(ons(shape))], ['front'], shape);
+  assert.deepEqual([...new Set(ons('judge'))].sort(), ['air', 'front']);
+  assert.deepEqual([...new Set(ons('cylinder'))], ['top']);
+  const faults = phaseColourFaults(':root{}@media (prefers-color-scheme:dark){:root{--pool-edge:#aaaaaa}}', 2);
+  assert.ok(faults.some((fault) => /^dark: a mark in the open, on --pool-edge, is \d\.\d to 1/.test(fault)), faults.join('\n'));
 });

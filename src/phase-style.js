@@ -54,9 +54,9 @@ export function phaseStyle(count) {
         ['--path', lit('pipe')], ['--pipe-shine', lit('front')],
       ])};--mark:${INK}}`;
     }),
-    // A mark on a lit top takes an ink that reads there. A base carries its mark on its front, which the ink reads on.
+    // A mark on a lit top takes an ink that reads there; on a front or beside its part the drawing's ink reads.
     ...phases.flatMap((n) => {
-      const art = `${P}[data-phase-at="${n}"] [data-when=now]:not([data-place=base]) g.art`;
+      const art = `${P}[data-phase-at="${n}"] [data-when=now] g.art[data-on=top]`;
       const mark = v(`--phase-${n}-mark`);
       return [`${art} *{stroke:${mark}} ${art} .ink{fill:${mark}} ${art} .paper{fill:${v(`--phase-${n}-mark-paper`)}}`,
         `${art} .soft,${art} .shade,${art} .wash{fill:${v(`--phase-${n}-mark-soft`)}}`];

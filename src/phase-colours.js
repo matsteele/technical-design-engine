@@ -93,6 +93,16 @@ const share = (value) => {
   return read !== null && read <= MOST_DROP ? read : null;
 };
 
+/**
+ * Where a mark can stand, and the ink it takes there on the faces it must read on: [its ink, those faces]. `mark` is
+ * the phase's own, `--ink` the drawing's. Every mark a part draws names one of these, and `check` measures each.
+ */
+export const MARK_ON = {
+  top: ['mark', ['top', 'pipe']], // a lit top, and a tablet on its pipe
+  front: ['--ink', ['front']], // where names stand: a front, a screen, a cloud, a seal
+  air: ['--ink', ['--phase-dim-floor', '--pool', '--pool-edge']], // beside a part, over the ground
+};
+
 /** A part's mark on a lit top, or on the pipe tone under a tablet: the ink where it reads on both, else black or white. */
 function markColours(ink, faces, paper, soft) {
   const least = (colour) => Math.min(...faces.map((face) => contrast(colour, face)));

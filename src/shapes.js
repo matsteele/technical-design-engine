@@ -112,7 +112,7 @@ const along = (x, { y0, y1 }, z0, z1) => [[x, y0, z0], [x, y1, z0], [x, y1, z1],
 
 /** The part's mark standing upright on the plane `y`. */
 function standing(pen, node, x0, x1, y, high = 36) {
-  if (node.mark) pen.mark(frontFace({ x0, x1, y, z0: node.z1, z1: node.z1 + high }, pen.at), node.mark);
+  if (node.mark) pen.mark(frontFace({ x0, x1, y, z0: node.z1, z1: node.z1 + high }, pen.at), node.mark, 'air');
 }
 
 const middles = ({ x0, x1, y0, y1 }) => [(x0 + x1) / 2, (y0 + y1) / 2];
@@ -197,13 +197,13 @@ const DRAW = {
   cylinder(pen, node) {
     const foot = footOf(node);
     prism(pen, foot, [0, 0, node.z1 - node.z0], { tone: 'top', points: foot.map(([x, y]) => [x, y, node.z1]) });
-    if (node.mark) pen.mark(topFace({ x0: node.x0 + 14, x1: node.x1 - 14, y0: node.y0 + 12, y1: node.y1 - 12, z: node.z1 }, pen.at), node.mark);
+    if (node.mark) pen.mark(topFace({ x0: node.x0 + 14, x1: node.x1 - 14, y0: node.y0 + 12, y1: node.y1 - 12, z: node.z1 }, pen.at), node.mark, 'top');
   },
   cloud(pen, node) {
     const y = (node.y0 + node.y1) / 2 - BACK / 2;
     const outline = lobes(node, y);
     prism(pen, outline, [0, BACK, 0], { tone: 'front', points: outline });
-    if (node.mark) pen.mark(frontFace({ x0: node.x0 + 24, x1: node.x1 - 24, y, z0: (node.z0 + node.z1) / 2 + 4, z1: node.z1 - 12 }, pen.at), node.mark);
+    if (node.mark) pen.mark(frontFace({ x0: node.x0 + 24, x1: node.x1 - 24, y, z0: (node.z0 + node.z1) / 2 + 4, z1: node.z1 - 12 }, pen.at), node.mark, 'front');
   },
   /** A plinth with the name, and an upright screen that shows the part's mark. */
   screen(pen, node, marks) {
@@ -213,7 +213,7 @@ const DRAW = {
     const panel = { x0: x0 + 14, x1: x1 - 14, y0: y, y1: y + 6, z0: z1 + 9, z1: z1 + 9 + Math.min(50, (x1 - x0) * 0.4) };
     for (const x of [panel.x0 + 14, panel.x1 - 16]) pen.poly('front', upright(x, x + 2, y + 3, z1, panel.z0));
     pen.box(panel);
-    pen.mark(frontFace({ x0: panel.x0 + 5, x1: panel.x1 - 5, y, z0: panel.z0 + 4, z1: panel.z1 - 4 }, pen.at), node.mark ?? marks.list);
+    pen.mark(frontFace({ x0: panel.x0 + 5, x1: panel.x1 - 5, y, z0: panel.z0 + 4, z1: panel.z1 - 4 }, pen.at), node.mark ?? marks.list, 'front');
   },
   person(pen, node) {
     pen.box(node);
@@ -231,7 +231,7 @@ const DRAW = {
   judge(pen, node, marks) {
     const bench = group(pen, node, 3, 18);
     const middle = (bench.x0 + bench.x1) / 2;
-    pen.mark(frontFace({ x0: middle - 10, x1: middle + 10, y: bench.y0, z0: bench.z0 + 1, z1: bench.z1 - 1 }, pen.at), marks.seal);
+    pen.mark(frontFace({ x0: middle - 10, x1: middle + 10, y: bench.y0, z0: bench.z0 + 1, z1: bench.z1 - 1 }, pen.at), marks.seal, 'front');
   },
   /** A character, cabled to a block: the part's mark standing, or a plain face. */
   connector(pen, node) {
@@ -269,7 +269,7 @@ export function drawVersions(pen, node) {
     const sheet = { x0: cx - half, x1: cx + half, y0: cy - 14, y1: cy + 14, z0: low + i * 22, z1: low + i * 22 + 3 };
     pen.box(sheet);
     const face = topFace({ x0: sheet.x0 + 6, x1: sheet.x1 - 6, y0: sheet.y0 + 3, y1: sheet.y1 - 3, z: sheet.z1 }, pen.at);
-    if (newest && mark) pen.mark(face, mark);
+    if (newest && mark) pen.mark(face, mark, 'top');
     else for (const v of [0.3, 0.6]) pen.line(face.at(0.1, v), face.at(0.7, v), true);
   }
   pen.close();

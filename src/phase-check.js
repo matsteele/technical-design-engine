@@ -1,6 +1,6 @@
 // What the colours of a design's phases must keep, in both schemes, as they are drawn.
 import { fillsOf } from './contrast.js';
-import { colourFaults, contrast, lab, phaseColours } from './phase-colours.js';
+import { MARK_ON, colourFaults, contrast, lab, phaseColours } from './phase-colours.js';
 import { de00 } from './phase-distance.js';
 
 const READ = 4.5; // of a number on its colour, and of a name on a face
@@ -29,9 +29,13 @@ function schemeFaults(colours, signs, count) {
       const far = de00(own, value);
       if (far < APART) found.push(`${name} is ${said(far)} from ${sign} (CIEDE2000); it needs ${APART}: choose another colour for ${name}`);
     }
-    for (const [face, on] of [['top', 'a lit top'], ['pipe', 'a lit tablet']]) {
-      const shown = contrast(colours[`${name}-mark`], colours[`${name}-${face}`]);
-      if (shown < READ) found.push(`a mark on ${on} of ${name} is ${said(shown)} to 1; it needs ${READ} to 1: choose another ${name}`);
+    for (const [on, [ink, faces]] of Object.entries(MARK_ON)) {
+      if (on === 'air') continue; // the same under every phase: measured once, below
+      for (const face of faces) {
+        const shown = contrast(colours[ink === 'mark' ? `${name}-mark` : ink], colours[`${name}-${face}`]);
+        const where = face === 'pipe' ? 'a lit tablet' : `a lit ${face}`;
+        if (shown < READ) found.push(`a mark on ${where} of ${name} is ${said(shown)} to 1; it needs ${READ} to 1: choose another ${name}`);
+      }
     }
     const read = contrast(colours['--ink'], colours[`${name}-front`]); // names stand on fronts
     if (read < READ) found.push(`a name on the lit front of ${name} is ${said(read)} to 1; it needs ${READ} to 1: choose another ${name}`);
@@ -39,6 +43,12 @@ function schemeFaults(colours, signs, count) {
   const later = contrast(colours['--phase-later-ink'], colours['--phase-later-front']);
   if (later < READ) {
     found.push(`a name on a part of a later phase is ${said(later)} to 1; it needs ${READ} to 1: set --ink further from --floor and --rest-front`);
+  }
+  const [ink, open] = MARK_ON.air;
+  for (const face of open) {
+    const shown = contrast(colours[ink], colours[face]);
+    const what = face.replace('--phase-dim-', '--');
+    if (shown < READ) found.push(`a mark in the open, on ${what}, is ${said(shown)} to 1; it needs ${READ} to 1: set ${what} further from --ink`);
   }
   return [...found, ...groundFaults(colours)];
 }

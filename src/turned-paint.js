@@ -1,6 +1,7 @@
 // One view of the turning view: the layout through the camera at one strength, as SVG and as what lies over what.
 import { f1, fixed, sum } from './fmt.js';
 import { drawMark, escape, frontFace, pointList, topFace } from './kit.js';
+import { MARK_ON } from './phase-colours.js';
 import { bounds, corners, hull, segments } from './lines.js';
 import { PIPE } from './pipe.js';
 import { legSvg } from './plates.js';
@@ -144,10 +145,17 @@ function penOf(node, sheet, out, points) {
       points.push(...figure);
       solid(figure, { figure: true });
     },
-    mark(face, primitives) {
-      out.push(drawMark(face, primitives, primitives === node.mark ? node.turn : undefined));
+    mark(face, primitives, on) {
+      const drawn = drawMark(face, primitives, primitives === node.mark ? node.turn : undefined);
+      out.push(standsOn(drawn, on, sheet.phased));
     },
   };
+}
+
+/** In a design with phases a mark says what it stands on, and its ink follows. */
+function standsOn(mark, on, phased) {
+  if (!MARK_ON[on]) throw new Error(`a mark stands on '${on}': give MARK_ON its ink and faces`);
+  return phased ? mark.replace('class="art"', `class="art" data-on="${on}"`) : mark;
 }
 
 /** The sheet as one part sees it: a person is drawn at the size of its row, about its own foot. */
@@ -180,7 +188,7 @@ function drawPart(node, whole) {
   if (node.file) drawVersions(penOf({ ...node, turn: undefined }, { ...sheet, model: { ...model, solids: [] } }, out, points), node);
   const spec = nameOf(node);
   out.push(lookOf(body3, spec, sheet));
-  if (node.mark && !node.form) pen.mark(markOf(body3, sheet), node.mark);
+  if (node.mark && !node.form) pen.mark(markOf(body3, sheet), node.mark, node.shape === 'slab' ? 'front' : 'top');
   if (node.shape === 'proc') drawCourses(node, pen, sheet);
   out.push(painted(node, spec, sheet));
   const quad = nameCorners(spec).map((p) => at(...p));
@@ -329,7 +337,7 @@ function tokenSvg({ from, to, id, mark, at: [x, y, z] }, sheet) {
   for (const [, corner] of shown) sheet.model.solids.push({ id: `tablet ${from}`, order: sheet.model.order, points: corner });
   const faces = shown.map(([name, corner]) => polygon(name, corner)).join('');
   const art = mark && sheet.marks[mark]
-    ? drawMark(topFace({ x0: box.x0 + 4, x1: box.x1 - 4, y0: box.y0 + 3, y1: box.y1 - 3, z: box.z1 }, sheet.at), sheet.marks[mark]) : '';
+    ? standsOn(drawMark(topFace({ x0: box.x0 + 4, x1: box.x1 - 4, y0: box.y0 + 3, y1: box.y1 - 3, z: box.z1 }, sheet.at), sheet.marks[mark]), 'top', sheet.phased) : '';
   const own = id ? ` data-token="${escape(id)}"` : '';
   const phase = sheet.phased?.line(from, to);
   const when = phase ? ` data-phase="${phase}"` : '';
