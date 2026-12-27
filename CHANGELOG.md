@@ -9,7 +9,8 @@ Build again. Most designs need no change. Look at these:
 - A stop that opens nothing and has `keep` shows what it lights, lifts and keeps, and nothing else: other parts, their
   lines and the floors are left out, and the frame goes round what is left, however small. A part that stands on a base
   stays where a line that stays ends on that base. `view` is not used at such a stop, and `sheet` and `pictures` no
-  longer count it as shown. To keep such a stop as it was, take `keep` out of it; else list in `keep` what must stay.
+  longer count it as shown, and `pictures` warns of the unused `view`: take `view` out. To keep
+  such a stop as it was, take `keep` out of it; else list in `keep` what must stay.
 - `pictures` fails a stop whose `keep` leaves nothing to show. Light or keep a part there, or take `keep` out.
 - `pictures`: a part a stop leaves out is named only where an opener or a point's bold lead sentence is about it, and
   a part in `view` or `keep` counts as shown. An exception under `fail` for a warning that is gone now fails: remove it.
