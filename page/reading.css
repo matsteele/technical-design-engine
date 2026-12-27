@@ -17,7 +17,7 @@ nav .title.crowded{position:absolute;visibility:hidden;white-space:nowrap}
 #groups button:hover,#groups button[aria-current=true]{color:var(--accent)}
 #groups button[aria-current=true]{background:color-mix(in srgb,var(--accent) 11%,var(--paper));font-weight:600}
 #groups button:disabled{color:var(--quiet);opacity:.5}
-body.grouped #text{padding-bottom:60vh}
+@media screen{body.grouped #text{padding-bottom:60vh}}
 .drawing g.goes{cursor:pointer} .drawing g.goes:hover{filter:drop-shadow(0 0 3px var(--lit))}
 .drawing .away,.drawing text.cropped{pointer-events:none}
 li.reached{background:var(--panel);outline:2px solid var(--lit)}

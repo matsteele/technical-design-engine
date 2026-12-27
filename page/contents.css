@@ -10,7 +10,7 @@
 #contents a[aria-disabled]{opacity:.5}
 #contents .n{margin-right:6px;font-variant-numeric:tabular-nums}
 body.scroll #contents{display:none}
-body.has-contents:not(.scroll) #text{padding-bottom:60vh}
+@media screen{body.has-contents:not(.scroll) #text{padding-bottom:60vh}}
 @media screen and (min-width:900px){
   body.has-contents:not(.scroll) main{display:grid;grid-template-columns:minmax(0,760px) 220px;grid-template-rows:auto 1fr;
     justify-content:center;align-items:start;column-gap:32px;padding-right:12px}

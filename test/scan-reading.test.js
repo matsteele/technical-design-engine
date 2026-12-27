@@ -9,7 +9,7 @@ import { drawnDesign, gives, rested, run, temporary, write } from './support.js'
 const skip = !findChrome() && 'no Chrome on this machine';
 
 /** The shop with a stop that repeats the one before it and one that shows the whole drawing again. */
-function shop() {
+function shop(change = () => {}) {
   const folder = writeShop(join(temporary(), 'shop'), (scene, sections) => {
     const after = (id, more) => sections.splice(sections.findIndex((s) => s.id === id) + 1, 0, more);
     const section = (id, title, picture) => ({ id, title, picture, body: [{ text: `${title}.` }] });
@@ -21,6 +21,7 @@ function shop() {
       group = { repair: 'Repair', money: 'Money' }[each.id] ?? group;
       each.eyebrow = group;
     }
+    change(sections);
   });
   assert.equal(run(['build', folder]).status, 0);
   return folder;
@@ -196,4 +197,35 @@ test('a picture Scan frames itself holds the words of the lit lines and leaves o
       });
     })()`, ['held', 'left out'], 'the lit word, then the other');
     assert.deepEqual(page.errors, []);
+  }));
+
+test('a filter that hides the section being read goes to the first one it keeps', { skip }, () => withChrome(async (newPage) => {
+  const folder = shop((sections) => sections.find((s) => s.id === 'repair').body
+    .push({ text: 'The order of the steps.', mark: 'sme' }));
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    const page = await newPage({ width, height, reducedMotion: true });
+    await page.goto(join(folder, 'page.html'), '#scan/whole');
+    await rested(page);
+    await page.evaluate(`document.querySelector('[data-filter=sme]').click()`);
+    await rested(page);
+    const [title, bar] = await page.evaluate(`[[...document.querySelectorAll('#text section')].find((s) => !s.hidden)
+      .querySelector('h2').getBoundingClientRect().top, ${under}]`);
+    assert.ok(title >= bar && title < height / 2, `the title stands at ${title} under a bar that ends at ${bar}`);
+    await page.close();
+  }
+}));
+
+test('on paper the pictures are as wide as the text, and no room for scrolling is printed', { skip }, () => withChrome(
+  async (newPage) => {
+    const page = await newPage({ width: 1440, height: 900 });
+    await page.goto(join(shop(), 'page.html'));
+    await rested(page);
+    await page.call('Emulation.setEmulatedMedia', { media: 'print' });
+    const [narrow, padding] = await page.evaluate(`(() => {
+      const text = document.querySelector('#text'), style = getComputedStyle(text);
+      const inner = (e) => e.clientWidth - parseFloat(getComputedStyle(e).paddingLeft) - parseFloat(getComputedStyle(e).paddingRight);
+      return [[...text.querySelectorAll('figure.still')].filter((f) => f.getBoundingClientRect().width < inner(f.parentElement) - 1)
+        .length, style.paddingBottom];
+    })()`);
+    assert.deepEqual([narrow, padding], [0, '0px']);
   }));

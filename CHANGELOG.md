@@ -40,7 +40,8 @@ Also new; every page has the new frame:
   and where the stop frames no less than the whole drawing it is framed on what the stop lights, opens or lifts,
   with the words of the lit lines. A
   section whose picture would show nothing new has none. Every picture opens larger on a click, a tap, Enter or Space,
-  so a click on a part in Scan no longer goes to its point.
+  so a click on a part in Scan no longer goes to its point. A filter that hides the section being read goes to the first
+  one it keeps. On paper a picture is as wide as the text.
 - Scan has a contents list at the right of the text from three sections up, and under 900 px a strip under the bar.
 - A page opens light, whatever the computer is set to. A button beside the Scroll or Scan switch (on a phone, at the
   end of the filters' row) turns it dark, and the browser remembers. The dark block of a `theme.css` is what that button

@@ -138,7 +138,7 @@ body.scroll .still{display:none}
   body.scroll header,body.scroll #text{font-size:16px} h2{font-size:21px}
   .title{display:none}
 }
-@media print{body.scroll section{opacity:1}}
+@media print{body.scroll section{opacity:1} .still{width:100%!important}}
 @media (prefers-reduced-motion:no-preference){#stage [data-open]{animation:appear .6s ease}}
 @keyframes appear{from{opacity:0}}
 </style>
@@ -619,7 +619,8 @@ $$("#filter button").forEach(button => button.onclick = () => {
   $$("#text ul.points li").forEach(li => li.hidden = mode !== "all" && !li.closest(mark) && !$(mark, li));
   sections.forEach(s => s.hidden = mode !== "all" && !$(mark, s));
   $$("#text .group").forEach(g => g.hidden = mode !== "all");
-  if (!here.hidden) here.scrollIntoView({behavior: "instant"});
+  const to = here.hidden ? sections.find(s => !s.hidden) : here;
+  to?.scrollIntoView({behavior: "instant"});
   current = null;
   follow();
 });
