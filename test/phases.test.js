@@ -315,3 +315,19 @@ test('a process, base or person that is not built must say its phase too', () =>
     s.processes[0].uses = ['worker'];
   }, /process 'export' is not built and has no 'phase'/);
 });
+
+test('on a phone a tap or Enter on the key does not open the larger drawing, and the key is no part of a button', { skip: !findChrome() }, async () => {
+  const made = folder([{ phase: 1 }, { phase: 2 }]);
+  run(['build', made]);
+  await withChrome(async (open) => {
+    const page = await open({ width: 390, height: 844, reducedMotion: true });
+    await page.goto(join(made, 'page.html'), '#scroll/data');
+    await gives(page, `document.querySelector('#stage').classList.contains('zoom')`, true, 'the drawing is small here');
+    await gives(page, `document.querySelector('#stage').getAttribute('role')`, 'group');
+    await page.evaluate(`document.querySelector('.phases [data-n="1"]').click()`);
+    await page.evaluate(`void document.querySelector('.phases [data-n="1"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+    await gives(page, `document.querySelector('#drawer').open`, false);
+    await page.evaluate(`document.querySelector('#stage > svg').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    await gives(page, `document.querySelector('#drawer').open`, true, 'the drawing still opens');
+  });
+});

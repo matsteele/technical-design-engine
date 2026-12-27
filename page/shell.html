@@ -504,13 +504,15 @@ function fitStage() {
   if (!stop) return;
   const small = narrow.matches && document.body.classList.contains("scroll") && smallestName($("svg", stage)) < SMALLEST;
   opensLarger(stage, small, stop);
+  if ($(".legend .phases", stage)) stage.setAttribute("role", "group");   // a button would hide the key inside it
   stage.style.cursor = small ? "zoom-in" : "";                  // for a narrow window with a mouse
   stage.setAttribute("aria-label", small ? `Open larger: ${stop.title}` : "The drawing");
 }
 new MutationObserver(() => { if ("rest" in stage.dataset) fitStage(); }).observe(stage, {attributeFilter: ["data-rest"]});
-stage.onclick = () => current && enlarge(stage, current);
+const onKey = event => Boolean(event.target.closest(".legend:has(.phases)"));   // a tap there reads a phase
+stage.onclick = event => current && !onKey(event) && enlarge(stage, current);
 stage.onkeydown = event => {
-  if (!["Enter", " "].includes(event.key) || !stage.classList.contains("zoom")) return;
+  if (!["Enter", " "].includes(event.key) || !stage.classList.contains("zoom") || onKey(event)) return;
   event.preventDefault();
   enlarge(stage, current);
 };
