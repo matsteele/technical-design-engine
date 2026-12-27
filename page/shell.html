@@ -282,6 +282,8 @@ function light(svg, stop) {
   });
   $$("[data-gates]", svg).forEach(g => g.classList.toggle("lit", (stop.lit || []).includes(g.dataset.gates)));
   $$("[data-file]", svg).forEach(g => g.style.display = (stop.lit || []).includes(g.dataset.file) ? "" : "none");
+  phaseLight(svg, stop);
+  if (svg.closest("#stage")) phaseKey(stop);
   $$("[data-from] > path.way", svg).forEach(way => {           // a pipe is lit where both its ends are
     way.classList.toggle("on", litLine(way.parentElement, stop));
   });
@@ -327,36 +329,72 @@ function copy(prefix) {
 /* Takes the key out of the stage's drawing and returns it as the page's own, or nothing where it has none. Each sign
    or mark keeps its picture; its words are the page's text, so that they can be read at every size. */
 function takeKey(svg) {
-  const pictures = $$("g.key-sign, g.key", svg);
-  if (!pictures.length) return null;
+  const pictures = $$("g.key-sign, g.key:not(.phase-key):not(.phase-none)", svg);
+  const phases = $$("g.phase-key", svg);
+  if (!pictures.length && !phases.length) return null;
   const key = Object.assign(document.createElement("div"), {className: "legend"});
   key.setAttribute("role", "list");
   key.setAttribute("aria-label", "Key");
   const words = picture => picture.matches(".key") ? $("text", picture) : picture.nextElementSibling;
-  const top = Math.min(...pictures.map(p => Number(words(p).getAttribute("y"))));
+  const top = Math.min(...[...pictures, ...phases].map(p => Number(words(p).getAttribute("y"))));
   for (const picture of pictures) {
     const text = words(picture);
-    const boxes = [...picture.children].filter(e => e !== text).map(e => e.getBBox());
-    const left = Math.min(...boxes.map(b => b.x)), right = Math.max(...boxes.map(b => b.x + b.width));
-    const up = Math.min(...boxes.map(b => b.y)), down = Math.max(...boxes.map(b => b.y + b.height));
-    const wide = Math.max(12, right - left + 2), high = Math.max(16, down - up + 2);
-    const small = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    small.setAttribute("class", svg.getAttribute("class"));
-    small.setAttribute("viewBox", `${(left + right - wide) / 2} ${(up + down - high) / 2} ${wide} ${high}`);
-    Object.entries({width: wide, height: high, "aria-hidden": "true"}).forEach(a => small.setAttribute(...a));
     const entry = Object.assign(document.createElement("span"), {role: "listitem"});
-    small.append(picture.cloneNode(true));
-    $$("text", small).forEach(t => t.remove());
-    entry.append(small, text.textContent);
+    entry.append(smallSign(svg, picture, text), text.textContent);
     key.append(entry);
     picture.remove();
     text.remove();
   }
+  if (phases.length) key.append(phaseRow(svg, phases));
   // The room under the drawing goes back to it; marks may also have widened it.
   const [x, y, width] = home, right = $(".legend", stage) || !pictures.some(p => p.matches(".key")) ? x + width
     : Math.min(x + width, svg.getBBox().x + svg.getBBox().width + 24);
   bare = [x, y, right - x, top - 2 - y];
   return key;
+}
+
+/* A key's picture on its own, without its words */
+function smallSign(svg, picture, text) {
+  const boxes = [...picture.children].filter(e => e !== text).map(e => e.getBBox());
+  const left = Math.min(...boxes.map(b => b.x)), right = Math.max(...boxes.map(b => b.x + b.width));
+  const up = Math.min(...boxes.map(b => b.y)), down = Math.max(...boxes.map(b => b.y + b.height));
+  const wide = Math.max(12, right - left + 2), high = Math.max(16, down - up + 2);
+  const small = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  small.setAttribute("class", svg.getAttribute("class"));
+  small.setAttribute("viewBox", `${(left + right - wide) / 2} ${(up + down - high) / 2} ${wide} ${high}`);
+  Object.entries({width: wide, height: high, "aria-hidden": "true"}).forEach(a => small.setAttribute(...a));
+  small.append(picture.cloneNode(true));
+  $$("text", small).forEach(t => t.remove());
+  return small;
+}
+/* The key's line of phases. Its tile and name say the phase to a screen reader, and outline its parts on the stage. */
+function phaseRow(svg, pictures) {
+  const row = Object.assign(document.createElement("div"), {className: "phases"});
+  const outline = (n, on) => $$(`g[data-part][data-phase~="${n}"]:not([data-open])`, svg).forEach(g => g.classList.toggle("lit-hover", on));
+  for (const picture of pictures) {
+    const entry = document.createElement("span"), text = $("text", picture), n = picture.dataset.n;
+    Object.entries({role: "listitem", tabindex: "0", "aria-label": picture.getAttribute("aria-label")}).forEach(a => entry.setAttribute(...a));
+    entry.dataset.n = n;
+    const name = Object.assign(document.createElement("span"), {className: "name", textContent: text.textContent});
+    entry.append(smallSign(svg, picture, text), name);
+    for (const type of ["mouseenter", "focus"]) entry.addEventListener(type, () => outline(n, true));
+    for (const type of ["mouseleave", "blur"]) entry.addEventListener(type, () => outline(n, false));
+    row.append(entry);
+    picture.remove();
+  }
+  for (const note of $$("g.phase-none", svg)) {
+    row.append(Object.assign(document.createElement("span"), {role: "listitem", textContent: note.textContent}));
+    note.remove();
+  }
+  return row;
+}
+/* The key marks the phase of the stop the stage is at */
+function phaseKey(stop) {
+  $$(".phases [data-n]", stage).forEach(entry => {
+    const n = Number(entry.dataset.n);
+    n === stop.phase ? entry.setAttribute("aria-current", "true") : entry.removeAttribute("aria-current");
+    stop.phase && n > stop.phase ? entry.setAttribute("data-when", "later") : entry.removeAttribute("data-when");
+  });
 }
 
 /* Stills in the Scan reading: the whole drawing once, then under a section's title a small one of what its stop shows,

@@ -16,7 +16,8 @@ import { renderPage, writeInside } from './page.js';
 import {
   badFrames, badMoves, badStates, brokenLinks, itemOf, liftFaults, liftWarnings, missingParts, unknownRequirements,
 } from './refs.js';
-import { frameOf, leftEmpty, viewed } from './sheet.js';
+import { frameOf, leftEmpty, phasedAt, viewed } from './sheet.js';
+import { colourFaults } from './phase-colours.js';
 import { patternFailures, strictly } from './strict.js';
 import { elements, parse } from './svg.js';
 import { renderText } from './text.js';
@@ -91,7 +92,7 @@ function checkQuestions({ refs }) {
   return result(refs.questions.length, 'questions', failures);
 }
 
-const samePicture = (a, b) => ['view', 'lit', 'open', 'lift', 'box']
+const samePicture = (a, b) => ['view', 'lit', 'open', 'lift', 'box', 'phase']
   .every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
 
 /** A section of two stops or more opens no view at its first: the part is seen shut before it is opened. */
@@ -160,7 +161,7 @@ function subjectsOf({ files, requirements }) {
 
 /** What a stop shows: what it lights, lists in `view` or `keep`, and the parts of the views it opens. */
 const shownAt = (stop, drawing) => new Set([
-  ...stop.lit, ...viewed(stop), ...(stop.keep ?? []),
+  ...stop.lit, ...viewed(stop), ...(stop.keep ?? []), ...phasedAt(stop, drawing),
   ...stop.open.map((view) => drawing.views.get(view)?.part),
 ]);
 
@@ -293,7 +294,8 @@ function checkAcronyms(context) {
 // name, what it needs, whether looking at nothing fails, the check
 /** Under the turning view, what a stop lights must stand out from what it does not. */
 function checkContrast({ design }) {
-  return result(2, 'colour schemes', contrastFaults(design.theme), themeGaps(design.theme));
+  const unmixable = design.drawing.phases ? colourFaults(design.theme, design.drawing.phases) : [];
+  return result(2, 'colour schemes', [...contrastFaults(design.theme), ...unmixable], themeGaps(design.theme));
 }
 
 const CHECKS = [

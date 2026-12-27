@@ -44,11 +44,15 @@ ${cells.join('\n')}
 `;
 
 // The page's own framing rule, read from the file the page embeds.
-const page = new Function(`${cropSource()}\nreturn { stopFrame, closedKeep, keptParts };`)();
+const page = new Function(`${cropSource()}\nreturn { stopFrame, closedKeep, keptParts, phaseParts, whenOf };`)();
 const { stopFrame } = page;
 
 /** Whether a stop has `keep`, opens nothing and so leaves no part of the drawing on the picture. */
-export const leftEmpty = (stop, { parts }) => page.closedKeep(stop) && ![...page.keptParts(stop)].some((id) => parts.has(id));
+export const leftEmpty = (stop, drawing) => page.closedKeep(stop)
+  && ![...page.keptParts(stop, boxesOf(stop, drawing))].some((id) => drawing.parts.has(id));
+
+/** The parts that the phase a stop names builds. */
+export const phasedAt = (stop, drawing) => page.phaseParts(boxesOf(stop, drawing), stop);
 
 /** The parts a stop lists in `view`: none where it opens nothing and has `keep`, as the page leaves `view` unused. */
 export const viewed = (stop) => (stop.view === 'all' || page.closedKeep(stop) ? [] : stop.view);
@@ -60,6 +64,10 @@ const partBox = (stop, id, drawing) => (opensMade(stop, drawing) && drawing.ends
 
 /** The drawing as the rule reads it: the box of each part and opened view, as `querySelector` would find them. */
 const boxesOf = (stop, drawing, { parts, views, facts, levels } = drawing) => ({
+  querySelectorAll(selector) {
+    const phase = Number(/\[data-phase~="(\d)"\]/.exec(selector)?.[1]);
+    return [...facts ?? []].filter(([, found]) => found.phases?.includes(phase)).map(([name]) => ({ id: `part-${name}` }));
+  },
   querySelector(selector) {
     if (selector === 'g.levels') return levels === undefined ? null : { dataset: { left: levels } };
     const [, kind, name] = /id="(part|open)-([^"]+)"/.exec(selector);
@@ -87,7 +95,7 @@ const coveredParts = (stop, drawing) => openedParts({
 
 /** Lit, open, or named in `view` or `keep`, and inside the frame. */
 function shown(stop, id, drawing) {
-  const listed = [...viewed(stop), ...(stop.keep ?? []), ...stop.lit];
+  const listed = [...viewed(stop), ...(stop.keep ?? []), ...stop.lit, ...phasedAt(stop, drawing)];
   if (!listed.includes(id) && !openedParts(stop, drawing).includes(id)) return false;
   if (stop.view === 'all' && !stop.box) return true;
   const [x, y, w, h] = frameOf(stop, drawing).frame;
@@ -120,7 +128,7 @@ function twoMoves(before, stop, drawing) {
   const inFrame = (ids) => ids.every((id) => framed(now, id, drawing));
   // The page frames a made view itself, whatever `view` lists.
   if (opened.length && !stop.box && opened.every((id) => drawing.views.get(id)?.made)) return null;
-  const subject = [...stop.lit, ...opened];
+  const subject = [...stop.lit, ...opened, ...phasedAt(stop, drawing)];
   if (subject.length && inFrame(subject)) return null;
   if (opened.length) return inFrame(opened) ? null : `opens ${quoted(opened)} and the frame moves away from it`;
   if (!closed.length || inFrame(closed) || (old !== null && within(old, now))) return null;
@@ -128,7 +136,7 @@ function twoMoves(before, stop, drawing) {
 }
 
 const state = (s) => JSON.stringify([
-  s.view === 'all' ? s.view : [...s.view].sort(), [...s.lit].sort(), [...s.open].sort(), s.lift ?? [], s.box,
+  s.view === 'all' ? s.view : [...s.view].sort(), [...s.lit].sort(), [...s.open].sort(), s.lift ?? [], s.box, s.phase,
 ]);
 
 function marks(stop, before, drawing) {
@@ -153,14 +161,17 @@ function picture(stop, drawing) {
   if (levels) root.attrs.set('data-levels', '');
   root.attrs.delete('width');
   root.attrs.delete('height');
-  const { view, lit, open, lift, keep } = stop;
-  root.attrs.set('data-stop', JSON.stringify({ view, lit, open, lift, keep }));
+  const { view, lit, open, lift, keep, phase } = stop;
+  root.attrs.set('data-stop', JSON.stringify({ view, lit, open, lift, keep, phase }));
+  if (phase) root.attrs.set('data-phase-at', String(phase));
   root.attrs.set('data-whole', JSON.stringify(drawing.whole));
   const covered = coveredParts(stop, drawing);
   const ended = opensMade(stop, drawing);
   for (const node of elements(root)) {
     if (ended) settleElement(node);
     applyStop(node, stop, covered);
+    const phases = stop.phase && node.attrs.get('data-phase');
+    if (phases) node.attrs.set('data-when', page.whenOf(phases.split(' ').map(Number), stop.phase));
   }
   applyRest(root, stop, drawing);
   return serialize(root);
@@ -250,7 +261,7 @@ export function makeSheet(stops, read) {
   const cells = stops.map((stop, i) => {
     const title = tokenize(stop.title).map((token) => token.text).join('');
     const lit = [...stop.lit.map((id) => `${id} (lit)`), ...stop.open.map((id) => `${id} (open)`),
-      ...(stop.lift ?? []).map((id) => `${id} (lifted)`)];
+      ...(stop.lift ?? []).map((id) => `${id} (lifted)`), ...(stop.phase ? [`phase ${stop.phase} (its parts)`] : [])];
     const found = marks(stop, stops[i - 1], drawing);
     lines.push(`${i + 1}. ${title} [${stop.id}]`, `   named: ${stop.names.join(', ') || 'nothing'}`,
       `   lit or open: ${lit.join(', ') || 'nothing'}`, ...found.map((mark) => `   warning, ${mark}`));

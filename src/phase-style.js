@@ -33,7 +33,8 @@ export function phaseStyle(count) {
     ]),
     `${P} .digit{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}`,
     `${P} .bead circle,${P} .tile polygon{stroke:${INK};stroke-width:.8}`,
-    `${P} .pool{opacity:0} ${at} .pool[data-when=now]{opacity:1} ${P} .pool polygon{stroke:none}`,
+    // Hidden, not only clear: where the surroundings fade, a clear group would take their opacity.
+    `${P} .pool{visibility:hidden;opacity:0} ${at} .pool[data-when=now]{visibility:visible;opacity:1} ${P} .pool polygon{stroke:none}`,
     `${P} .pool .outer{fill:${v('--pool-edge')}} ${P} .pool .inner{fill:${v('--pool')}}`,
     `${P} path.strip{opacity:0;fill:${v('--pool')};stroke:${v('--pool')};stroke-width:16;stroke-linejoin:round}`,
     `${at} [data-when=now]>path.strip{opacity:.6}`,
@@ -79,7 +80,7 @@ export function phaseStyle(count) {
     `${P} .phase-key .chip polygon{stroke:${INK};stroke-width:.9}`,
     // On the stage the change takes as long as the fade; a still is read the moment it is drawn.
     `@media (prefers-reduced-motion:no-preference){#stage ${P} :is(polygon,path,circle,text,line):not(g[data-made] *)`
-      + `{transition:fill ${REST_MS}ms,stroke ${REST_MS}ms,opacity ${REST_MS}ms}#stage ${P} .pool{transition:opacity ${REST_MS}ms}}`,
+      + `{transition:fill ${REST_MS}ms,stroke ${REST_MS}ms,opacity ${REST_MS}ms}#stage ${P} .pool{transition:opacity ${REST_MS}ms,visibility ${REST_MS}ms}}`,
   ].join('\n');
 }
 
@@ -93,6 +94,8 @@ export function phasePageStyle(count, theme) {
     + '.legend .phases>[role=listitem]{cursor:default;border-radius:3px}\n'
     + `.legend .phases [aria-current] .name{font-weight:700;color:${INK}}\n`
     + `.legend .phases [aria-current] svg.drawing polygon{stroke-width:2.6}\n`
+    + Array.from({ length: count }, (_, i) => `.legend .phases [data-when=later] .p${i + 1} polygon{fill:var(--phase-${i + 1}-later)}`
+      + `.legend .phases [data-when=later] .p${i + 1} .digit{stroke:var(--phase-${i + 1}-later-ink)}\n`).join('')
     + '@media (max-width:767px){.legend .phases .name{display:none}'
     + '.legend .phases [aria-current] .name,.legend .phases :focus .name{display:inline}}\n';
 }

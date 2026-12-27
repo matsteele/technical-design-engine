@@ -67,7 +67,7 @@ function stopIds(svg, stop) {
   const view = Array.isArray(stop.view) && !closedKeep(stop) ? stop.view : [], open = stop.open || [];
   const opened = open.map(name => svg.querySelector(`g[data-open="${name}"]`)?.dataset.part);
   const shown = ownFrame(stop) ? stop.narrow : [...view, ...(stop.lit || [])];
-  return new Set([...shown, ...(stop.lift || []), ...open, ...opened].filter(Boolean));
+  return new Set([...shown, ...(stop.lift || []), ...phaseParts(svg, stop), ...open, ...opened].filter(Boolean));
 }
 
 /* Does any corner of the letters of a name fall outside `seen`? Both are in the drawing's own units. */
@@ -106,15 +106,34 @@ function dataBox(group) {
 function closedKeep(stop) {
   return Array.isArray(stop.keep) && !(stop.open || []).length;
 }
-function keptParts(stop) {
-  return new Set([...litParts(stop), ...stop.keep, ...(stop.lift || [])]);
+function keptParts(stop, drawing) {
+  return new Set([...litParts(stop), ...stop.keep, ...(stop.lift || []), ...phaseParts(drawing, stop)]);
+}
+
+/* A stop that names a phase has no lit part: the parts its phase builds are its own */
+function phaseParts(drawing, stop) {
+  return stop.phase ? [...drawing.querySelectorAll(`g[id^="part-"][data-phase~="${stop.phase}"]`)].map(g => g.id.slice(5)) : [];
+}
+
+/* How a thing built in the phases `list` stands at the stop of phase `at` */
+function whenOf(list, at) {
+  return list.includes(at) ? "now" : list[0] > at ? "later" : "past";
+}
+
+/* A phase's stop, told on the drawing: its number on the drawing, and on each thing of a phase how it stands */
+function phaseLight(svg, stop) {
+  stop.phase ? svg.setAttribute("data-phase-at", stop.phase) : svg.removeAttribute("data-phase-at");
+  for (const element of svg.querySelectorAll("[data-phase]")) {
+    const list = element.getAttribute("data-phase").split(" ").map(Number);
+    stop.phase ? element.setAttribute("data-when", whenOf(list, stop.phase)) : element.removeAttribute("data-when");
+  }
 }
 
 /* At such a stop every other part goes, with each line that has a gone end, the floor of the processes unless one
    of them stays, and the ground's floor unless a person or an outside system stays */
 function keepOnly(svg, stop) {
   if (!closedKeep(stop)) return;
-  const kept = keptParts(stop), gone = new Set(), places = new Set();
+  const kept = keptParts(stop, svg), gone = new Set(), places = new Set();
   // A line that stays and ends on a base ends against the storeys on it: they stay too.
   const ends = new Set([...svg.querySelectorAll("[data-from]")].flatMap(line => {
     const from = line.dataset.from, to = (line.dataset.to || "").split(" ").filter(id => kept.has(id));
@@ -134,6 +153,7 @@ function keepOnly(svg, stop) {
   for (const token of svg.querySelectorAll("g.token")) {
     if (token.dataset.item.split(">").some(id => gone.has(id))) token.classList.add("away");
   }
+  for (const pool of svg.querySelectorAll("g.pool")) if (gone.has(pool.dataset.pool)) pool.classList.add("away");
   const empty = [];
   if (!places.has("process") && !places.has("bench")) {
     empty.push(...[...svg.querySelectorAll("g.deck")].flatMap(deck => [deck, deck.previousElementSibling]));
@@ -146,7 +166,7 @@ function keepOnly(svg, stop) {
 /* The boxes of the words that stay beside them: what a kept process takes in, and the words of the lines that stay.
    The drawing gives a word's middle only, and is not on show when it is framed, so its width is reckoned generously. */
 function keptWords(drawing, stop) {
-  const kept = keptParts(stop);
+  const kept = keptParts(stop, drawing);
   return lineWords(drawing, line => {
     const to = (line.dataset.to || "").split(" ").filter(Boolean);
     return kept.has(line.dataset.from) && (!to.length || to.some(id => kept.has(id)));
@@ -357,7 +377,7 @@ function restFrame(drawing, stop, stops, home, room, narrow) {
   const made = madeFrame(drawing, stop, stops, room, narrow);
   if (made) return made;
   if (closedKeep(stop)) {      // round what is left, however small
-    const left = [...keptParts(stop)].map(id => drawing.querySelector(`g[id="part-${id}"]`)?.dataset.box.split(/[\s,]+/).map(Number)).filter(Boolean);
+    const left = [...keptParts(stop, drawing)].map(id => drawing.querySelector(`g[id="part-${id}"]`)?.dataset.box.split(/[\s,]+/).map(Number)).filter(Boolean);
     if (left.length) return {frame: frameRound(left.concat(keptWords(drawing, stop)), 30), alone: false};
   }
   const view = !stop.view || stop.view === "all" ? [] : stop.view;
@@ -402,8 +422,8 @@ function scanPictures(drawingAt, stops, home) {
   for (const stop of stops) {
     const {frame} = stopFrame(drawingAt(stop), scanStop(stop), stops, home, [1200, Infinity], false);
     const changes = [stop.lit, stop.open, stop.lift].map(sorted);
-    if (!closedKeep(stop) && changes.every(ids => !ids.length) && holdsAll(frame, home)) continue;
-    const shows = JSON.stringify([frame.map(Math.round), ...changes, closedKeep(stop), sorted(stop.keep)]);
+    if (!closedKeep(stop) && !stop.phase && changes.every(ids => !ids.length) && holdsAll(frame, home)) continue;
+    const shows = JSON.stringify([frame.map(Math.round), ...changes, closedKeep(stop), sorted(stop.keep), stop.phase]);
     if (shows !== last) found.add(stop.id);
     last = shows;
   }

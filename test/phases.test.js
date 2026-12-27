@@ -2,9 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { findChrome, withChrome } from '../src/browser.js';
 import { loadScene } from '../src/load.js';
+import { colourFaults, contrast, phaseColours } from '../src/phase-colours.js';
 import { renderScene } from '../src/scene.js';
-import { edit, run, sampleDesign } from './support.js';
+import { edit, gives, read, run, sampleDesign } from './support.js';
 
 const sample = JSON.parse(readFileSync(new URL('../sample/scene.json', import.meta.url), 'utf8'));
 const NAMES = [{ name: 'Export to a file' }, { name: 'Send the link' }];
@@ -121,4 +124,48 @@ test('the key names each phase, and what no number means', () => {
   const svg = drawn();
   assert.match(svg, /class="key phase-key k1" data-n="1" role="img" aria-label="Phase 1: Export to a file"/);
   assert.match(svg, /No number: here already\./);
+});
+
+test('the sheet tells each thing how it stands at a phase stop, and lights nothing', () => {
+  const made = folder([{ phase: 2 }, { phase: 1 }]);
+  assert.equal(run(['sheet', made]).status, 0);
+  const [second, first] = read(made, 'made/sheet.html').split('<article>').slice(1);
+  assert.match(second, /<svg[^>]* data-phase-at="2"/);
+  assert.match(second, /<g id="overview-part-export-job"[^>]*data-when="now"/);
+  assert.match(second, /<g id="overview-part-export"[^>]*data-when="past"/);
+  assert.match(first, /<g id="data-part-analyst"[^>]*data-when="later"/);
+  assert.doesNotMatch(second, / class="(?:[^"]* )?lit(?: [^"]*)?"| class="way on"| data-rest="/);
+});
+
+test('the colours are #rrggbb from the theme, and a number reads on its colour', () => {
+  const theme = ':root{--phase-2:#0a7a3a}@media (prefers-color-scheme:dark){:root{--phase-2:#58c98a}}';
+  const [plain] = phaseColours(3);
+  const [light] = phaseColours(3, theme);
+  assert.equal(plain['--phase-2'], '#6c66cf', 'three phases use steps 1, 3 and 5');
+  assert.equal(light['--phase-2'], '#0a7a3a');
+  assert.notEqual(light['--phase-2-top'], plain['--phase-2-top']);
+  for (const value of Object.values(light)) assert.match(value, /^#[0-9a-f]{6}$/);
+  for (const scheme of phaseColours(3)) {
+    for (const n of [1, 2, 3]) assert.ok(contrast(scheme[`--phase-${n}-later-ink`], scheme[`--phase-${n}-later`]) >= 4.5);
+    assert.ok(contrast(scheme['--phase-later-ink'], scheme['--phase-later-front']) >= 4.5);
+  }
+  assert.match(colourFaults(theme.replaceAll('#0a7a3a', 'green'), 3)[0], /light: theme\.css writes --phase-2 as 'green'/);
+});
+
+test('in the page a phase stop sets what stands how, and the key marks the phase', { skip: !findChrome() }, async () => {
+  const made = folder([{ phase: 1 }, { phase: 2 }]);
+  assert.equal(run(['build', made]).status, 0);
+  await withChrome(async (open) => {
+    const page = await open({ width: 1440, height: 900, reducedMotion: true });
+    await page.goto(join(made, 'page.html'), '#scroll/data');
+    const stage = `document.querySelector('#stage svg')`;
+    await gives(page, `${stage}?.getAttribute('data-phase-at')`, '2');
+    await gives(page, `[...${stage}.querySelectorAll('g[data-part]')].map((g) => [g.dataset.part, g.dataset.when ?? '']).filter(([, w]) => w)`,
+      [['export-job', 'now'], ['analyst', 'now'], ['export', 'past']]);
+    await gives(page, `document.querySelector('.phases [aria-current]').getAttribute('aria-label')`, 'Phase 2: Send the link');
+    await gives(page, `${stage}.querySelectorAll('.lit').length`, 0);
+    await page.evaluate(`document.querySelector('.phases [data-n="1"]').focus()`);
+    await gives(page, `[...${stage}.querySelectorAll('g.lit-hover')].map((g) => g.dataset.part)`, ['export-job', 'export']);
+    assert.deepEqual(page.errors, []);
+  });
 });

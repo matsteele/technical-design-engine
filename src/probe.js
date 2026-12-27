@@ -86,7 +86,8 @@ export function installProbe(messages) {
     const alone = svg.hasAttribute('data-alone'); // the frame keeps to the view and its part
     const held = innerWidth < NARROW_BELOW && stop.narrow; // a phone's own frame holds only what it lists
     const slab = (id) => opened.some((o) => o.made) && svg.querySelector(`g.slab[data-part="${id}"]`);
-    for (const id of stop.lit || []) {
+    const phased = stop.phase ? $$(`g[data-part][data-phase~="${stop.phase}"]:not([data-open])`, svg).map((g) => g.dataset.part) : [];
+    for (const id of [...stop.lit || [], ...phased]) {
       if (slab(id)) continue;
       const file = svg.querySelector(`[data-file="${id}"]`);
       if (file) {
@@ -104,7 +105,7 @@ export function installProbe(messages) {
       if (item.length) { // a sheet of a view, or a link of one
         if (!item.some((g) => (g.classList.contains('lit-item') || g.classList.contains('linked')) && inFrame(g, frame))) missing.push(id);
       } else if (!alone && (!held || held.includes(id)) && !opened.some((o) => (!o.made || o.apart) && o.part === id)) {
-        if (!partShows(id, (g) => g.classList.contains('lit'))) missing.push(id);
+        if (!partShows(id, (g) => g.classList.contains('lit') || g.dataset.when === 'now')) missing.push(id);
       }
     }
     return missing;

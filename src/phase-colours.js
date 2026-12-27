@@ -80,6 +80,10 @@ function reach(ink, face) {
   return ink;
 }
 
+/** The greyed ink where it reads on a paled course, else white or black, whichever reads best. */
+const readable = (ink, face) => (contrast(ink, face) >= INK_REACH ? ink
+  : [ink, '#ffffff', '#000000'].reduce((best, next) => (contrast(next, face) > contrast(best, face) ? next : best)));
+
 const share = (value) => {
   const found = /^\s*(\d*\.?\d+)\s*(%?)\s*$/.exec(value ?? '');
   return found ? Math.min(1, Number(found[1]) / (found[2] ? 100 : 1)) : null;
@@ -100,7 +104,8 @@ export function colourFaults(theme, count) {
 function schemeColours(count, theme, mode) {
   const fills = fillsOf(theme, mode);
   const plain = fillsOf('', mode);
-  const hex = (name, otherwise = plain[name]) => (HEX.test(fills[name] ?? '') ? fills[name] : otherwise);
+  // Written out in full: the look writes some of its own as #rgb.
+  const hex = (name, otherwise = plain[name]) => written(rgb(HEX.test(fills[name] ?? '') ? fills[name] : otherwise));
   const out = {};
   const ink = hex('--ink');
   const drop = share(fills['--ground-drop']) ?? GROUND[mode][1];
@@ -129,7 +134,7 @@ function schemeColours(count, theme, mode) {
       out[`--phase-${n}-${face}`] = lch(light + (LIT[face] ?? 0), Math.min(chroma, most), hue);
     }
     out[`--phase-${n}-later`] = mix(own, floor, 0.45);
-    out[`--phase-${n}-later-ink`] = reach(ink, out[`--phase-${n}-later`]);
+    out[`--phase-${n}-later-ink`] = readable(reach(ink, out[`--phase-${n}-later`]), out[`--phase-${n}-later`]);
   });
   out['--pool'] = hex('--pool', POOL[mode][0]);
   out['--pool-edge'] = hex('--pool-edge', POOL[mode][1]);
