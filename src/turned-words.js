@@ -106,8 +106,11 @@ function faults(rect, { model }, order, words, edge) {
     .reduce((sum, stroke) => sum + (stroke.id === 'floor' ? edge : 1), 0);
   const named = model.names.filter((name) => meets(name.points, quad)).length;
   const covered = model.solids.filter((solid) => (solid.order > order ? meets(quad, solid.points)
-    : edgesOf(solid.points).some((edge) => meets(edge, quad)))).length;
-  return 2 * (crossed + named + covered) + 3 * words.filter((other) => overlap(other, rect)).length;
+    : edgesOf(solid.points).some((edge) => meets(edge, quad))));
+  // Courses make parts taller, and standing near its line must not pay for a word to touch one: in a design with
+  // phases a part costs more than a slab, which is only the ground.
+  const touched = model.grounds && covered.some((solid) => solid.place !== 'base') ? 4 : 0;
+  return 2 * (crossed + named + covered.length) + touched + 3 * words.filter((other) => overlap(other, rect)).length;
 }
 
 /**
