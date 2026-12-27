@@ -169,7 +169,9 @@ test('the check of a folder says it under contrast', () => {
   const made = folder([]);
   writeFileSync(join(made, 'theme.css'), ':root{--phase-2:#c25a00}@media (prefers-color-scheme:dark){:root{--phase-2:#c25a00}}');
   run(['build', made]);
-  gives(run(['check', made]), 1, /contrast[\s\S]*--phase-2 is [\d.]+ from --lit/);
+  const checked = run(['check', made]);
+  assert.equal(checked.status, 1);
+  assert.match(checked.stdout, /contrast[\s\S]*--phase-2 is [\d.]+ from --lit/);
 });
 
 test('in the page a phase stop sets what stands how, and the key marks the phase', { skip: !findChrome() }, async () => {
