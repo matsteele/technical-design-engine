@@ -268,3 +268,10 @@ test('a phase stop with keep holds the parts of its phase, in the page and in th
       ['analyst', 'export-job', 'files']);
   });
 });
+
+test('a double quote in the name of a phase builds', () => {
+  const made = folder([], (scene) => { scene.phases[0].name = 'Fill the "bank"'; });
+  const built = run(['build', made]);
+  assert.equal(built.status, 0, built.stderr);
+  assert.match(read(made, 'made/drawing.svg'), /aria-label="Phase 1: Fill the &quot;bank&quot;"/);
+});

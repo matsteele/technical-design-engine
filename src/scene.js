@@ -973,7 +973,7 @@ function phaseKey(names, left, top, right) {
     return entry;
   };
   const svg = names.map((name, i) => put(CHIP + 8 + width(name, 13, false), () => (
-    `<g class="key phase-key k${i + 1}" data-n="${i + 1}" role="img" aria-label="Phase ${i + 1}: ${escape(name)}">`
+    `<g class="key phase-key k${i + 1}" data-n="${i + 1}" role="img" aria-label="Phase ${i + 1}: ${escape(name).replaceAll('"', '&quot;')}">`
     + `${tile(i + 1, [x + CHIP / 2, y], CHIP, 'chip-key')}<text class="band" x="${f0(x + CHIP + 8)}" y="${f0(y)}">${escape(name)}</text></g>`)));
   const none = 'No number: here already.';
   svg.push(put(width(none, 13, false), () => `<g class="key phase-none"><text class="band" x="${f0(x)}" y="${f0(y)}">${none}</text></g>`));
